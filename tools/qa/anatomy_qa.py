@@ -68,6 +68,26 @@ def chroma(c):
     return np.array([c[1] / r, c[2] / r])
 
 
+def find_head(f, bs, K):
+    """머리(얼굴): 머리카락(실루엣 맨 위의 어두운 픽셀) 가운데 아래, 위쪽에 있는 피부 조각을 모두 합친 것.
+    머리카락 가닥에 얼굴이 여러 조각으로 나뉘어도 하나로, 치켜든 손·얼굴 옆의 손(머리카락 폭 밖)은 빼고.
+    머리카락을 못 찾으면 가장 큰 피부 덩어리 (예전 방법)"""
+    op = f[..., 3] > 0
+    ys = np.nonzero(op.any(1))[0]
+    top, H = ys.min(), ys.max() - ys.min() + 1
+    lum = f[..., :3].astype(int).mean(-1)
+    hair = op & (lum < 70); hair[int(top + 0.15 * H):] = False
+    hy, hx = np.nonzero(hair)
+    if len(hx) < 4 * K * K:
+        return max(bs, key=lambda b: b['n'])
+    cx = hx.mean()
+    parts = [b for b in bs if b['y0'] <= top + 0.3 * H and abs(b['x'] - cx) <= 0.15 * H and hx.min() <= b['x'] <= hx.max()]   # 머리카락 폭 안
+    if not parts:
+        return max(bs, key=lambda b: b['n'])
+    pts = [p for b in parts for p in b['pts']]; yy, xx = zip(*pts)
+    return {'n': len(pts), 'x': float(np.mean(xx)), 'y': float(np.mean(yy)), 'y0': min(yy), 'y1': max(yy), 'pts': pts, 'parts': parts}
+
+
 def shoulder_row(op, head, K):
     """얼굴 아래에서 몸통이 다 넓어진 줄 (옆모습에서 바로 아래 줄은 목·옷깃이라 좁다)"""
     fh = op.shape[0]; y0 = int(min(fh - 1, head['y1'] + 2 * K))
@@ -88,10 +108,11 @@ for sid in PEOPLE:
             f = img[r * fh:(r + 1) * fh, c * fw:(c + 1) * fw]
             bs = [b for b in blobs(skin_mask(f)) if b['n'] >= 2 * K * K]
             if not bs: continue
-            head = max(bs, key=lambda b: b['n'])
+            head = find_head(f, bs, K)
             face = np.mean([f[y, x, :3] for y, x in head['pts']], axis=0)
-            neck = [b for b in bs if b is not head and b['y0'] <= head['y1'] + 6 * K and abs(b['x'] - head['x']) < 6 * K and b['n'] <= 4 * K * K]
-            cand = [b for b in bs if b is not head and b not in neck
+            in_head = [id(b) for b in head.get('parts', [head])]
+            neck = [b for b in bs if id(b) not in in_head and b['y0'] <= head['y1'] + 6 * K and abs(b['x'] - head['x']) < 6 * K and b['n'] <= 4 * K * K]
+            cand = [b for b in bs if id(b) not in in_head and b not in neck
                     and np.abs(chroma(np.mean([f[y, x, :3] for y, x in b['pts']], axis=0)) - chroma(face)).max() <= SKIN_CHROMA]
             hands = merge_near(cand, 2 * K, K)
             # 어깨: 얼굴 아래 몸통이 다 넓어진 줄에서 몸 양 끝

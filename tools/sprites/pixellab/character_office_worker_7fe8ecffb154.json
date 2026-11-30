@@ -1,0 +1,18 @@
+{
+ "character_id": "794758f9-8885-4ce1-aaf7-27b639690d0b",
+ "dirs": [
+  "south",
+  "east"
+ ],
+ "params": {
+  "description": "Korean male office worker, slim build, short neat black hair, plain charcoal grey business suit, white shirt, red necktie, small white ID badge on the chest, black leather shoes, both hands empty (no briefcase, no bag), realistic human anatomy: one head on a neck centred over the shoulders, two arms with two hands, two legs, about 5 heads tall, calm neutral face, 16-bit side-scrolling game pixel art, single color dark outline",
+  "w": 64,
+  "h": 96,
+  "view": "side",
+  "seed": 1,
+  "dirs": [
+   "south",
+   "east"
+  ]
+ }
+}

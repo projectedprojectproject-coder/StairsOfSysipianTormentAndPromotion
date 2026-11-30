@@ -37,6 +37,7 @@
 ### 그림과 소리
 
 - 스프라이트는 4배 밀도(`pixel_scale` 4)의 32비트 느낌 픽셀 아트, 컷신은 2배 밀도 픽셀 아트
+- 사람(주인공 5직급 · 경쟁 사원 · 로비 직원)은 PixelLab으로 그린 사무직 사원 한 사람의 동작을 줄마다 정장 색으로 칠한 것
 - 효과음은 장애물마다 다르고, 음악은 20층 구간마다 바뀝니다
 
 ### URL 매개변수
@@ -50,7 +51,7 @@
 |---|---|
 | `demo_api/` | 게임 (`index.html`, `game.js`, `assets/`) |
 | `tools/qa/` | QA 검사기 — `python tools/qa/run_all.py` 로 모두: 움직임·상호작용, 스프라이트, 애니메이션, 팔·손 해부학, 컷신 대본, 현실의 사람·물건(`sprite_real_qa.py`), 관절 뒤틀림·분리(`joint_qa.py`), 소리가 잘 들리는지(`sound_qa.py`), README 사실(`doc_factcheck.py`), 단위 테스트, 에이전트 QA(Developer·Designer·Publisher 동작 확인·화면 대조). 장애물 갤러리 `hazard_gallery.py` |
-| `tools/sprites/` | 스프라이트 만들기: 16비트 원본(`src16/`) → 팔·손 고치기(`fix_arms.py`) → 32비트(`upgrade32.py`) |
+| `tools/sprites/` | 스프라이트 만들기: 16비트 원본(`src16/`) → 팔·손 고치기(`fix_arms.py`) → 32비트(`upgrade32.py`) → 사람은 PixelLab(`pixellab_people.py`, 결과 `pixellab/`) |
 | `tools/cutscenes/` | 컷신 그림·소리 만들기, 컷신 갤러리 |
 | `tools/sounds/` | 효과음 마스터링 `master_sfx.py`: 원본(`src/`) → 박 강조·300Hz 위 배음·크기 맞춤·찢어짐 방지 → `demo_api/assets` |
 | `stairs_agents/`, `prompts/`, `.claude/agents/` | 게임을 만드는 에이전트 파이프라인 (Mechanics, Designer — 하위 Sprite·Animation·Sounds, Developer, Publisher와 각각의 QA — Sprite QA·Animation QA·Sounds QA 포함). `python -m stairs_agents run --replay replay_api` |

@@ -225,6 +225,27 @@ class PixelLab:
         info, stem = self._cached("character", key, params, make)
         return info["character_id"], _png(stem.with_suffix(".png").read_bytes())
 
+    def character_views(self, key: str, description: str, w: int, h: int, dirs=("south", "east"), view: str = "side", seed: int = 1):
+        """사람 캐릭터 (v3, 8방향) — 돌려줌: (character_id, {방향: 그림}). 앞모습(south)과 옆모습(east)을 함께 쓸 때"""
+        w, h = max(32, min(256, w)), max(32, min(256, h))
+        params = {"description": description, "w": w, "h": h, "view": view, "seed": seed, "dirs": list(dirs)}
+
+        def make(stem):
+            r = self._post_job("/create-character-v3", {"description": description, "image_size": {"width": w, "height": h},
+                                                        "view": view, "template_id": "mannequin", "seed": seed, "no_background": True})
+            cid = r["character_id"]
+            if r.get("background_job_id"):
+                self._wait(r["background_job_id"])
+            urls = self._wait_resource(f"/characters/{cid}").get("rotation_urls") or {}
+            for dname in dirs:
+                if not urls.get(dname):
+                    raise PixelLabError(f"캐릭터 {cid}에 {dname} 그림이 없음")
+                _png(self._req("GET", urls[dname], raw=True)).save(stem.parent / f"{stem.name}_{dname}.png")
+            _png(self._req("GET", urls[dirs[0]], raw=True)).save(stem.with_suffix(".png"))
+            return {"character_id": cid, "dirs": list(dirs)}
+        info, stem = self._cached("character", key, params, make)
+        return info["character_id"], {dname: _png((stem.parent / f"{stem.name}_{dname}.png").read_bytes()) for dname in dirs}
+
     # ------------------------------------------------------------------ 동작 (Animation)
     def animate_character(self, key: str, character_id: str, action: str, frame_count: int, direction: str = "east") -> list:
         """캐릭터에 동작 하나 (v3, 4~16 짝수 프레임, 한 방향). 돌려줌: 프레임 그림 목록"""

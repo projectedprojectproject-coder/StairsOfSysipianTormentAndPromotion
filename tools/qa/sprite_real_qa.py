@@ -59,6 +59,18 @@ def comps(m):
     return out
 
 
+def close1(m):
+    """3x3 닫기 (넓혔다 좁히기): 1px 틈을 메운다"""
+    p = np.pad(m, 1)
+    dil = np.zeros_like(p)
+    for dy in (-1, 0, 1):
+        for dx in (-1, 0, 1): dil |= np.roll(np.roll(p, dy, 0), dx, 1)
+    ero = np.ones_like(dil)
+    for dy in (-1, 0, 1):
+        for dx in (-1, 0, 1): ero &= np.roll(np.roll(dil, dy, 0), dx, 1)
+    return ero[1:-1, 1:-1]
+
+
 def largest(m):
     h, w = m.shape; seen = np.zeros_like(m); best = []
     for y in range(h):
@@ -104,8 +116,9 @@ def check_people():
                 if not m.any(): continue
                 tag = f"{sid} 행{r} 칸{c}"; n += 1
                 ys, xs = np.nonzero(m); top, bot = ys.min(), ys.max(); H = bot - top + 1
-                head = (skin(f) | dark_hair(f, kind == 'cutscene')) & (np.arange(fh)[:, None] < top + H * 0.32)
-                head = largest(head)   # 손을 치켜들면 손도 위쪽에 있다: 가장 큰 덩어리가 머리
+                frac = 0.6 if (sid, c) in SITTING else 0.32   # 앉아 허리 위만 보이면 실루엣 키가 반이라 머리가 위쪽 60%에
+                head = (skin(f) | dark_hair(f, kind == 'cutscene')) & (np.arange(fh)[:, None] < top + H * frac)
+                head = largest(close1(head)) & head   # 손을 치켜들면 손도 위쪽에 있다: 가장 큰 덩어리가 머리. 머리카락의 밝은 가닥(윤기)이 가른 틈은 1px 메워 잇는다
                 hy, hx = np.nonzero(head)
                 if len(hy) < 50 * K * K: issues.append(f"{tag}: 머리를 찾지 못함 (실루엣 위쪽에 얼굴·머리카락 덩어리가 없음, {len(hy)}px)"); continue
                 head_bot = hy.max(); hcx = hx.mean()
