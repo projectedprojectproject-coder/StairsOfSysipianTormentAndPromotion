@@ -104,9 +104,10 @@ namespace Stairs.Game
             if (k.cycle) { int n = (int)Math.Floor((t - (a.once ? a.k[0].t : 0)) * a.fps); f = a.once ? k.f[Math.Min(k.f.Length - 1, n)] : k.f[((n % k.f.Length) + k.f.Length) % k.f.Length]; }
             else f = k.f[0];
             if (f < 0) return;
-            var sheet = catalog ? catalog.GetSheet(a.s) : null; double fh = sheet != null ? sheet.frameH / 2.0 * a.z : 0;   // 2배 밀도: 논리 높이 = 프레임/2
+            var sheet = catalog ? catalog.GetSheet(a.s) : null; int den = sheet != null && sheet.density > 0 ? sheet.density : 2;   // 시트의 밀도 (웹 판 drawCsActor와 같게)
+            double fh = sheet != null ? sheet.frameH / (double)den * a.z : 0;   // 논리 높이 = 프레임/밀도
             // 발(아래 가운데)을 기준으로 눌리고 늘어나게
-            DrawSprite(a.s, "default", "f" + f, 0, k.x, k.y - fh * (k.sy - 1) / 2, new SO { scale = 2 * a.z, sx = k.sx, sy = k.sy, rot = k.r, flip = a.flip, nofb = true });
+            DrawSprite(a.s, "default", "f" + f, 0, k.x, k.y - fh * (k.sy - 1) / 2, new SO { scale = (double)PX / den * a.z, sx = k.sx, sy = k.sy, rot = k.r, flip = a.flip, nofb = true });
         }
         static double CsHash(int i) { double x = Math.Sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.Floor(x); }
 

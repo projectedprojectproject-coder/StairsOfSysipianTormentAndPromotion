@@ -55,7 +55,7 @@ for (const [id, cs] of Object.entries(A.CUTSCENES)) {
         let seen = false;
         for (let t = a.k[0][0]; t <= sh.d && !seen; t += 0.05) {
           const k = A.csKeys(a.k, t); if (!k || (!Array.isArray(k.f) && k.f < 0)) continue;
-          const c = A.csCam(sh.cam, t), z = (a.z || 1) * c.z, sx = 160 + (k.x - c.x) * c.z, sy = 90 + (k.y - c.y) * c.z, w = sp.frame_w / 4 * z, h = sp.frame_h / 2 * z;
+          const c = A.csCam(sh.cam, t), z = (a.z || 1) * c.z, sx = 160 + (k.x - c.x) * c.z, sy = 90 + (k.y - c.y) * c.z, den = sp.density || 2, w = sp.frame_w / den / 2 * z, h = sp.frame_h / den * z;   // 논리 크기 = 프레임/밀도 (w는 반폭)
           if (sx + w > 0 && sx - w < 320 && sy > 14 && sy - h < 154) seen = true;
         }
         if (!seen) flag(`${tag} 배우 ${ai}(${a.s}): 한 번도 화면에 보이지 않음`);

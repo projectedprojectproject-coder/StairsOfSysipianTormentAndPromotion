@@ -581,8 +581,8 @@ window.SPRITE_DEF = {
     },
     "cs_hero": {
       "file": "cs_hero.png",
-      "frame_w": 128,
-      "frame_h": 192,
+      "frame_w": 256,
+      "frame_h": 384,
       "variants": {
         "default": 0
       },
@@ -708,8 +708,8 @@ window.SPRITE_DEF = {
           "fps": 1
         }
       },
-      "density": 2,
-      "note": "컷신 (2배 밀도: 그릴 때 scale 2 → 논리 크기 = 프레임/2)"
+      "density": 4,
+      "note": "컷신 (4배 밀도: 논리 크기 = 프레임/4, 게임은 pixel_scale/density 배로 그린다)"
     },
     "cs_paper": {
       "file": "cs_paper.png",
@@ -733,7 +733,7 @@ window.SPRITE_DEF = {
         }
       },
       "density": 2,
-      "note": "컷신 (2배 밀도: 그릴 때 scale 2 → 논리 크기 = 프레임/2)"
+      "note": "컷신 (2배 밀도: 논리 크기 = 프레임/2, 게임은 pixel_scale/density 배로 그린다)"
     },
     "cs_fx": {
       "file": "cs_fx.png",
@@ -799,7 +799,7 @@ window.SPRITE_DEF = {
         }
       },
       "density": 2,
-      "note": "컷신 (2배 밀도: 그릴 때 scale 2 → 논리 크기 = 프레임/2)"
+      "note": "컷신 (2배 밀도: 논리 크기 = 프레임/2, 게임은 pixel_scale/density 배로 그린다)"
     },
     "cs_boom": {
       "file": "cs_boom.png",
@@ -872,7 +872,7 @@ window.SPRITE_DEF = {
         }
       },
       "density": 2,
-      "note": "컷신 (2배 밀도: 그릴 때 scale 2 → 논리 크기 = 프레임/2)"
+      "note": "컷신 (2배 밀도: 논리 크기 = 프레임/2, 게임은 pixel_scale/density 배로 그린다)"
     },
     "cs_button": {
       "file": "cs_button.png",
@@ -896,7 +896,7 @@ window.SPRITE_DEF = {
         }
       },
       "density": 2,
-      "note": "컷신 (2배 밀도: 그릴 때 scale 2 → 논리 크기 = 프레임/2)"
+      "note": "컷신 (2배 밀도: 논리 크기 = 프레임/2, 게임은 pixel_scale/density 배로 그린다)"
     },
     "cs_hand": {
       "file": "cs_hand.png",
@@ -938,7 +938,7 @@ window.SPRITE_DEF = {
         }
       },
       "density": 2,
-      "note": "컷신 (2배 밀도: 그릴 때 scale 2 → 논리 크기 = 프레임/2)"
+      "note": "컷신 (2배 밀도: 논리 크기 = 프레임/2, 게임은 pixel_scale/density 배로 그린다)"
     }
   },
   "images": {

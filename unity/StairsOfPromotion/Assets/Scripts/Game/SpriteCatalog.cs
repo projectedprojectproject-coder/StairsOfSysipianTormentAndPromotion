@@ -16,6 +16,7 @@ namespace Stairs.Game
         {
             public string id;
             public int frameW, frameH, cols, rows;
+            public int density = 2;            // 컷신 시트의 밀도 (정의의 density, 주인공 cs_hero 4 · 나머지 2): 논리 크기 = 프레임/밀도
             public string[] variants;          // 행 이름 (예: 사원, zone1)
             public List<Anim> anims = new List<Anim>();
             public Sprite[] sprites;           // 행 * cols + 열
