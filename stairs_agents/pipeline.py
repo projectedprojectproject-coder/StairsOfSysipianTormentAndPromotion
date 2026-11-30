@@ -25,11 +25,11 @@ from .util import Paths, log
 
 
 def run_pipeline(llm, paths: Paths, use_resource_db: bool = True, skip_test: bool = False,
-                 qa: bool = True, strict_qa: bool = False, qa_rounds: int = MAX_ROUNDS) -> dict:
+                 qa: bool = True, strict_qa: bool = False, qa_rounds: int = MAX_ROUNDS, designer=None) -> dict:
     t0 = time.time()
     # Developer가 mechanics.json을 읽으므로 Mechanics를 먼저 끝낸다
     mech = MechanicsAgent(llm, paths).run()
-    designer = DesignerAgent(llm, paths, use_resource_db=use_resource_db)
+    designer = designer or DesignerAgent(llm, paths, use_resource_db=use_resource_db)
     developer = DeveloperAgent(llm, paths)
     qa_results = {}
     can_retry = llm is not None and not isinstance(llm, ReplayClient)   # 재생 모드는 다시 만들어도 같은 응답

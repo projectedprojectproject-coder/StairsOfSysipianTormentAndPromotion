@@ -8,11 +8,15 @@
   python -m stairs_agents qa-designer|qa-developer  # QA 하나만
   python -m stairs_agents qa-sprite|qa-animation|qa-sound --replay replay  # Designer 하위 QA 하나만
   python -m stairs_agents qa-screens --replay replay # Publisher가 찍은 화면을 컨셉 화면과 대조
+  python -m stairs_agents designer --art pixellab   # Designer 하위 에이전트가 PixelLab으로 그림·동작·소리를 다시 만듦 (PIXELLAB_API_TOKEN)
+  python -m stairs_agents serve --port 8765         # n8n 워크플로(tools/n8n)가 부르는 에이전트 HTTP 서버 (사람 검토 화면 포함)
+  python -m stairs_agents graph [--auto-approve]    # 같은 그래프(graph.py)를 n8n 없이: 디자인 루프의 사람 검토는 명령줄에서
 """
 from __future__ import annotations
 
 import argparse
 import logging
+import os
 import sys
 from pathlib import Path
 
@@ -37,7 +41,7 @@ def make_llm(args):
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="stairs_agents", description="승급의 계단 에이전트 PoC")
-    ap.add_argument("command", choices=["run", "mechanics", "designer", "developer", "publisher", "qa", "qa-designer", "qa-developer", "qa-screens", "qa-sprite", "qa-animation", "qa-sound"])
+    ap.add_argument("command", choices=["serve", "graph", "run", "mechanics", "designer", "developer", "publisher", "qa", "qa-designer", "qa-developer", "qa-screens", "qa-sprite", "qa-animation", "qa-sound"])
     ap.add_argument("--model", default=DEFAULT_MODEL, help=f"Claude 모델 (기본 {DEFAULT_MODEL})")
     ap.add_argument("--max-tokens", type=int, default=64000)
     ap.add_argument("--replay", help="저장된 응답 폴더로 실행 (API 호출 없음)")
@@ -48,6 +52,13 @@ def main(argv=None) -> int:
     ap.add_argument("--no-qa", action="store_true", help="QA 에이전트를 돌리지 않음")
     ap.add_argument("--strict-qa", action="store_true", help="QA 판정이 fail이면 Publisher 전에 멈춤")
     ap.add_argument("--qa-rounds", type=int, default=11, help="QA 고침 반복 최대 횟수 (1~11, 기본 11)")
+    ap.add_argument("--art", choices=["spec", "pixellab"], default="spec", help="그림·소리 만드는 방법: spec(Claude 명세 → 그림) · pixellab(PixelLab 생성)")
+    ap.add_argument("--pixellab-cache", default=str(ROOT / "replay_pixellab"), help="PixelLab 결과 저장 폴더 (같은 요청은 다시 보내지 않음)")
+    ap.add_argument("--pixellab-max-jobs", type=int, default=None, help="한 번 실행에서 보낼 PixelLab 생성 요청 수 상한 (기본 200)")
+    ap.add_argument("--port", type=int, default=8765, help="serve: 포트")
+    ap.add_argument("--auto-approve", action="store_true", help="graph: 사람 검토를 묻지 않고 승인")
+    ap.add_argument("--max-rounds", type=int, default=3, help="graph: 디자인·개발 루프 최대 횟수 (1~11)")
+    ap.add_argument("--no-publisher-test", action="store_true", help="graph: Publisher의 Playwright 동작 확인과 화면 대조를 건너뜀")
     args = ap.parse_args(argv)
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s", datefmt="%H:%M:%S")
@@ -61,6 +72,25 @@ def main(argv=None) -> int:
     except LLMError as e:
         print(f"오류: {e}\nAPI 키 없이 시험하려면 --replay replay 를 붙여 실행하세요.", file=sys.stderr)
         return 2
+    def make_designer():
+        pl = None
+        if args.art == "pixellab":
+            from .pixellab import PixelLab
+            pl = PixelLab(cache_dir=Path(args.pixellab_cache), offline=bool(args.replay) and not os.environ.get("PIXELLAB_API_TOKEN"),
+                          max_jobs=args.pixellab_max_jobs)
+        return DesignerAgent(llm, paths, use_resource_db=not args.no_resource_db, art=args.art, pixellab=pl)
+
+    if args.command == "serve":
+        from .server import serve
+        serve(llm, paths, make_designer, port=args.port)
+        return 0
+    if args.command == "graph":
+        from . import graph
+        ctx = graph.Context(llm, paths, make_designer, base_url=f"http://127.0.0.1:{args.port}")
+        st = graph.run(ctx, {"max_rounds": args.max_rounds, "publisher_test": not args.no_publisher_test},
+                       human=None if args.auto_approve else graph.ask_terminal)
+        print(f"그래프 끝: {st['result']} (output/graph_runs/{st['run_id']}.json)")
+        return 0 if st["result"] == "done" else 1
     if args.command == "mechanics":
         result = MechanicsAgent(llm, paths).run()
         return 1 if result["problems"] and not result["skipped"] else 0
@@ -80,13 +110,13 @@ def main(argv=None) -> int:
             verdicts.append(DeveloperQAAgent(llm, paths).run()["verdict"])
         return 1 if "fail" in verdicts else 0
     if args.command == "designer":
-        DesignerAgent(llm, paths, use_resource_db=not args.no_resource_db).run()
+        make_designer().run()
         return 0
     if args.command == "developer":
         DeveloperAgent(llm, paths).run()
         return 0
     result = run_pipeline(llm, paths, use_resource_db=not args.no_resource_db, qa=not args.no_qa, strict_qa=args.strict_qa,
-                          qa_rounds=args.qa_rounds)
+                          qa_rounds=args.qa_rounds, designer=make_designer())
     return 0 if result["publisher"]["passed"] else 1
 
 

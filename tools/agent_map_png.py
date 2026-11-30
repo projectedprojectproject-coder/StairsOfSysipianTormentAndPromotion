@@ -1,13 +1,13 @@
-"""지금의 에이전트 맵을 PNG로 그린다 → agent_map/승급의계단_에이전트맵_v6.png
-(A 에이전트 파이프라인, B Claude Code 세션의 도구·서브에이전트, C QA run_all.py, D Unity 판). 지금 빌드에 있는 파일만 그린다.
+"""지금의 에이전트 맵을 PNG로 그린다 → agent_map/승급의계단_에이전트맵_v7.png
+(A 에이전트 파이프라인, B Claude Code 세션의 도구·서브에이전트, C QA run_all.py, D Unity 판, E n8n 에이전트 그래프). 지금 빌드에 있는 파일만 그린다.
 사용: python tools/agent_map_png.py <글꼴 폴더(NotoSansKR-Regular.ttf, NotoSansKR-Bold.ttf)> [출력 png]"""
 import sys
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parents[1]
-FONTS = Path(sys.argv[1]); OUT = Path(sys.argv[2]) if len(sys.argv) > 2 else ROOT / 'agent_map' / '승급의계단_에이전트맵_v6.png'
-W, H = 3200, 2980
+FONTS = Path(sys.argv[1]); OUT = Path(sys.argv[2]) if len(sys.argv) > 2 else ROOT / 'agent_map' / '승급의계단_에이전트맵_v7.png'
+W, H = 3200, 3420
 img = Image.new('RGB', (W, H), '#FFFFFF'); d = ImageDraw.Draw(img)
 def F(sz, bold=False): return ImageFont.truetype(str(FONTS / ('NotoSansKR-Bold.ttf' if bold else 'NotoSansKR-Regular.ttf')), sz)
 INK, MUTED, OLIVE, RED, DARK, CREAM, PAPER = '#1F2023', '#6E737A', '#6B7A3E', '#9B3232', '#1F2023', '#ECE9E1', '#F6F4EF'
@@ -61,7 +61,7 @@ def arrow(pts, color='#5A5E66', dash=False, width=5, label=None, lpos=None):
 
 # 제목
 d.text((60, 50), '승급의 계단 에이전트 맵', font=F(64, True), fill=INK)
-d.text((62, 132), 'v6 · 2026-11-30 · Designer를 Sprite · Animation · Sounds 하위 에이전트로 나누고 각각의 QA Checker를 둔 지금 빌드', font=F(30), fill=MUTED)
+d.text((62, 132), 'v7 · 2026-11-30 · Designer 하위 에이전트(Sprite · Animation · Sounds)가 PixelLab으로 다시 만들고, n8n 그래프의 디자인 루프에 사람 검토가 들어간 지금 빌드', font=F(30), fill=MUTED)
 
 # 입력
 box(60, 200, 560, 160, '원본 리소스 데이터베이스', ['data/원본리소스_DB.json'], 'doc', small='스타일 · 배경 · 사운드 (Designer 전용)')
@@ -76,7 +76,7 @@ box(520, 490, 600, 150, 'Mechanics', ['기획서 04 → mechanics.json'], 'plain
 d.rounded_rectangle([70, 680, 1030, 1300], 26, fill='#F1EEE6', outline='#5A5E66', width=4)
 bw_ = d.textlength('② 동시', font=F(22, True)) + 36
 d.rounded_rectangle([90, 696, 90 + bw_, 732], 18, fill=OLIVE); text_c(90 + bw_ / 2, 714, '② 동시', F(22, True), '#FFFFFF')
-text_c(550, 716, 'Designer (조율자)', F(36, True)); text_c(550, 760, 'designer.py — Sprite ∥ Sounds, 그다음 Animation', F(23), MUTED)
+text_c(550, 716, 'Designer (조율자)', F(36, True)); d.rounded_rectangle([770, 698, 1016, 734], 18, fill='#FFFFFF', outline=OLIVE, width=3); text_c(893, 716, 'PixelLab · MCP / REST', F(20, True), OLIVE); text_c(550, 760, 'designer.py — Sprite ∥ Sounds, 그다음 Animation', F(23), MUTED)
 for k, (t, ln, sm) in enumerate([('Sprite', '시트 · 배경 → PNG', 'designer_sprite.py'), ('Animation', '프레임 순서 · fps', 'designer_animation.py'), ('Sounds', '음악 · 효과음 → WAV', 'designer_sound.py')]):
     box(90 + k * 310, 796, 300, 172, t, [ln], 'plain', small=sm)
 for k, (t, ln, sm) in enumerate([('Sprite QA', '현실의 사람 · 물건', 'qa_sprite.py'), ('Animation QA', '관절 뒤틀림 · 분리', 'qa_animation.py'), ('Sounds QA', '잘 들리고 알 수 있나', 'qa_sound.py')]):
@@ -85,7 +85,6 @@ for k, (t, ln, sm) in enumerate([('Sprite QA', '현실의 사람 · 물건', 'qa
 box(90, 1186, 920, 104, 'Designer QA (공통 규칙 + 하위 QA 묶음)', [], 'qa', small='qa_designer.py · 고칠 점은 [스프라이트] · [애니메이션] · [사운드] 표시로 하위 에이전트에게')
 arrow([(550, 1164), (550, 1186)])
 arrow([(1010, 1225), (1045, 1225), (1045, 740), (1030, 740)], OLIVE)
-d.text((1052, 1180), '고칠 점', font=F(22), fill=OLIVE, anchor='lm')
 # Developer
 box(1080, 690, 480, 200, 'Developer', ['index.html · game.js', 'sprite_definition.json'], 'plain', '② 동시', 'developer.py')
 box(1080, 930, 480, 220, 'Developer QA', ['CONFIG 수치 · 조작 · 화면', '정의 계약 + Claude 코드 검토'], 'qa', 'QA', 'qa_developer.py')
@@ -98,7 +97,9 @@ arrow([(340, 360), (340, 680)], dash=True)
 arrow([(1120, 565), (1320, 565), (1320, 690)], label='규칙 · 수치', lpos=(1330, 620))
 arrow([(1320, 890), (1320, 930)])
 arrow([(1560, 1040), (1585, 1040), (1585, 790), (1560, 790)], OLIVE)
-arrow([(550, 1300), (550, 1330)]); arrow([(1320, 1150), (900, 1330)])
+box(1080, 1176, 480, 124, '사람 검토', [], 'run', small='Human in the loop · n8n Wait 양식 (띠 E)')
+arrow([(1010, 1238), (1080, 1238)], RED)
+arrow([(550, 1300), (550, 1330)]); arrow([(1100, 1150), (900, 1330)])
 arrow([(980, 1410), (1020, 1410)])
 d.text((80, 1512), 'llm.py: Claude API · 재생 · 기록 · QA 고침 반복 최대 11번', font=F(22), fill=MUTED, anchor='lm')
 
@@ -158,13 +159,39 @@ box(380, 2340 + DY, 1100, 130, 'PC 웹 브라우저 게임', ['demo_api/index.ht
 box(1720, 2340 + DY, 1100, 130, 'Windows 게임 (웹 판과 같은 규칙 · 화면 · 그림 · 소리)', ['PlayNow_Windows/StairsOfPromotion.exe'], 'dark')
 arrow([(2940, 2260 + DY), (2940, 2310 + DY), (2270, 2310 + DY), (2270, 2340 + DY)])
 
+# E n8n 에이전트 그래프 (띠 2860~3250)
+band(40, 2860, 3120, 400, 'E. n8n 워크플로 — tools/n8n/stairs_design_loop.json ← stairs_agents/graph.py (LangGraph 꼴: state → 노드 → state)')
+def sbox(x, y, w, h, title, small=None, kind='plain'):
+    fill, edge = {'plain': (CREAM, '#5A5E66'), 'qa': (PAPER, OLIVE), 'run': ('#FBEAEA', RED), 'dark': (DARK, DARK)}[kind]
+    d.rounded_rectangle([x, y, x + w, y + h], 16, fill=fill, outline=edge, width=5 if kind in ('qa', 'run') else 3)
+    tc = '#FFFFFF' if kind == 'dark' else INK
+    text_c(x + w / 2, y + (h / 2 - 12 if small else h / 2), title, F(26, True), tc)
+    if small: text_c(x + w / 2, y + h / 2 + 22, small, F(19), '#B8B8B8' if kind == 'dark' else MUTED)
+Y1, Y2, YM, BH = 2958, 3112, 3035, 96
+sbox(70, YM, 230, BH, '시작', '양식 · 웹훅', 'dark'); sbox(330, YM, 200, BH, 'init', 'run_id · 최대 반복'); sbox(560, YM, 230, BH, 'Mechanics', 'POST /node/…')
+sbox(880, Y1, 260, BH, 'Developer'); sbox(1170, Y1, 260, BH, 'Developer QA', None, 'qa'); sbox(1460, Y1, 260, BH, '개발 판정', 'Switch: 통과 · 다시')
+sbox(880, Y2, 260, BH, 'Designer', 'Sprite ∥ Sounds → 동작'); sbox(1170, Y2, 260, BH, 'Designer QA', '+ 하위 QA 셋', 'qa')
+sbox(1460, Y2, 230, BH, '사람에게 알림', '서명된 양식 주소'); sbox(1720, Y2, 290, BH, '사람 검토 (Wait)', '검토 화면 · 양식', 'run')
+sbox(2040, Y2, 250, BH, '사람의 결정', '승인 · 다시 · 중단')
+sbox(2340, YM, 190, BH, '합류', 'Merge'); sbox(2560, YM, 210, BH, 'Publisher', None, 'run'); sbox(2800, YM, 200, BH, '화면 대조', None, 'qa'); sbox(3030, YM, 110, BH, '끝', None, 'dark')
+arrow([(300, YM + 50), (330, YM + 50)]); arrow([(530, YM + 50), (560, YM + 50)])
+arrow([(790, YM + 50), (835, YM + 50), (835, Y1 + 50), (880, Y1 + 50)]); arrow([(835, YM + 50), (835, Y2 + 50), (880, Y2 + 50)])
+for xa, xb, yy in ((1140, 1170, Y1), (1430, 1460, Y1), (1140, 1170, Y2), (1430, 1460, Y2), (1690, 1720, Y2), (2010, 2040, Y2)):
+    arrow([(xa, yy + 50), (xb, yy + 50)])
+arrow([(1720, Y1 + 50), (2300, Y1 + 50), (2300, YM + 35), (2340, YM + 35)], label='통과', lpos=(2010, Y1 + 50))
+arrow([(1590, Y1), (1590, Y1 - 22), (1010, Y1 - 22), (1010, Y1)], OLIVE, label='다시 (자동)', lpos=(1300, Y1 - 22))
+arrow([(2290, Y2 + 50), (2310, Y2 + 50), (2310, YM + 65), (2340, YM + 65)], RED, label='승인', lpos=(2310, Y2 + 10))
+arrow([(2165, Y2 + BH), (2165, Y2 + BH + 26), (1010, Y2 + BH + 26), (1010, Y2 + BH)], RED, label='고쳐서 다시 (사람의 고칠 점 → 그 에셋만)', lpos=(1590, Y2 + BH + 26))
+arrow([(2530, YM + 50), (2560, YM + 50)]); arrow([(2770, YM + 50), (2800, YM + 50)]); arrow([(3000, YM + 50), (3030, YM + 50)])
+arrow([(2290, Y2 + 80), (3085, Y2 + 80), (3085, YM + BH)], '#5A5E66', dash=True, label='중단', lpos=(2700, Y2 + 80))
+
 # 범례
-lx, ly = 60, 2510 + DY
+lx, ly = 60, 3300
 items = [('#5A5E66', False, '산출물 전달 · 입력'), ('#5A5E66', True, '참조 · 사본'), (OLIVE, False, 'QA 고칠 점 → 다시'), (OLIVE, True, '서브에이전트 검토')]
 for i, (c, dash, lab) in enumerate(items):
     x0 = lx + i * 760
     arrow([(x0, ly + 20), (x0 + 120, ly + 20)], c, dash)
     d.text((x0 + 140, ly + 20), lab, font=F(26), fill=INK, anchor='lm')
-d.text((lx, ly + 70), '실행 순서: ① Mechanics → ② (Designer: Sprite ∥ Sounds → Animation → Designer QA) ∥ (Developer → Developer QA) → ③ Publisher → 화면 대조 QA.  웹 판이 바뀌면 WebReference · WebRuns · CutsceneData를 다시 만들어 Unity 테스트로 맞댄다.', font=F(24), fill=MUTED, anchor='lm')
+d.text((lx, ly + 70), '실행 순서: ① Mechanics → ② (Designer: Sprite ∥ Sounds → Animation → Designer QA → 사람 검토) ∥ (Developer → Developer QA) → ③ Publisher → 화면 대조 QA.  웹 판이 바뀌면 WebReference · WebRuns · CutsceneData를 다시 만들어 Unity 테스트로 맞댄다.', font=F(24), fill=MUTED, anchor='lm')
 band_labels()
 OUT.parent.mkdir(parents=True, exist_ok=True); img.save(OUT); print('saved', OUT, img.size)

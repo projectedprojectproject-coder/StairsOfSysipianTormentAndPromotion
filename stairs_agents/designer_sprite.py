@@ -4,12 +4,15 @@
       물건은 현실의 물건처럼(모양 비율·바닥·받침·색) 그린다. 확인은 Sprite QA(qa_sprite.py)가 한다.
 입력: docs/GDD.md, docs/ASSET_LIST.md, data/원본리소스_DB.json, 컨셉 참고 격자(concept.py)
 출력: output/design_out/ 의 시트 PNG·배경 PNG, _spec_sprites.json, _spec_images.json
+PixelLab으로 (art="pixellab"): run_pixellab이 설계표(pixellab_plan)대로 사람은 캐릭터(옆모습, 직급마다 하나),
+      물건·아이콘은 그림 한 장씩, 배경은 320x180으로 만들어 2배로 키운다. 동작 프레임은 Animation이 이어서 만든다.
 """
 from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor
 
 from . import concept, render
+from .pixellab import fit_frame
 from .util import extract_json, load_prompt, log, write_json
 
 
@@ -56,3 +59,37 @@ class SpriteDesignerAgent:
         sprites = {aid: render.render_sheet(aid, sp["sheets"][aid], sp.get("palette", {}), out) for aid, sp in sheet_specs}
         images = {aid: render.render_image(aid, spec, out) for aid, spec in image_spec["images"].items()}
         return {"sprites": sprites, "images": images}
+
+    # ------------------------------------------------------------------ PixelLab
+    def run_pixellab(self, out, plan: dict, pl) -> dict:
+        """설계표대로 PixelLab에서 바탕 그림을 만든다. 돌려줌: {"base": 시트마다 바탕(캐릭터 id·첫 프레임), "images": 배경 매니페스트}"""
+        from PIL import Image
+        jobs = {}
+        with ThreadPoolExecutor(max_workers=6) as ex:
+            for aid, sh in plan["sheets"].items():
+                fw, fh = sh["frame_w"], sh["frame_h"]
+                for v, vdesc in sh["variants"].items():
+                    if sh["kind"] == "character":
+                        d = sh["description"] + (f". Outfit: {vdesc}" if vdesc else "")
+                        jobs[(aid, v, None)] = ex.submit(pl.character, f"{aid}_{v}", d, fw * 2, fh * 2)
+                    else:
+                        for an, a in sh["animations"].items():
+                            d = f"{a['description']}. {('Variant: ' + vdesc + '. ') if vdesc else ''}{sh['description']}"
+                            jobs[(aid, v, an)] = ex.submit(pl.image, f"{aid}_{v}_{an}", d, fw * 2, fh * 2)
+            for iid, im in plan["images"].items():
+                jobs[("__image__", iid, None)] = ex.submit(pl.image, iid, im["description"], im["w"], im["h"], im.get("no_background", False), 1, None)
+            res = {k: f.result() for k, f in jobs.items()}
+        base, images = {}, {}
+        for (aid, v, an), r in res.items():
+            if aid == "__image__":
+                im = plan["images"][v]; img = r.resize((r.width * im.get("scale", 2), r.height * im.get("scale", 2)), Image.NEAREST)
+                img.save(out / f"{v}.png"); images[v] = {"file": f"{v}.png", "w": img.width, "h": img.height}
+                continue
+            sh = plan["sheets"][aid]; b = base.setdefault(aid, {})
+            if an is None:
+                cid, img = r
+                b[v] = {"character_id": cid, "first": fit_frame(img, sh["frame_w"], sh["frame_h"]), "raw": img}
+            else:
+                b.setdefault(v, {})[an] = {"first": fit_frame(r, sh["frame_w"], sh["frame_h"]), "raw": r}
+        log.info("[Designer/Sprite] PixelLab 바탕 그림: 시트 %d종, 배경 %d장", len(base), len(images))
+        return {"base": base, "images": images}

@@ -6,9 +6,14 @@
 입력: Sprite의 결과 (manifest의 sprites: 동작마다 frames·fps), docs/ASSET_LIST.md의 동작 이름
 출력: manifest sprites[*].animations의 fps를 정한 범위로 맞추고, output/design_out/_spec_animations.json (동작표와 바꾼 것)
 LLM을 부르지 않는 규칙 에이전트라 재생 모드에서도 같다.
+PixelLab으로 (art="pixellab"): build_pixellab이 Sprite가 만든 캐릭터에 동작마다 animate-character(옆모습 한 방향)를,
+      물건은 첫 그림에 animate-with-text-v3를 걸어 프레임을 만들고, 시트(행=변형, 열=프레임)로 묶는다. 좌우 짝 동작은 뒤집는다.
 """
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
+
+from .pixellab import fit_frame
 from .util import log, write_json
 
 FPS = {'idle': (1, 4), 'walk': (4, 14), 'climb': (6, 16), 'climb_r': (6, 18), 'climb_l': (6, 18), 'down': (4, 12), 'roll': (6, 16),
@@ -41,3 +46,56 @@ class AnimationDesignerAgent:
         for n in notes: log.warning("[Designer/Animation] %s", n)
         log.info("[Designer/Animation] 동작 %d개의 프레임 순서·빠르기 확인 (바꿈 %d)", len(table), len(changes))
         return {"animations": table, "changes": changes, "notes": notes}
+
+    # ------------------------------------------------------------------ PixelLab
+    def build_pixellab(self, out, plan: dict, base: dict, pl) -> dict:
+        """동작 프레임을 PixelLab으로 만들고 시트 PNG로 묶는다. 돌려줌: manifest의 sprites"""
+        from PIL import Image
+        jobs = {}
+        with ThreadPoolExecutor(max_workers=6) as ex:
+            for aid, sh in plan["sheets"].items():
+                for v in sh["variants"]:
+                    for an, a in sh["animations"].items():
+                        if "mirror" in a:
+                            continue
+                        if sh["kind"] == "character":
+                            jobs[(aid, v, an)] = ex.submit(pl.animate_character, f"{aid}_{v}_{an}", base[aid][v]["character_id"], a["action"],
+                                                           a.get("gen_frames", max(4, a["frames"])))
+                        elif a["frames"] > 1:
+                            jobs[(aid, v, an)] = ex.submit(pl.animate_image, f"{aid}_{v}_{an}", base[aid][v][an]["raw"], a.get("action") or an,
+                                                           max(4, a["frames"]))
+            res = {k: f.result() for k, f in jobs.items()}
+        sprites = {}
+        for aid, sh in plan["sheets"].items():
+            fw, fh = sh["frame_w"], sh["frame_h"]
+            frames = {}
+            for v in sh["variants"]:
+                fv = frames[v] = {}
+                for an, a in sh["animations"].items():
+                    if "mirror" in a:
+                        continue
+                    got = res.get((aid, v, an))
+                    if got is None:
+                        fv[an] = [base[aid][v][an]["first"]] * a["frames"]; continue
+                    n = a["frames"]
+                    pick = [got[-1]] if a.get("pick") == "last" else [got[round(i * (len(got) - 1) / max(1, n - 1))] for i in range(n)] if n > 1 else [got[0]]
+                    fv[an] = [fit_frame(f, fw, fh) for f in pick]
+                for an, a in sh["animations"].items():
+                    if "mirror" in a:
+                        fv[an] = [f.transpose(Image.FLIP_LEFT_RIGHT) for f in fv[a["mirror"]]]
+            order = list(sh["animations"])
+            columns, col = {}, 0
+            for an in order:
+                n = len(frames[next(iter(frames))][an]); a = sh["animations"][an]
+                fps = a.get("fps") or sh["animations"].get(a.get("mirror"), {}).get("fps", 1)
+                columns[an] = {"frames": list(range(col, col + n)), "fps": fps}; col += n
+            sheet = Image.new("RGBA", (fw * col, fh * len(frames)), (0, 0, 0, 0))
+            for row, v in enumerate(frames):
+                for an in order:
+                    for i, f in enumerate(frames[v][an]):
+                        sheet.paste(f, (columns[an]["frames"][i] * fw, row * fh))
+            sheet.save(out / f"{aid}.png")
+            sprites[aid] = {"file": f"{aid}.png", "frame_w": fw, "frame_h": fh, "variants": {v: i for i, v in enumerate(frames)},
+                            "animations": columns, "source": "pixellab"}
+        log.info("[Designer/Animation] PixelLab 동작 %d개로 시트 %d장", len(res), len(sprites))
+        return sprites

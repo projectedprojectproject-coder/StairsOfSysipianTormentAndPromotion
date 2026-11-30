@@ -24,17 +24,20 @@ def _rows(md: str, header_start: str) -> list[list[str]]:
 
 def load_contract(asset_list: Path) -> dict:
     md = Path(asset_list).read_text(encoding="utf-8")
-    sheets = {}
-    for aid, variants, anims, *_ in _rows(md, "에셋 ID | 변형"):
+    sheets, desc = {}, {}
+    for aid, variants, anims, *rest in _rows(md, "에셋 ID | 변형"):
+        desc[aid] = rest[0] if rest else ""
         sheets[aid] = {
             "variants": [v.strip() for v in variants.split(",")],
             "animations": [a.strip() for a in anims.split(",")],
         }
     images = [r[0] for r in _rows(md, "에셋 ID | 내용과")]
     sounds = {r[0]: r[1] == "예" for r in _rows(md, "에셋 ID | 반복")}
+    desc.update({r[0]: r[1] for r in _rows(md, "에셋 ID | 내용과") if len(r) > 1})
+    desc.update({r[0]: r[2] for r in _rows(md, "에셋 ID | 반복") if len(r) > 2})
     if not sheets or not images or not sounds:
         raise ValueError("ASSET_LIST.md 에서 표를 읽지 못했습니다.")
-    return {"sheets": sheets, "images": images, "sounds": sounds}
+    return {"sheets": sheets, "images": images, "sounds": sounds, "desc": desc}   # desc: 에셋마다 ASSET_LIST의 설명 (PixelLab 설계표가 쓴다)
 
 
 def check_manifest(contract: dict, manifest: dict) -> list[str]:

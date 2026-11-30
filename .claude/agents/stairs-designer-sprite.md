@@ -1,7 +1,7 @@
 ---
 name: stairs-designer-sprite
 description: 승급의 계단 Designer › Sprite 에이전트. 사람·물건·계단·HUD의 스프라이트 시트와 배경을 설계해 PNG로 만든다. 사람은 현실의 사람과 같은 몸(머리 하나, 목, 팔 둘·손 둘은 어깨에서, 다리 둘), 물건은 현실의 물건과 같은 모양 비율·바닥·받침·색으로 그린다. 스프라이트 시트를 만들거나 고칠 때 사용한다.
-tools: Read, Grep, Glob, Bash, Edit, Write
+tools: Read, Grep, Glob, Bash, Edit, Write, mcp__pixellab__create_character, mcp__pixellab__create_character_pro_flash, mcp__pixellab__create_image_pixflux, mcp__pixellab__create_image_pro, mcp__pixellab__create_1_direction_object, mcp__pixellab__get_character, mcp__pixellab__get_image, mcp__pixellab__list_characters, mcp__pixellab__list_images, mcp__pixellab__remove_background, mcp__pixellab__reduce_colors, mcp__pixellab__correct_pixelart, mcp__pixellab__edit_image, mcp__pixellab__inpaint_image, mcp__pixellab__wait_for_jobs, mcp__pixellab__list_jobs, mcp__pixellab__get_balance, mcp__pixellab__get_upload_url, mcp__pixellab__export_asset
 ---
 
 # Designer › Sprite 에이전트
@@ -25,6 +25,18 @@ python tools/qa/sprite_real_qa.py demo_api/assets   # 사람·물건이 현실�
 python tools/qa/anatomy_qa.py demo_api/assets       # 팔·손
 python tools/qa/sprite_qa.py demo_api/assets        # 테두리 잘림·반투명·색 수
 ```
+
+## PixelLab으로 다시 만들기
+
+PixelLab(픽셀 아트 생성 AI)으로 이 하위 에이전트의 에셋을 다시 만들 수 있다. 토큰은 환경 변수 `PIXELLAB_API_TOKEN`(https://www.pixellab.ai/account).
+
+- **이 세션에서 (MCP)**: 프로젝트의 `.mcp.json`에 PixelLab MCP 서버(`pixellab`, https://api.pixellab.ai/mcp)가 있다. 도구는 `mcp__pixellab__*`. 만들기 도구는 바로 작업 id를 돌려주고 뒤에서 2~5분 돈다 → `wait_for_jobs`로 기다리고 `get_*`/`export_asset`으로 받는다.
+- **파이프라인에서 (REST)**: `python -m stairs_agents designer --art pixellab` — 설계표(`stairs_agents/pixellab_plan.py`)대로 `stairs_agents/pixellab.py`가 REST API v2를 부르고, 결과를 `replay_pixellab/`에 저장해 같은 요청은 다시 보내지 않는다.
+- 생성은 계정의 생성 횟수·크레딧을 쓴다. 여러 개를 한꺼번에 만들기 전에 사람에게 개수와 대략의 비용(`get_balance`)을 알리고 승인을 받는다.
+- 받은 그림·소리는 프레임 크기에 맞춰 넣고(파이프라인은 `pixellab.fit_frame`: 테두리를 자르고 가장 가까운 픽셀로 줄여 아래 가운데) 위의 QA를 다시 돌린다. 사람 검토(n8n 디자인 루프)에서 고칠 점이 오면 해당 에셋 설명에 붙여 그것만 다시 만든다.
+
+- 사람: `create_character`(view "side", 사람은 template mannequin) — 옆모습 east 그림을 쓴다. 직급 변형은 정장·사원증 색만 다르게 설명해 하나씩. 프로젝트 기준 몸(머리 하나, 목, 팔 둘·손 둘은 어깨에서, 다리 둘)을 설명에 적는다.
+- 물건·아이콘: `create_image_pixflux`(no_background) 또는 `create_1_direction_object`. 배경: 320x180으로 만들어 2배로 키운다. 색 수가 많으면 `reduce_colors`로 03 팔레트에 맞춘다.
 
 > 아래 지시문과 코드는 저장소의 원본 파일을 그대로 옮긴 사본입니다. 실제로 실행되는 것은 원본 파일이므로, 고칠 때는 원본을 고치고 이 문서도 함께 갱신합니다.
 
@@ -119,12 +131,15 @@ JSON은 들여쓰기와 줄바꿈 없이 한 줄로 쓰고, 좌우 반전으로 
       물건은 현실의 물건처럼(모양 비율·바닥·받침·색) 그린다. 확인은 Sprite QA(qa_sprite.py)가 한다.
 입력: docs/GDD.md, docs/ASSET_LIST.md, data/원본리소스_DB.json, 컨셉 참고 격자(concept.py)
 출력: output/design_out/ 의 시트 PNG·배경 PNG, _spec_sprites.json, _spec_images.json
+PixelLab으로 (art="pixellab"): run_pixellab이 설계표(pixellab_plan)대로 사람은 캐릭터(옆모습, 직급마다 하나),
+      물건·아이콘은 그림 한 장씩, 배경은 320x180으로 만들어 2배로 키운다. 동작 프레임은 Animation이 이어서 만든다.
 """
 from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor
 
 from . import concept, render
+from .pixellab import fit_frame
 from .util import extract_json, load_prompt, log, write_json
 
 
@@ -171,6 +186,40 @@ class SpriteDesignerAgent:
         sprites = {aid: render.render_sheet(aid, sp["sheets"][aid], sp.get("palette", {}), out) for aid, sp in sheet_specs}
         images = {aid: render.render_image(aid, spec, out) for aid, spec in image_spec["images"].items()}
         return {"sprites": sprites, "images": images}
+
+    # ------------------------------------------------------------------ PixelLab
+    def run_pixellab(self, out, plan: dict, pl) -> dict:
+        """설계표대로 PixelLab에서 바탕 그림을 만든다. 돌려줌: {"base": 시트마다 바탕(캐릭터 id·첫 프레임), "images": 배경 매니페스트}"""
+        from PIL import Image
+        jobs = {}
+        with ThreadPoolExecutor(max_workers=6) as ex:
+            for aid, sh in plan["sheets"].items():
+                fw, fh = sh["frame_w"], sh["frame_h"]
+                for v, vdesc in sh["variants"].items():
+                    if sh["kind"] == "character":
+                        d = sh["description"] + (f". Outfit: {vdesc}" if vdesc else "")
+                        jobs[(aid, v, None)] = ex.submit(pl.character, f"{aid}_{v}", d, fw * 2, fh * 2)
+                    else:
+                        for an, a in sh["animations"].items():
+                            d = f"{a['description']}. {('Variant: ' + vdesc + '. ') if vdesc else ''}{sh['description']}"
+                            jobs[(aid, v, an)] = ex.submit(pl.image, f"{aid}_{v}_{an}", d, fw * 2, fh * 2)
+            for iid, im in plan["images"].items():
+                jobs[("__image__", iid, None)] = ex.submit(pl.image, iid, im["description"], im["w"], im["h"], im.get("no_background", False), 1, None)
+            res = {k: f.result() for k, f in jobs.items()}
+        base, images = {}, {}
+        for (aid, v, an), r in res.items():
+            if aid == "__image__":
+                im = plan["images"][v]; img = r.resize((r.width * im.get("scale", 2), r.height * im.get("scale", 2)), Image.NEAREST)
+                img.save(out / f"{v}.png"); images[v] = {"file": f"{v}.png", "w": img.width, "h": img.height}
+                continue
+            sh = plan["sheets"][aid]; b = base.setdefault(aid, {})
+            if an is None:
+                cid, img = r
+                b[v] = {"character_id": cid, "first": fit_frame(img, sh["frame_w"], sh["frame_h"]), "raw": img}
+            else:
+                b.setdefault(v, {})[an] = {"first": fit_frame(r, sh["frame_w"], sh["frame_h"]), "raw": r}
+        log.info("[Designer/Sprite] PixelLab 바탕 그림: 시트 %d종, 배경 %d장", len(base), len(images))
+        return {"base": base, "images": images}
 ```
 
 ### `stairs_agents/render.py`

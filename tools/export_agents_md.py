@@ -49,21 +49,25 @@ AGENTS = [
 
 ```bash
 python -m stairs_agents designer --replay replay   # 하위 에이전트 셋을 차례로
+python -m stairs_agents designer --art pixellab    # 하위 에이전트 셋이 PixelLab으로 다시 만듦 (PIXELLAB_API_TOKEN)
 ```
+
+PixelLab으로 만들 때는 설계표(`pixellab_plan.py`, Claude가 쓰면 `prompts/designer_pixellab.md`)를 먼저 정하고, Sprite(캐릭터·물건·배경) ∥ Sounds(효과음·음악) → Animation(동작 프레임, 시트로 묶기) 순서로 돈다.
+사람 검토가 들어간 디자인 루프는 n8n 워크플로 `tools/n8n/stairs_design_loop.json`(에이전트 서버 `python -m stairs_agents serve`)이다.
 
 ## 지켜야 할 것
 
 - 03 컬러 팔레트(#5A5F66, #8A9A5B, #A13D3D, #1E1F22, #E8E6DF)를 기본으로 쓴다.
 - 변형·동작 이름은 `docs/ASSET_LIST.md`와 정확히 같아야 한다.
 """,
-        "prompts": [],
-        "sources": ["stairs_agents/designer.py", "stairs_agents/contract.py"],
+        "prompts": ["prompts/designer_pixellab.md"],
+        "sources": ["stairs_agents/designer.py", "stairs_agents/contract.py", "stairs_agents/pixellab.py", "stairs_agents/pixellab_plan.py"],
     },
     {
         "file": "stairs-designer-sprite.md",
         "name": "stairs-designer-sprite",
         "description": "승급의 계단 Designer › Sprite 에이전트. 사람·물건·계단·HUD의 스프라이트 시트와 배경을 설계해 PNG로 만든다. 사람은 현실의 사람과 같은 몸(머리 하나, 목, 팔 둘·손 둘은 어깨에서, 다리 둘), 물건은 현실의 물건과 같은 모양 비율·바닥·받침·색으로 그린다. 스프라이트 시트를 만들거나 고칠 때 사용한다.",
-        "tools": "Read, Grep, Glob, Bash, Edit, Write",
+        "tools": "Read, Grep, Glob, Bash, Edit, Write, mcp__pixellab__create_character, mcp__pixellab__create_character_pro_flash, mcp__pixellab__create_image_pixflux, mcp__pixellab__create_image_pro, mcp__pixellab__create_1_direction_object, mcp__pixellab__get_character, mcp__pixellab__get_image, mcp__pixellab__list_characters, mcp__pixellab__list_images, mcp__pixellab__remove_background, mcp__pixellab__reduce_colors, mcp__pixellab__correct_pixelart, mcp__pixellab__edit_image, mcp__pixellab__inpaint_image, mcp__pixellab__wait_for_jobs, mcp__pixellab__list_jobs, mcp__pixellab__get_balance, mcp__pixellab__get_upload_url, mcp__pixellab__export_asset",
         "body": """# Designer › Sprite 에이전트
 
 ## 입력과 출력
@@ -85,6 +89,18 @@ python tools/qa/sprite_real_qa.py demo_api/assets   # 사람·물건이 현실�
 python tools/qa/anatomy_qa.py demo_api/assets       # 팔·손
 python tools/qa/sprite_qa.py demo_api/assets        # 테두리 잘림·반투명·색 수
 ```
+
+## PixelLab으로 다시 만들기
+
+PixelLab(픽셀 아트 생성 AI)으로 이 하위 에이전트의 에셋을 다시 만들 수 있다. 토큰은 환경 변수 `PIXELLAB_API_TOKEN`(https://www.pixellab.ai/account).
+
+- **이 세션에서 (MCP)**: 프로젝트의 `.mcp.json`에 PixelLab MCP 서버(`pixellab`, https://api.pixellab.ai/mcp)가 있다. 도구는 `mcp__pixellab__*`. 만들기 도구는 바로 작업 id를 돌려주고 뒤에서 2~5분 돈다 → `wait_for_jobs`로 기다리고 `get_*`/`export_asset`으로 받는다.
+- **파이프라인에서 (REST)**: `python -m stairs_agents designer --art pixellab` — 설계표(`stairs_agents/pixellab_plan.py`)대로 `stairs_agents/pixellab.py`가 REST API v2를 부르고, 결과를 `replay_pixellab/`에 저장해 같은 요청은 다시 보내지 않는다.
+- 생성은 계정의 생성 횟수·크레딧을 쓴다. 여러 개를 한꺼번에 만들기 전에 사람에게 개수와 대략의 비용(`get_balance`)을 알리고 승인을 받는다.
+- 받은 그림·소리는 프레임 크기에 맞춰 넣고(파이프라인은 `pixellab.fit_frame`: 테두리를 자르고 가장 가까운 픽셀로 줄여 아래 가운데) 위의 QA를 다시 돌린다. 사람 검토(n8n 디자인 루프)에서 고칠 점이 오면 해당 에셋 설명에 붙여 그것만 다시 만든다.
+
+- 사람: `create_character`(view "side", 사람은 template mannequin) — 옆모습 east 그림을 쓴다. 직급 변형은 정장·사원증 색만 다르게 설명해 하나씩. 프로젝트 기준 몸(머리 하나, 목, 팔 둘·손 둘은 어깨에서, 다리 둘)을 설명에 적는다.
+- 물건·아이콘: `create_image_pixflux`(no_background) 또는 `create_1_direction_object`. 배경: 320x180으로 만들어 2배로 키운다. 색 수가 많으면 `reduce_colors`로 03 팔레트에 맞춘다.
 """,
         "prompts": ["prompts/designer_sprites.md"],
         "sources": ["stairs_agents/designer_sprite.py", "stairs_agents/render.py", "stairs_agents/concept.py"],
@@ -93,7 +109,7 @@ python tools/qa/sprite_qa.py demo_api/assets        # 테두리 잘림·반투�
         "file": "stairs-designer-animation.md",
         "name": "stairs-designer-animation",
         "description": "승급의 계단 Designer › Animation 에이전트. 스프라이트 시트의 동작마다 프레임 순서와 빠르기(fps)를 정하고, 사람이 사람처럼 움직이게(무릎은 뒤로만·팔꿈치는 앞으로만 굽고, 손·발·머리가 몸에서 떨어지지 않게) 자세를 다룬다. 동작·자세·프레임 타이밍을 만들거나 고칠 때 사용한다.",
-        "tools": "Read, Grep, Glob, Bash, Edit, Write",
+        "tools": "Read, Grep, Glob, Bash, Edit, Write, mcp__pixellab__animate_character, mcp__pixellab__animate_object, mcp__pixellab__animate_image, mcp__pixellab__animate_with_skeleton_v3, mcp__pixellab__estimate_skeleton, mcp__pixellab__mirror_animation, mcp__pixellab__get_character, mcp__pixellab__wait_for_jobs, mcp__pixellab__list_jobs, mcp__pixellab__get_balance, mcp__pixellab__get_upload_url, mcp__pixellab__export_asset",
         "body": """# Designer › Animation 에이전트
 
 ## 입력과 출력
@@ -114,6 +130,18 @@ python tools/qa/sprite_qa.py demo_api/assets        # 테두리 잘림·반투�
 python tools/qa/joint_qa.py demo_api/assets   # 관절 뒤틀림·분리 (STAIRS_PUPPET=<puppet.py>로 다른 브랜치의 인형 자세도)
 python tools/qa/anim_qa.py demo_api/assets    # 흔들림·이음매·짝·fps
 ```
+
+## PixelLab으로 다시 만들기
+
+PixelLab(픽셀 아트 생성 AI)으로 이 하위 에이전트의 에셋을 다시 만들 수 있다. 토큰은 환경 변수 `PIXELLAB_API_TOKEN`(https://www.pixellab.ai/account).
+
+- **이 세션에서 (MCP)**: 프로젝트의 `.mcp.json`에 PixelLab MCP 서버(`pixellab`, https://api.pixellab.ai/mcp)가 있다. 도구는 `mcp__pixellab__*`. 만들기 도구는 바로 작업 id를 돌려주고 뒤에서 2~5분 돈다 → `wait_for_jobs`로 기다리고 `get_*`/`export_asset`으로 받는다.
+- **파이프라인에서 (REST)**: `python -m stairs_agents designer --art pixellab` — 설계표(`stairs_agents/pixellab_plan.py`)대로 `stairs_agents/pixellab.py`가 REST API v2를 부르고, 결과를 `replay_pixellab/`에 저장해 같은 요청은 다시 보내지 않는다.
+- 생성은 계정의 생성 횟수·크레딧을 쓴다. 여러 개를 한꺼번에 만들기 전에 사람에게 개수와 대략의 비용(`get_balance`)을 알리고 승인을 받는다.
+- 받은 그림·소리는 프레임 크기에 맞춰 넣고(파이프라인은 `pixellab.fit_frame`: 테두리를 자르고 가장 가까운 픽셀로 줄여 아래 가운데) 위의 QA를 다시 돌린다. 사람 검토(n8n 디자인 루프)에서 고칠 점이 오면 해당 에셋 설명에 붙여 그것만 다시 만든다.
+
+- 사람 동작: Sprite가 만든 캐릭터에 `animate_character`(mode v3, 방향 east 하나, 4~16 짝수 프레임). 한 자세만 쓰는 동작(parry, hit, proud)은 마지막 프레임을 쓴다. 좌우 짝(parry_right, leave)은 `mirror_animation` 또는 뒤집기.
+- 물건 동작: `animate_object`/`animate_image`(첫 그림 + 움직임 설명). 관절이 거꾸로 굽거나 몸이 떨어진 프레임은 Animation QA가 잡는다 — 그 동작만 설명을 고쳐 다시 만든다.
 """,
         "prompts": [],
         "sources": ["stairs_agents/designer_animation.py"],
@@ -122,7 +150,7 @@ python tools/qa/anim_qa.py demo_api/assets    # 흔들림·이음매·짝·fps
         "file": "stairs-designer-sound.md",
         "name": "stairs-designer-sound",
         "description": "승급의 계단 Designer › Sounds 에이전트. 반복 음악·환경음과 효과음을 설계해 WAV(게임 판은 ogg·mp3)로 만든다. 효과음은 작은 스피커에서도 들리고 음악보다 크게, 패링 타이밍 소리는 박이 막을 순간에 가장 세게, 공격마다 서로 다르게 만든다. 음악·효과음을 만들거나 고칠 때 사용한다.",
-        "tools": "Read, Grep, Glob, Bash, Edit, Write",
+        "tools": "Read, Grep, Glob, Bash, Edit, Write, mcp__pixellab__create_sound_effect, mcp__pixellab__create_music, mcp__pixellab__get_sound_effect, mcp__pixellab__get_music, mcp__pixellab__list_sound_effects, mcp__pixellab__list_music, mcp__pixellab__wait_for_jobs, mcp__pixellab__list_jobs, mcp__pixellab__get_balance, mcp__pixellab__get_upload_url, mcp__pixellab__export_asset",
         "body": """# Designer › Sounds 에이전트
 
 ## 입력과 출력
@@ -142,6 +170,18 @@ python tools/qa/anim_qa.py demo_api/assets    # 흔들림·이음매·짝·fps
 ```bash
 python tools/qa/sound_qa.py demo_api/assets demo_api/game.js
 ```
+
+## PixelLab으로 다시 만들기
+
+PixelLab(픽셀 아트 생성 AI)으로 이 하위 에이전트의 에셋을 다시 만들 수 있다. 토큰은 환경 변수 `PIXELLAB_API_TOKEN`(https://www.pixellab.ai/account).
+
+- **이 세션에서 (MCP)**: 프로젝트의 `.mcp.json`에 PixelLab MCP 서버(`pixellab`, https://api.pixellab.ai/mcp)가 있다. 도구는 `mcp__pixellab__*`. 만들기 도구는 바로 작업 id를 돌려주고 뒤에서 2~5분 돈다 → `wait_for_jobs`로 기다리고 `get_*`/`export_asset`으로 받는다.
+- **파이프라인에서 (REST)**: `python -m stairs_agents designer --art pixellab` — 설계표(`stairs_agents/pixellab_plan.py`)대로 `stairs_agents/pixellab.py`가 REST API v2를 부르고, 결과를 `replay_pixellab/`에 저장해 같은 요청은 다시 보내지 않는다.
+- 생성은 계정의 생성 횟수·크레딧을 쓴다. 여러 개를 한꺼번에 만들기 전에 사람에게 개수와 대략의 비용(`get_balance`)을 알리고 승인을 받는다.
+- 받은 그림·소리는 프레임 크기에 맞춰 넣고(파이프라인은 `pixellab.fit_frame`: 테두리를 자르고 가장 가까운 픽셀로 줄여 아래 가운데) 위의 QA를 다시 돌린다. 사람 검토(n8n 디자인 루프)에서 고칠 점이 오면 해당 에셋 설명에 붙여 그것만 다시 만든다.
+
+- 효과음: `create_sound_effect`(0.5~30초, 설명에 "작은 스피커에서도 또렷한 중·고음", 타이밍 소리는 박이 오는 시각). 음악·환경음: `create_music`(연주곡, 반복).
+- PixelLab 소리는 2단계 구독이 필요하다. 쓸 수 없으면(402·403) 파이프라인은 합성(`synth.py`)으로 되돌린다. 받은 효과음도 `tools/sounds/master_sfx.py`의 마스터링과 Sounds QA를 거친다.
 """,
         "prompts": ["prompts/designer_sound.md"],
         "sources": ["stairs_agents/designer_sound.py", "stairs_agents/synth.py"],
@@ -380,7 +420,7 @@ python -m stairs_agents publisher
     {
         "file": "stairs-pipeline.md",
         "name": "stairs-pipeline",
-        "description": "승급의 계단 에이전트 파이프라인 조율자. Designer와 Developer를 동시에 실행한 뒤 Publisher를 실행하고, LLM 호출(API/재생/기록), 경로, 에셋 계약, 명령줄을 담당한다. 전체 파이프라인을 실행하거나 공통 계층을 고칠 때 사용한다.",
+        "description": "승급의 계단 에이전트 파이프라인 조율자. Designer와 Developer를 동시에 실행한 뒤 Publisher를 실행하고, LLM 호출(API/재생/기록), 경로, 에셋 계약, 명령줄, LangGraph 꼴 그래프(graph.py)와 n8n 워크플로(사람 검토가 들어간 디자인 루프, 에이전트 서버)를 담당한다. 전체 파이프라인·n8n 워크플로를 실행하거나 공통 계층을 고칠 때 사용한다.",
         "tools": "Read, Grep, Glob, Bash, Edit, Write",
         "body": """# 파이프라인 (조율과 공통 계층)
 
@@ -395,6 +435,9 @@ python -m stairs_agents publisher
 | `util.py` | 경로, 문서 읽기, 응답 파싱 |
 | `contract.py` | `docs/ASSET_LIST.md`의 에셋 ID·변형·애니메이션 이름을 읽어 세 에이전트가 같은 기준으로 검사 |
 | `__main__.py` | 명령줄 |
+| `graph.py` | LangGraph 꼴 상태 그래프: 노드(state → state), 간선, 조건 간선(QA 판정·사람의 결정), 끼어들기(사람 검토). n8n 워크플로의 원본 |
+| `server.py` | 에이전트 HTTP 서버 (`serve`): n8n이 `POST /node/<이름>`으로 노드를 부르고, `/review`가 사람 검토 화면 |
+| `review.py` | 사람 검토 화면(동작 미리보기·배경·소리·QA 문제)과 n8n 양식 요약 |
 
 ## 실행
 
@@ -404,7 +447,15 @@ python -m stairs_agents run --record           # 응답을 replay/ 에 저장
 python -m stairs_agents run --replay replay    # API 키 없이 실행, 마지막에 "동작 확인 통과"
 python -m stairs_agents qa --replay replay     # 이미 만든 결과물에 QA만
 python -m unittest discover tests              # Mechanics 검사기, QA 시험
+python -m stairs_agents graph --replay replay_api             # 같은 그래프를 n8n 없이 (사람 검토는 명령줄)
+python -m stairs_agents serve --replay replay_api --art pixellab   # n8n이 부르는 에이전트 서버 (:8765)
 ```
+
+## n8n 워크플로 (디자인 루프에 Human in the loop)
+
+`tools/n8n/stairs_design_loop.json` (`python tools/n8n/build_workflow.py`가 `graph.py`로 만든다). n8n에 가져와 게시하면:
+시작 양식/웹훅 → init → Mechanics → (Developer → Developer QA ↺) ∥ (Designer → Designer QA → 사람에게 알림 → **사람 검토 양식(Wait)** → 사람 검토 반영 → 승인/고쳐서 다시 ↺/중단) → 합류 → Publisher → 화면 대조 QA → 끝.
+사람 검토 양식 주소는 서명되어 있어 n8n이 에이전트 서버에 알리고(`/notify`), 검토 화면 `/review`의 "결정 양식 열기"로 연다.
 
 선택 사항: `--model`(기본 claude-sonnet-5-5), `--max-tokens`(기본 64000), `--no-resource-db`, `--no-qa`, `--strict-qa`(QA fail이면 Publisher 전에 멈춤).
 
@@ -412,7 +463,8 @@ API 키는 환경 변수 `ANTHROPIC_API_KEY`로만 넘기고, 파일에 적거�
 """,
         "prompts": [],
         "sources": ["stairs_agents/pipeline.py", "stairs_agents/llm.py", "stairs_agents/util.py",
-                    "stairs_agents/contract.py", "stairs_agents/__main__.py", "stairs_agents/__init__.py"],
+                    "stairs_agents/contract.py", "stairs_agents/__main__.py", "stairs_agents/__init__.py",
+                    "stairs_agents/graph.py", "stairs_agents/server.py", "stairs_agents/review.py", "tools/n8n/build_workflow.py"],
     },
 ]
 

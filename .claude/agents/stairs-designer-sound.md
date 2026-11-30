@@ -1,7 +1,7 @@
 ---
 name: stairs-designer-sound
 description: 승급의 계단 Designer › Sounds 에이전트. 반복 음악·환경음과 효과음을 설계해 WAV(게임 판은 ogg·mp3)로 만든다. 효과음은 작은 스피커에서도 들리고 음악보다 크게, 패링 타이밍 소리는 박이 막을 순간에 가장 세게, 공격마다 서로 다르게 만든다. 음악·효과음을 만들거나 고칠 때 사용한다.
-tools: Read, Grep, Glob, Bash, Edit, Write
+tools: Read, Grep, Glob, Bash, Edit, Write, mcp__pixellab__create_sound_effect, mcp__pixellab__create_music, mcp__pixellab__get_sound_effect, mcp__pixellab__get_music, mcp__pixellab__list_sound_effects, mcp__pixellab__list_music, mcp__pixellab__wait_for_jobs, mcp__pixellab__list_jobs, mcp__pixellab__get_balance, mcp__pixellab__get_upload_url, mcp__pixellab__export_asset
 ---
 
 # Designer › Sounds 에이전트
@@ -23,6 +23,18 @@ tools: Read, Grep, Glob, Bash, Edit, Write
 ```bash
 python tools/qa/sound_qa.py demo_api/assets demo_api/game.js
 ```
+
+## PixelLab으로 다시 만들기
+
+PixelLab(픽셀 아트 생성 AI)으로 이 하위 에이전트의 에셋을 다시 만들 수 있다. 토큰은 환경 변수 `PIXELLAB_API_TOKEN`(https://www.pixellab.ai/account).
+
+- **이 세션에서 (MCP)**: 프로젝트의 `.mcp.json`에 PixelLab MCP 서버(`pixellab`, https://api.pixellab.ai/mcp)가 있다. 도구는 `mcp__pixellab__*`. 만들기 도구는 바로 작업 id를 돌려주고 뒤에서 2~5분 돈다 → `wait_for_jobs`로 기다리고 `get_*`/`export_asset`으로 받는다.
+- **파이프라인에서 (REST)**: `python -m stairs_agents designer --art pixellab` — 설계표(`stairs_agents/pixellab_plan.py`)대로 `stairs_agents/pixellab.py`가 REST API v2를 부르고, 결과를 `replay_pixellab/`에 저장해 같은 요청은 다시 보내지 않는다.
+- 생성은 계정의 생성 횟수·크레딧을 쓴다. 여러 개를 한꺼번에 만들기 전에 사람에게 개수와 대략의 비용(`get_balance`)을 알리고 승인을 받는다.
+- 받은 그림·소리는 프레임 크기에 맞춰 넣고(파이프라인은 `pixellab.fit_frame`: 테두리를 자르고 가장 가까운 픽셀로 줄여 아래 가운데) 위의 QA를 다시 돌린다. 사람 검토(n8n 디자인 루프)에서 고칠 점이 오면 해당 에셋 설명에 붙여 그것만 다시 만든다.
+
+- 효과음: `create_sound_effect`(0.5~30초, 설명에 "작은 스피커에서도 또렷한 중·고음", 타이밍 소리는 박이 오는 시각). 음악·환경음: `create_music`(연주곡, 반복).
+- PixelLab 소리는 2단계 구독이 필요하다. 쓸 수 없으면(402·403) 파이프라인은 합성(`synth.py`)으로 되돌린다. 받은 효과음도 `tools/sounds/master_sfx.py`의 마스터링과 Sounds QA를 거친다.
 
 > 아래 지시문과 코드는 저장소의 원본 파일을 그대로 옮긴 사본입니다. 실제로 실행되는 것은 원본 파일이므로, 고칠 때는 원본을 고치고 이 문서도 함께 갱신합니다.
 
@@ -86,8 +98,13 @@ python tools/qa/sound_qa.py demo_api/assets demo_api/game.js
       게임 판(demo_api)은 효과음을 tools/sounds/master_sfx.py로 한 번 더 다듬는다 (박 강조·배음·크기·찢어짐 방지).
 입력: docs/GDD.md, docs/ASSET_LIST.md (사운드 ID), 원본 리소스 DB
 출력: output/design_out/ 의 WAV, _spec_sound.json
+PixelLab으로 (art="pixellab"): run_pixellab이 설계표대로 음악은 /music(연주곡), 효과음·환경음은 /sound-effects로 만든다.
+      PixelLab 소리는 2단계 구독이 필요하다 — 402·403이면 Designer가 이 에이전트의 합성(run)으로 되돌린다.
 """
 from __future__ import annotations
+
+import shutil
+from concurrent.futures import ThreadPoolExecutor
 
 from . import synth
 from .util import extract_json, load_prompt, log, write_json
@@ -109,6 +126,21 @@ class SoundDesignerAgent:
                                               "효과음은 작은 스피커에서도 들리게 300Hz 위 소리를 충분히 넣고, 공격마다 서로 다른 소리로 한다." + fb))
         write_json(out / "_spec_sound.json", spec)
         return synth.render_all(spec, out)
+
+    def run_pixellab(self, out, plan: dict, pl) -> dict:
+        def make(sid, so):
+            src = pl.music(sid, so["style"], so.get("length_s", 30), so.get("bpm")) if so["kind"] == "music" else pl.sound_effect(sid, so["prompt"], so["seconds"])
+            shutil.copy(src, out / f"{sid}.wav")
+            return sid, {"file": f"{sid}.wav", "loop": bool(so.get("loop")), "duration": round(synth_duration(out / f"{sid}.wav"), 3), "source": "pixellab"}
+        log.info("[Designer/Sounds] PixelLab 소리 %d개", len(plan["sounds"]))
+        with ThreadPoolExecutor(max_workers=4) as ex:
+            return dict(f.result() for f in [ex.submit(make, sid, so) for sid, so in plan["sounds"].items()])
+
+
+def synth_duration(path) -> float:
+    import wave
+    with wave.open(str(path)) as w:
+        return w.getnframes() / w.getframerate()
 ```
 
 ### `stairs_agents/synth.py`
