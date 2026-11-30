@@ -50,6 +50,10 @@ ANIMS = {
     "parry_mid":  ("south", "blocking with ONLY ONE arm: the arm on the left side of the picture stretches straight out sideways at shoulder height with the open palm facing out; the other arm stays hanging relaxed down at the side"),
     "parry_low":  ("south", "blocking low with ONLY ONE arm: the arm on the left side of the picture reaches out sideways and downward at hip height with the open palm facing out; the other arm stays hanging relaxed down at the side"),
     "parry_high": ("south", "blocking high with ONLY ONE arm: the arm on the left side of the picture is raised up and out diagonally above the head with the open palm facing out; the other arm stays hanging relaxed down at the side"),
+    # 주인공의 막기 (조금 과장되게): 다리를 넓게 벌려 무릎을 굽히고 막는 쪽으로 몸을 기울이며 한 팔을 멀리 뻗는다, 다른 팔은 가슴 앞으로 당김
+    "parry_mid_x":  ("south", "dramatic exaggerated one-handed block like a karate palm strike: the body leans hard toward the left side of the picture with a wide stance and bent knees; ONLY the arm on the left side of the picture extends straight out sideways at shoulder height with the open palm facing out, while the arm on the right side of the picture stays bent with its fist held against the stomach (it does NOT extend)"),
+    "parry_low_x":  ("south", "dramatic exaggerated one-handed low block: the body leans toward the left side of the picture with bent knees; ONLY the arm on the left side of the picture reaches far out and down at knee height with the open palm facing out, while the arm on the right side of the picture stays bent with its fist held against the stomach (it does NOT extend)"),
+    "parry_high_x": ("south", "dramatic exaggerated high block with ONLY ONE arm: wide stance, body leaning back and toward the left side of the picture, the arm on the left side of the picture thrust high up diagonally above the head with the open palm facing out; the other arm pulled in close to the chest"),
     "hit":    ("south", "flinching after being hit, leaning back, both arms raised in front of the face"),
     "proud":  ("south", "raising both fists high above the head in triumph"),
     "box_exit": ("south", "carrying a cardboard box in both arms in front of the chest, head bowed, walking"),
@@ -70,7 +74,8 @@ def base(pl, faceless=False):
     return pl.character_views("office_worker", CHAR, *SIZE, dirs=("south", "east"))
 
 
-NPC_ANIMS = ["idle", "climb", "down", "run", "walk", "coffee", "attack", "approach", "type", "phone"]   # 경쟁 사원·로비 직원이 쓰는 동작
+NPC_ANIMS = ["idle", "climb", "down", "run", "walk", "coffee", "attack", "approach", "type", "phone",   # 경쟁 사원·로비 직원
+             "step", "parry_mid_x", "parry_low_x", "parry_high_x", "hit", "proud", "box_exit"]                # 주인공 (민얼굴, 막기는 과장되게)
 
 
 def anims(pl, names=None, faceless=False):
@@ -98,11 +103,11 @@ def preview(frames: dict, out: Path):
 # 칸 → (동작, 고를 프레임, 바꾸기). 고를 프레임: 번호 또는 "peak"(첫 프레임과 가장 다른 자세). 바꾸기: L(팔이 화면 왼쪽으로) ·
 # M(좌우 뒤집기, 원래 칸) · F(막기 성공 1: 손이 번쩍) · P(막기 성공 2: 몸이 밀림) · W(허리 위만: 앉아서 일하기)
 LAYOUT = {
-    "player": {2: ("step", "peak"), 3: ("parry_mid", "peak", "HL"), 4: ("@3", None, "M"), 5: ("hit", "peak"), 6: ("box_exit", 2), 7: ("box_exit", 3),
+    "player": {2: ("step", "peak"), 3: ("parry_mid_x", "peak", "HL"), 4: ("@3", None, "M"), 5: ("hit", "peak"), 6: ("box_exit", 2), 7: ("box_exit", 3),
                8: ("proud", "peak"), 13: ("@3", None, "F"), 14: ("@3", None, "P"), 15: ("@13", None, "M"), 16: ("@14", None, "M"),
                17: ("idle", 0), 18: ("idle", 2), 19: ("climb", 2), 20: ("climb", 1), 21: ("climb", 3), 22: ("down", 2), 23: ("down", 3),
-               24: ("parry_low", "peak", "HL"), 25: ("@24", None, "F"), 26: ("@24", None, "P"),
-               27: ("parry_high", "peak", "L"), 28: ("@27", None, "F"), 29: ("@27", None, "P"),
+               24: ("parry_low_x", "peak", "L"), 25: ("@24", None, "F"), 26: ("@24", None, "P"),
+               27: ("parry_high_x", "peak", "L"), 28: ("@27", None, "F"), 29: ("@27", None, "P"),
                30: ("@24", None, "M"), 31: ("@25", None, "M"), 32: ("@26", None, "M"), 33: ("@27", None, "M"), 34: ("@28", None, "M"), 35: ("@29", None, "M")},
     "rival": {4: ("attack", 1, "R"), 5: ("attack", "peak", "R"), 6: ("approach", 0), 7: ("approach", 1), 8: ("approach", 2), 9: ("approach", 3),
               16: ("run", 1), 17: ("run", 2), 18: ("run", 3), 19: ("run", 2), 20: ("climb", 1), 21: ("climb", 2), 22: ("climb", 3), 23: ("climb", 2),
@@ -265,19 +270,23 @@ def place(src, cur, scale, waist=False):
 
 
 def squeeze_arms(s, width):
-    """몸(다리 높이의 폭 + 여유)은 그대로, 그 밖(뻗은 팔)의 열만 가로로 좁혀 전체 폭을 width로"""
+    """몸(몸통 높이의 폭 + 여유)은 그대로, 그 밖(뻗은 팔·넓게 벌린 다리)의 열만 가로로 좁혀 전체 폭을 width로 (키는 그대로)"""
     import numpy as np
     from PIL import Image
     a = _np(s); h, w = a.shape[:2]
-    legs = a[int(h * 0.65):int(h * 0.95), :, 3] > 0
-    xs = np.nonzero(legs.any(0))[0]
+    # 몸 폭 = 높이 30~70% 사이에서 가장 좁은 줄(허리). 팔(어깨 높이)과 넓게 벌린 다리(아래)는 그 밖이라 좁힌다
+    best = None
+    for y in range(int(h * 0.30), int(h * 0.70)):
+        xr = np.nonzero(a[y, :, 3] > 0)[0]
+        if len(xr) and (best is None or xr.max() - xr.min() < best[1] - best[0]): best = (xr.min(), xr.max())
+    xs = np.array(best) if best else np.array([], int)
     if not len(xs):
         return s.resize((width, h), Image.NEAREST)
-    pad = int(0.35 * (xs.max() - xs.min()))
+    pad = int(0.3 * (xs.max() - xs.min()))   # 허리 폭의 30%씩
     b0, b1 = max(0, xs.min() - pad), min(w, xs.max() + 1 + pad)
     left, right = b0, w - b1; body = b1 - b0
-    if body >= width * 0.8:   # 다리를 크게 벌려 몸 자체가 넓으면 (밀치기 자세) 전체를 같은 배율로
-        return s.resize((width, max(1, round(h * width / w))), Image.NEAREST)
+    if body >= width * 0.95:   # 몸 자체가 칸만큼 넓으면 (밀치기 자세) 가로만 좁힌다 — 키는 그대로 (몸 크기가 프레임마다 같게)
+        return s.resize((width, h), Image.NEAREST)
     room = max(0, width - body)
     k = room / max(1, left + right)
     nl, nr = int(round(left * k)), room - int(round(left * k))
@@ -285,7 +294,7 @@ def squeeze_arms(s, width):
     return Image.fromarray(a[:, cols])
 
 
-FACELESS = {"rival", "staff"}   # 민얼굴 캐릭터(CHAR_FACELESS)로 그리는 시트 — 사람은 모두 불특정 다수라 이목구비를 그리지 않는다
+FACELESS = {"player", "rival", "staff"}   # 민얼굴 캐릭터(CHAR_FACELESS)로 그리는 시트 — 사람은 모두 불특정 다수라 이목구비를 그리지 않는다
 
 
 def quantize_rows(sheet, fh, colors=120):
@@ -304,10 +313,10 @@ def build(offline=True):
     import numpy as np
     from PIL import Image
     pl = client(offline=offline)
-    cid, views = base(pl)
-    fr_faced = anims(pl)
-    cid_fl, views_fl = base(pl, faceless=True)
+    # 사람은 모두 민얼굴 캐릭터로 (얼굴이 있는 캐릭터 office_worker는 더 쓰지 않음 — 결과는 pixellab/에 남아 있다)
+    cid, views = base(pl, faceless=True); cid_fl = cid
     fr_fl = anims(pl, faceless=True)
+    fr_faced = None
     neutral_cx = _cx(_np(views["south"]))
     d = json.loads((ASSETS / "sprite_definition.json").read_text(encoding="utf-8"))
     ref = suit_mask(_np(views["east"]))
@@ -315,7 +324,7 @@ def build(offline=True):
     report = {}
     for sid, lay in LAYOUT.items():
         sp = d["sprites"][sid]; fw, fh = sp["frame_w"], sp["frame_h"]
-        fr = fr_fl if sid in FACELESS else fr_faced
+        fr = fr_fl if sid in FACELESS else (fr_faced or anims(pl))
         cur = Image.open(REF / sp["file"]).convert("RGBA")
         rows = cur.height // fh
         # 배율: 서 있는 칸의 지금 키 / PixelLab 서 있기 키
@@ -331,7 +340,7 @@ def build(offline=True):
                 src = base_frames[int(an[1:])]
                 if tr == "M": src = src.transpose(Image.FLIP_LEFT_RIGHT)
                 elif tr == "F": src = flash(src, True)
-                elif tr == "P": src = push(src, 3)
+                elif tr == "P": src = push(src, 6)   # 막기 성공 2: 몸이 크게 밀림 (막기 모션을 조금 과장되게)
                 base_frames[col] = src; continue
             frames = fr[an]
             i = _peak(frames) if pick == "peak" else pick

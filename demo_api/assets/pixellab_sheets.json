@@ -5,9 +5,10 @@
   "staff"
  ],
  "source": "tools/sprites/pixellab_people.py",
- "character": "794758f9-8885-4ce1-aaf7-27b639690d0b",
+ "character": "49c6a8ae-e3f2-465d-a8bf-82a9b75584b5",
  "character_faceless": "49c6a8ae-e3f2-465d-a8bf-82a9b75584b5",
  "faceless_sheets": [
+  "player",
   "rival",
   "staff"
  ],

@@ -149,18 +149,36 @@ def rim_light(img, col=RIM, sides=(-1, 1), w=2, top=True):
 
 
 # ------------------------------------------------------------------ 사람 (2배 밀도 128x192, 발 = y 188). 머리는 작게(약 1/7), 거의 검은 양복
-FW, FH, FOOT = 128, 192, 188
+FW, FH, FOOT = 128, 192, 188   # 2배 밀도 기준 좌표 (그림은 HS배로 그린다)
+HS = 2                          # 컷신 주인공은 4배 밀도로 (256x384, 픽셀이 두 배 — 화면 크기는 같다: density 4)
+
+
+class SD:
+    """ImageDraw를 감싸 좌표·두께를 HS배로: figure()의 2배 밀도 좌표 그대로 더 많은 픽셀로 그린다"""
+    def __init__(self, d, k): self.d, self.k = d, k
+    def _p(self, xy):
+        if isinstance(xy[0], (tuple, list)): return [(x * self.k, y * self.k) for x, y in xy]
+        return [v * self.k for v in xy]
+    def _w(self, kw):
+        if 'width' in kw: kw['width'] = max(1, int(round(kw['width'] * self.k)))
+        return kw
+    def line(self, xy, **kw): self.d.line(self._p(xy), **self._w(kw))
+    def ellipse(self, xy, **kw): self.d.ellipse(self._p(xy), **self._w(kw))
+    def polygon(self, xy, **kw): self.d.polygon(self._p(xy), **self._w(kw))
+    def rectangle(self, xy, **kw): self.d.rectangle(self._p(xy), **self._w(kw))
+    def chord(self, xy, a, b, **kw): self.d.chord(self._p(xy), a, b, **self._w(kw))
+    def arc(self, xy, a, b, **kw): self.d.arc(self._p(xy), a, b, **self._w(kw))
 
 
 def P(o, ang, L): return (o[0] + math.cos(math.radians(ang)) * L, o[1] + math.sin(math.radians(ang)) * L)
 def limb(d, a, b, w, col):
-    d.line([a, b], fill=col + (255,), width=w); r = w // 2
+    d.line([a, b], fill=col + (255,), width=w); r = w / 2
     d.ellipse([a[0] - r, a[1] - r, a[0] + r, a[1] + r], fill=col + (255,)); d.ellipse([b[0] - r, b[1] - r, b[0] + r, b[1] + r], fill=col + (255,))
 
 
 def figure(view, pose):
     """팔다리는 두 개씩만. view: back | front | side (오른쪽을 봄)"""
-    img = Image.new('RGBA', (FW, FH)); d = ImageDraw.Draw(img)
+    img = Image.new('RGBA', (FW * HS, FH * HS)); d = SD(ImageDraw.Draw(img), HS)
     ox, oy, sq = pose.get('ox', 0), pose.get('oy', 0), pose.get('sq', 1.0)
     hipY = FOOT - 66 * sq + oy; shY = hipY - 54 * sq; cx = 64 + ox; lean = pose.get('lean', 0)
     head = (cx + lean * 1.4 + pose.get('hx', 0), shY - 17 * sq + pose.get('hy', 0))
@@ -219,9 +237,10 @@ def figure(view, pose):
     if view == 'side': arm(shR, *arms[0], SUIT_M)
     else: hL = arm(shL, *arms[0], SUIT_M, 'L'); hR = arm(shR, *arms[1], SUIT_M, 'R')
     for p in pose.get('paper', []):   # 두 손 사이에 쥔 통보 (구겨지는 중)
-        s_ = p[2]; x, y = (hL[0] + hR[0]) / 2, (hL[1] + hR[1]) / 2
-        d.polygon([(x - s_, y - s_ * 0.6), (x + s_, y - s_ * 0.8), (x + s_ * 0.8, y + s_ * 0.7), (x - s_ * 0.9, y + s_ * 0.6)], fill=(226, 218, 200, 255))
-        d.line([(x - s_ * 0.6, y - s_ * 0.2), (x + s_ * 0.6, y + s_ * 0.1)], fill=(170, 160, 140, 255), width=2)
+        x, y = (hL[0] + hR[0]) / 2, (hL[1] + hR[1]) / 2
+        s_ = p[2]; w_ = max(s_, abs(hR[0] - hL[0]) / 2)   # 두 손이 양 끝을 쥔다 (종이가 손 사이에 떠 있지 않게) — 높이는 그대로
+        d.polygon([(x - w_, y - s_ * 0.6), (x + w_, y - s_ * 0.8), (x + w_ * 0.8, y + s_ * 0.7), (x - w_ * 0.9, y + s_ * 0.6)], fill=(226, 218, 200, 255))
+        d.line([(x - w_ * 0.6, y - s_ * 0.2), (x + w_ * 0.6, y + s_ * 0.1)], fill=(170, 160, 140, 255), width=2)
     return img
 
 
@@ -254,8 +273,10 @@ RIMS.update({i: dict(col=(220, 200, 210), sides=(1,), w=2) for i in range(13, 20
 
 
 def hero_sheet():
-    sh = Image.new('RGBA', (FW * len(HERO), FH))
-    for i, (v, p) in enumerate(HERO): sh.alpha_composite(rim_light(figure(v, p), **RIMS[i]), (i * FW, 0))
+    sh = Image.new('RGBA', (FW * HS * len(HERO), FH * HS))
+    for i, (v, p) in enumerate(HERO):
+        r = dict(RIMS[i]); r['w'] = r.get('w', 2) * HS   # 테두리 빛 두께도 HS배
+        sh.alpha_composite(rim_light(figure(v, p), **r), (i * FW * HS, 0))
     return sh, len(HERO)
 
 
@@ -512,7 +533,7 @@ if __name__ == '__main__':
         'cs_tower_night': tower_night(), 'cs_office_morning': office_morning(), 'cs_office_morning_fg': office_fg(True),
     }
     hero, nh = hero_sheet(); fx, nfx = fx_sheet(); boom, nb = boom_sheet(); hand, nhd = hand_sheet()
-    sheets = {'cs_hero': (hero, FW, FH, nh, None), 'cs_paper': (paper_sheet(), 400, 240, 2, None), 'cs_fx': (fx, 64, 64, nfx, None),
+    sheets = {'cs_hero': (hero, FW * HS, FH * HS, nh, None), 'cs_paper': (paper_sheet(), 400, 240, 2, None), 'cs_fx': (fx, 64, 64, nfx, None),
               'cs_boom': (boom, 192, 192, nb, 'boom'), 'cs_button': (button_sheet(), 96, 80, 2, None), 'cs_hand': (hand, 240, 240, nhd, None)}
     for k, im in imgs.items(): im.save(OUT / f'{k}.png')
     for k, v in sheets.items(): v[0].save(OUT / f'{k}.png')
@@ -523,8 +544,9 @@ if __name__ == '__main__':
     for k, (im, fw, fh, n, kind) in sheets.items():
         anims = {'f%d' % i: {'frames': [i], 'fps': 1} for i in range(n)}
         if kind == 'boom': anims['boom'] = {'frames': list(range(n)), 'fps': 14}
-        d['sprites'][k] = {'file': f'{k}.png', 'frame_w': fw, 'frame_h': fh, 'variants': {'default': 0}, 'animations': anims, 'density': 2,
-                           'note': '컷신 (2배 밀도: 그릴 때 scale 2 → 논리 크기 = 프레임/2)'}
+        den = 2 * HS if k == 'cs_hero' else 2
+        d['sprites'][k] = {'file': f'{k}.png', 'frame_w': fw, 'frame_h': fh, 'variants': {'default': 0}, 'animations': anims, 'density': den,
+                           'note': f'컷신 ({den}배 밀도: 논리 크기 = 프레임/{den}, 게임은 pixel_scale/density 배로 그린다)'}
     js = json.dumps(d, ensure_ascii=False, indent=2)
     jp.write_text(js, encoding='utf-8'); (OUT / 'sprite_definition.js').write_text('window.SPRITE_DEF = ' + js + ';\n', encoding='utf-8')
     print('cutscene art:', ', '.join(list(imgs) + list(sheets)))

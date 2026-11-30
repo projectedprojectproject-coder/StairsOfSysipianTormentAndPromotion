@@ -28,6 +28,12 @@ def copy_assets(tmp):
     return dst
 
 
+def frame(a):
+    """cs_hero의 프레임 크기와 2배 밀도 대비 배율 (4배 밀도면 2)"""
+    sp = json.loads((a / "sprite_definition.json").read_text(encoding="utf-8"))["sprites"]["cs_hero"]
+    return sp["frame_w"], sp["frame_h"], sp.get("density", 2) // 2
+
+
 def face_lines(out, sid):
     return [ln for ln in out.splitlines() if ln.startswith(sid) and ("이목구비" in ln or "귀가" in ln or "민얼굴로 그린 시트가 아님" in ln)]
 
@@ -41,11 +47,12 @@ def test_cutscene_hero_and_npcs_are_faceless():
 def test_eyes_on_cutscene_face_are_caught(tmp_path):
     a = copy_assets(tmp_path)
     im = Image.open(a / "cs_hero.png").convert("RGBA"); d = ImageDraw.Draw(im)
-    x0 = 8 * 128   # 칸 8: 앞모습 (두 손을 든 채 통보를 쥔 자세), 얼굴 가운데 hx≈64, hy≈y 얼굴
-    ys = [y for y in range(192) for x in range(x0 + 56, x0 + 72) if im.getpixel((x, y))[:3] == (198, 154, 124)]
-    y = (min(ys) + max(ys)) // 2
-    for ex in (x0 + 60, x0 + 67):
-        d.rectangle([ex, y, ex + 1, y + 1], fill=EYE)   # 눈 둘
+    fw, fh, k = frame(a)
+    x0 = 8 * fw   # 칸 8: 앞모습 (두 손을 든 채 통보를 쥔 자세), 얼굴 가운데 x ≈ 프레임 가운데
+    pts = [(x, y) for y in range(fh) for x in range(x0 + fw // 2 - 8 * k, x0 + fw // 2 + 8 * k) if im.getpixel((x, y))[:3] == (198, 154, 124)]
+    y = (min(p[1] for p in pts) + max(p[1] for p in pts)) // 2; cx = sum(p[0] for p in pts) // len(pts)
+    for ex in (cx - 3 * k, cx + 2 * k):
+        d.rectangle([ex, y, ex + k, y + k], fill=EYE)   # 눈 둘
     im.save(a / "cs_hero.png")
     out = run(a)
     assert any("칸8" in ln and "이목구비" in ln for ln in face_lines(out, "cs_hero")), out[-800:]
@@ -54,11 +61,13 @@ def test_eyes_on_cutscene_face_are_caught(tmp_path):
 def test_ear_on_cutscene_back_view_is_caught(tmp_path):
     a = copy_assets(tmp_path)
     im = Image.open(a / "cs_hero.png").convert("RGBA"); d = ImageDraw.Draw(im)
-    x0 = 1 * 128   # 칸 1: 뒷모습. 머리카락 옆 가장자리에 귀
-    ys = [y for y in range(192) if any(im.getpixel((x, y))[:3] == (30, 24, 21) for x in range(x0 + 50, x0 + 80))]
+    fw, fh, k = frame(a)
+    x0 = 1 * fw   # 칸 1: 뒷모습. 머리카락 옆 가장자리에 귀
+    span = range(x0 + fw // 2 - 15 * k, x0 + fw // 2 + 15 * k)
+    ys = [y for y in range(fh) if any(im.getpixel((x, y))[:3] == (30, 24, 21) for x in span)]
     ymid = (min(ys) + max(ys)) // 2
-    hx = min(x for x in range(x0 + 40, x0 + 90) if im.getpixel((x, ymid))[:3] == (30, 24, 21))
-    d.rectangle([hx, ymid, hx + 1, ymid + 3], fill=SKIN_D)
+    hx = min(x for x in span if im.getpixel((x, ymid))[:3] == (30, 24, 21))
+    d.rectangle([hx, ymid, hx + k, ymid + 3 * k], fill=SKIN_D)
     im.save(a / "cs_hero.png")
     out = run(a)
     assert any("칸1" in ln and "귀" in ln for ln in face_lines(out, "cs_hero")), out[-800:]
