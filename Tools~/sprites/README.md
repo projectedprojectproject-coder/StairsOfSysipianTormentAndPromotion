@@ -10,5 +10,6 @@
    - PixelLab에서 사무직 사원 한 사람(옆모습 · 앞모습)을 만들고 게임 동작 17개를 만들어 `pixellab/`에 저장했다 (`char`, `anims` 단계, 토큰 `PIXELLAB_API_TOKEN`). `build`는 저장된 것만 써서 토큰이 없어도 된다
    - 칸 배치는 그대로(`sprite_definition.json`을 바꾸지 않음). 칸마다 발 줄·몸 가운데와 줄마다 정장 색은 바꾸기 전 시트 `pixellab/_reference/`를 따른다
    - 막기는 한 팔만(두 팔을 벌린 자세는 몸 가운데에서 팔 내린 첫 프레임과 이어 붙임), 오른쪽은 왼쪽을 뒤집고, 막기 성공은 손이 번쩍 → 몸이 밀림. 칸보다 넓은 팔은 몸 밖만 가로로 좁힌다
+   - 민얼굴: 경쟁 사원·로비 직원은 민얼굴 캐릭터(`CHAR_FACELESS`, 눈·코·입·귀 없음)에서 만든 동작으로 그리고 `people_faces.json`의 faceless에 적는다 (Sprite QA가 확인). 주인공은 아직 얼굴이 있는 캐릭터
    - `pixellab_sheets.json`에 PixelLab 시트를 적는다 (애니메이션 QA가 그림의 안쪽 선을 '몸을 가르는 외곽선'으로 세지 않게)
 6. `python tools/qa/run_all.py --fast` — 스프라이트·애니메이션·해부학 QA
