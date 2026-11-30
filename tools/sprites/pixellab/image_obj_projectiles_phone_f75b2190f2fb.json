@@ -1,0 +1,13 @@
+{
+ "w": 48,
+ "h": 48,
+ "params": {
+  "description": "an old grey office desk telephone with a coiled cord and number keypad. 16-bit pixel art game item, single object, clean dark outline, flat shading, muted office colors, plain transparent background",
+  "w": 48,
+  "h": 48,
+  "no_background": true,
+  "seed": 3,
+  "view": null,
+  "init": null
+ }
+}

@@ -1,0 +1,13 @@
+{
+ "w": 48,
+ "h": 48,
+ "params": {
+  "description": "a white paper coffee cup with a brown sleeve and white lid, steam rising, taller than wide. 16-bit pixel art game item, single object, clean dark outline, flat shading, muted office colors, plain transparent background",
+  "w": 48,
+  "h": 48,
+  "no_background": true,
+  "seed": 3,
+  "view": null,
+  "init": null
+ }
+}

@@ -1,0 +1,13 @@
+{
+ "w": 32,
+ "h": 32,
+ "params": {
+  "description": "a square pink sticky note with a folded bottom right corner and two short dark pen lines. 16-bit pixel art game item, single object, clean dark outline, flat shading, muted office colors, plain transparent background",
+  "w": 32,
+  "h": 32,
+  "no_background": true,
+  "seed": 3,
+  "view": null,
+  "init": null
+ }
+}
