@@ -3,7 +3,7 @@
  "faceless": {
   "rival": "PixelLab 민얼굴 캐릭터 office_worker_faceless (tools/sprites/pixellab_people.py CHAR_FACELESS)",
   "staff": "PixelLab 민얼굴 캐릭터 office_worker_faceless (tools/sprites/pixellab_people.py CHAR_FACELESS)",
-  "commuter": "작은 실루엣 (눈 위를 덮는 머리카락, 이목구비 없음)",
+  "commuter": "PixelLab 민얼굴 캐릭터 office_worker_faceless (tools/sprites/pixellab_people.py CHAR_FACELESS)",
   "player": "PixelLab 민얼굴 캐릭터 office_worker_faceless (tools/sprites/pixellab_people.py CHAR_FACELESS)"
  }
 }

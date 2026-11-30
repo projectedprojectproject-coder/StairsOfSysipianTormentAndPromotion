@@ -713,8 +713,8 @@
     },
     "cs_paper": {
       "file": "cs_paper.png",
-      "frame_w": 400,
-      "frame_h": 240,
+      "frame_w": 800,
+      "frame_h": 480,
       "variants": {
         "default": 0
       },
@@ -732,8 +732,8 @@
           "fps": 1
         }
       },
-      "density": 2,
-      "note": "컷신 (2배 밀도: 논리 크기 = 프레임/2, 게임은 pixel_scale/density 배로 그린다)"
+      "density": 4,
+      "note": "컷신 (4배 밀도: 논리 크기 = 프레임/4, 게임은 pixel_scale/density 배로 그린다)"
     },
     "cs_fx": {
       "file": "cs_fx.png",
@@ -876,8 +876,8 @@
     },
     "cs_button": {
       "file": "cs_button.png",
-      "frame_w": 96,
-      "frame_h": 80,
+      "frame_w": 192,
+      "frame_h": 160,
       "variants": {
         "default": 0
       },
@@ -895,13 +895,13 @@
           "fps": 1
         }
       },
-      "density": 2,
-      "note": "컷신 (2배 밀도: 논리 크기 = 프레임/2, 게임은 pixel_scale/density 배로 그린다)"
+      "density": 4,
+      "note": "컷신 (4배 밀도: 논리 크기 = 프레임/4, 게임은 pixel_scale/density 배로 그린다)"
     },
     "cs_hand": {
       "file": "cs_hand.png",
-      "frame_w": 240,
-      "frame_h": 240,
+      "frame_w": 480,
+      "frame_h": 480,
       "variants": {
         "default": 0
       },
@@ -937,8 +937,8 @@
           "fps": 1
         }
       },
-      "density": 2,
-      "note": "컷신 (2배 밀도: 논리 크기 = 프레임/2, 게임은 pixel_scale/density 배로 그린다)"
+      "density": 4,
+      "note": "컷신 (4배 밀도: 논리 크기 = 프레임/4, 게임은 pixel_scale/density 배로 그린다)"
     }
   },
   "images": {

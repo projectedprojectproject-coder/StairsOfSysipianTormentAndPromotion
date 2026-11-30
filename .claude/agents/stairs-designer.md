@@ -514,6 +514,22 @@ class PixelLab:
         _, stem = self._cached("image", key, params, make)
         return _png(stem.with_suffix(".png").read_bytes())
 
+    def resize(self, key: str, img, description: str, w: int, h: int, seed: int = 1):
+        """픽셀 아트를 픽셀 아트답게 크기만 바꾼다 (/resize, 16x16~200x200, 한 번에 반으로 줄이기·두 배로 키우기까지). 돌려줌: PIL 그림"""
+        params = {"src": _hash(_b64(img)), "w": w, "h": h, "description": description, "seed": seed}
+
+        def make(stem):
+            r = self._post_job("/resize", {"description": description, "reference_image": _b64(img),
+                                           "reference_image_size": {"width": img.width, "height": img.height},
+                                           "target_size": {"width": w, "height": h}, "no_background": True, "seed": seed})
+            imgs = self._images(_find_images(r.get("image") or r))
+            if not imgs:
+                raise PixelLabError(f"resize 응답에 그림이 없음: {key}")
+            imgs[0].save(stem.with_suffix(".png"))
+            return {"w": imgs[0].width, "h": imgs[0].height}
+        _, stem = self._cached("resize", key, params, make)
+        return _png(stem.with_suffix(".png").read_bytes())
+
     def character(self, key: str, description: str, w: int, h: int, view: str = "side", seed: int = 1):
         """사람 캐릭터 (v3, 옆모습). 돌려줌: (character_id, 오른쪽(east)을 보는 그림)"""
         w, h = max(32, min(256, w)), max(32, min(256, h))

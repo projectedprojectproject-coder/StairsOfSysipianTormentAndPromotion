@@ -1,5 +1,6 @@
 {
  "sheets": [
+  "commuter",
   "player",
   "rival",
   "staff"
@@ -8,6 +9,7 @@
  "character": "49c6a8ae-e3f2-465d-a8bf-82a9b75584b5",
  "character_faceless": "49c6a8ae-e3f2-465d-a8bf-82a9b75584b5",
  "faceless_sheets": [
+  "commuter",
   "player",
   "rival",
   "staff"
@@ -27,6 +29,11 @@
    "cols": 12,
    "rows": 4,
    "scale": 1.011
+  },
+  "commuter": {
+   "cols": 4,
+   "rows": 1,
+   "scale": 0.876
   }
  }
 }
