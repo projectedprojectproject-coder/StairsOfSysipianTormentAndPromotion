@@ -49,12 +49,13 @@
 | 폴더 | 내용 |
 |---|---|
 | `demo_api/` | 게임 (`index.html`, `game.js`, `assets/`) |
-| `tools/qa/` | QA 검사기 — `python tools/qa/run_all.py` 로 모두: 움직임·상호작용, 스프라이트, 애니메이션, 팔·손 해부학, 컷신 대본, 단위 테스트, 에이전트 QA(Developer·Designer·Publisher 동작 확인·화면 대조). 장애물 갤러리 `hazard_gallery.py` |
+| `tools/qa/` | QA 검사기 — `python tools/qa/run_all.py` 로 모두: 움직임·상호작용, 스프라이트, 애니메이션, 팔·손 해부학, 컷신 대본, 현실의 사람·물건(`sprite_real_qa.py`), 관절 뒤틀림·분리(`joint_qa.py`), 소리가 잘 들리는지(`sound_qa.py`), README 사실(`doc_factcheck.py`), 단위 테스트, 에이전트 QA(Developer·Designer·Publisher 동작 확인·화면 대조). 장애물 갤러리 `hazard_gallery.py` |
 | `tools/sprites/` | 스프라이트 만들기: 16비트 원본(`src16/`) → 팔·손 고치기(`fix_arms.py`) → 32비트(`upgrade32.py`) |
 | `tools/cutscenes/` | 컷신 그림·소리 만들기, 컷신 갤러리 |
-| `stairs_agents/`, `prompts/`, `.claude/agents/` | 게임을 만드는 에이전트 파이프라인 (Mechanics, Designer, Developer, Publisher와 QA). `python -m stairs_agents run --replay replay_api` |
+| `tools/sounds/` | 효과음 마스터링 `master_sfx.py`: 원본(`src/`) → 박 강조·300Hz 위 배음·크기 맞춤·찢어짐 방지 → `demo_api/assets` |
+| `stairs_agents/`, `prompts/`, `.claude/agents/` | 게임을 만드는 에이전트 파이프라인 (Mechanics, Designer — 하위 Sprite·Animation·Sounds, Developer, Publisher와 각각의 QA — Sprite QA·Animation QA·Sounds QA 포함). `python -m stairs_agents run --replay replay_api` |
 | `docs/` | 기획서(`GDD.md`), 에셋 목록 등 |
-| `agent_map/` | 에이전트 맵, 에이전트별 코드·빌드 그림 |
+| `agent_map/` | 에이전트 맵(지금: `승급의계단_에이전트맵_v6.png`, 그리기 `tools/agent_map_png.py`), 에이전트별 코드·빌드 그림 |
 | `tests/` | 단위 테스트 (`python -m pytest tests`) |
 
 준비: Python 3.10 이상, `pip install -r requirements.txt`, `playwright install chromium`, ffmpeg(소리 변환), Node.js(검사기).

@@ -9,6 +9,9 @@
 | `anatomy_qa.py` | 사람 스프라이트 해부학: 손이 둘을 넘지 않는지(몸통에 박힌 팔), 손이 어깨에서 팔 길이 안인지, 옷자락 모서리에 붙은 손 조각 |
 | `cutscene_qa.js` | 컷신 대본: 쓰는 그림·시트·소리가 있는지, 프레임 번호, 키·카메라·자막 시각, 카메라가 배경 밖을 보지 않는지, 배우가 화면에 보이는지, 자막 폭·읽을 시간, 소리 효과를 자막으로 쓰지 않았는지, 길이 (화면은 `tools/cutscenes/cs_gallery.py`) |
 | `doc_factcheck.py` | README·안내 문서 사실 확인: 장애물이 나오는 층, 규칙 수치, 주소 매개변수·명령줄, 경로·명령, 화면 글자가 코드와 같은지, 기록·결정 문구가 섞이지 않았는지. 사람이 판단할 문장은 에이전트 `.claude/agents/stairs-docs-factcheck.md`가 코드에서 확인해 보고 |
+| `sprite_real_qa.py` | **Sprite QA**: 사람이 현실의 사람과 같은 몸인지(머리 하나가 몸통 위, 목, 다리 둘, 머리 비율), 물건이 현실의 물건과 같은지(모양 비율, 바닥, 바퀴 받침, 색) |
+| `joint_qa.py` | **Animation QA**: 관절 뒤틀림(무릎·팔꿈치가 거꾸로, 160° 넘게 접힘, 이어 도는 프레임 사이 확 꺾임 — 인형·컷신 자세 데이터)과 관절 분리(몸이 여러 조각), 키가 확 바뀜 |
+| `sound_qa.py` | **Sounds QA**: 찢어짐, 들리는 크기, 작은 스피커(300Hz 위), 음악에 묻히지 않음, 루프 이음매, 타이밍 소리의 박 위치, 공격마다 소리 구별 |
 | `edge_close.py` | 고치기: 프레임 테두리에 닿아 잘려 보이는 픽셀을 외곽선으로 닫는다 (`upgrade16.py` 다음에 돌린다) |
 
 **한 번에 모두**: `python tools/qa/run_all.py` (Unity 판: `python Tools~/qa/run_all.py`, WebReference + Unity EditMode 테스트) — 아래 세 검사기 + `pytest tests/` + 파이프라인 QA 에이전트(Developer QA, Designer QA, Publisher Playwright 동작 확인, Screens QA)를 지금 게임(`demo_api`)에 돌린다. `--fast`는 Publisher·Screens QA를 뺀다.

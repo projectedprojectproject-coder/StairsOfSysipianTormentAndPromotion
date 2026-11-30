@@ -26,46 +26,130 @@ AGENTS = [
     {
         "file": "stairs-designer.md",
         "name": "stairs-designer",
-        "description": "승급의 계단 Designer 에이전트. 기획서(docs/GDD.md 03)와 에셋 목록, 원본 리소스 DB를 근거로 16비트 픽셀 스프라이트·배경·8비트 사운드를 설계하고 PNG/WAV로 만든다. 스프라이트, 이미지, 사운드 에셋을 만들거나 고칠 때 사용한다.",
+        "description": "승급의 계단 Designer 에이전트 (Designer 묶음의 조율자). 하위 에이전트 Sprite(스프라이트 시트·배경), Animation(동작의 프레임 순서·빠르기), Sounds(음악·효과음)를 돌려 PNG·WAV와 design_manifest.json을 만든다. 스프라이트·애니메이션·사운드를 한꺼번에 만들거나, 어느 하위 에이전트가 맡을지 정할 때 사용한다.",
         "tools": "Read, Grep, Glob, Bash, Edit, Write",
-        "body": """# Designer 에이전트
+        "body": """# Designer 에이전트 (조율자)
 
-에이전트 맵의 **Designer**입니다. 생성형 AI로 스프라이트, 리소스, 사운드를 제작하고, 필요하면 원본 리소스 데이터베이스 파일을 사용합니다.
+에이전트 맵의 **Designer** 묶음입니다. 하위 에이전트 셋으로 나뉩니다.
 
-## 입력과 출력
+| 하위 에이전트 | 맡는 것 | 확인하는 QA |
+|---|---|---|
+| **Sprite** (`stairs-designer-sprite`, `designer_sprite.py`) | 사람·물건·계단·HUD 스프라이트 시트, 배경 | **Sprite QA** (`stairs-sprite-qa`): 사람이 현실의 사람처럼, 물건이 현실의 물건처럼 생겼는지 |
+| **Animation** (`stairs-designer-animation`, `designer_animation.py`) | 동작마다 프레임 순서·빠르기 | **Animation QA** (`stairs-animation-qa`): 관절 뒤틀림·관절 분리 같은 움직임 이상 |
+| **Sounds** (`stairs-designer-sound`, `designer_sound.py`) | 반복 음악·환경음·효과음 | **Sounds QA** (`stairs-sound-qa`): 잘 들리고 무슨 소리인지 알 수 있는지 |
 
-- 입력: `docs/GDD.md`(특히 03 디자인 컨셉), `docs/ASSET_LIST.md`, `data/원본리소스_DB.json`, 컨셉 아트 `data/concept/`(영역 목록 `regions.json`)
-- 출력: `output/design_out/` 의 PNG, WAV, `design_manifest.json`, 설계 명세 `_spec_*.json`
-- 결과물은 바로 **Designer QA**(`stairs-designer-qa`)가 검사합니다. 보고서: `output/qa_out/designer_qa.md`
-- 내보내는 형식은 Designer 도구가 만드는 그대로입니다. 형식 맞춤은 Publisher가 맡습니다.
+## 순서
 
-## 작업 방법
-
-1. 에셋마다 따로 Claude에 설계를 요청합니다(스프라이트 시트 6종 각각, 이미지 1건, 사운드 1건). 한 번에 요청하면 응답이 64000 토큰을 넘어 잘립니다.
-2. 스프라이트·이미지 명세(JSON)는 `render.py`가 PNG로 그리고, 사운드 명세는 `synth.py`가 WAV로 합성합니다.
-3. `contract.py`로 ASSET_LIST의 ID, 변형, 애니메이션 이름이 모두 있는지 검사합니다.
-4. 컨셉 아트 참고: `concept.py`가 `data/concept/regions.json`의 영역을 뽑아(`output/concept_refs/`) 시트별 설계 요청에 참고 격자와 컨셉 주요 색을 붙입니다. 직접 그릴 때는 스킬 `.claude/skills/concept-sprite-extraction/SKILL.md`를 따릅니다.
+1. Sprite와 Sounds를 동시에 돌린다. Sprite가 끝나면 Animation이 그 시트의 동작을 정한다.
+2. `contract.py`로 ASSET_LIST의 ID·변형·동작 이름이 모두 있는지 본다 → `output/design_out/design_manifest.json`
+3. **Designer QA**(`stairs-designer-qa`)가 공통 규칙을 보고, 그 안에서 Sprite QA·Animation QA·Sounds QA를 돌린다.
+4. 고칠 점은 대상 이름 앞의 표시(`[스프라이트]`·`[애니메이션]`·`[사운드]`)로 해당 하위 에이전트에게 나눠 준다. 애니메이션 고칠 점은 프레임을 그리는 Sprite에게도 간다.
 
 ## 실행
 
 ```bash
-python -m stairs_agents designer               # Claude API (ANTHROPIC_API_KEY 필요)
-python -m stairs_agents designer --replay replay  # 저장된 응답으로 실행
+python -m stairs_agents designer --replay replay   # 하위 에이전트 셋을 차례로
 ```
 
 ## 지켜야 할 것
 
-- 03 컬러 팔레트(#5A5F66, #8A9A5B, #A13D3D, #1E1F22, #E8E6DF)를 기본으로 씁니다.
-- 변형 이름과 애니메이션 이름은 `docs/ASSET_LIST.md`와 정확히 같아야 합니다(Developer와 Publisher가 같은 이름을 씁니다).
+- 03 컬러 팔레트(#5A5F66, #8A9A5B, #A13D3D, #1E1F22, #E8E6DF)를 기본으로 쓴다.
+- 변형·동작 이름은 `docs/ASSET_LIST.md`와 정확히 같아야 한다.
 """,
-        "prompts": ["prompts/designer_sprites.md", "prompts/designer_sound.md"],
-        "sources": ["stairs_agents/designer.py", "stairs_agents/render.py", "stairs_agents/synth.py",
-                    "stairs_agents/concept.py"],
+        "prompts": [],
+        "sources": ["stairs_agents/designer.py", "stairs_agents/contract.py"],
+    },
+    {
+        "file": "stairs-designer-sprite.md",
+        "name": "stairs-designer-sprite",
+        "description": "승급의 계단 Designer › Sprite 에이전트. 사람·물건·계단·HUD의 스프라이트 시트와 배경을 설계해 PNG로 만든다. 사람은 현실의 사람과 같은 몸(머리 하나, 목, 팔 둘·손 둘은 어깨에서, 다리 둘), 물건은 현실의 물건과 같은 모양 비율·바닥·받침·색으로 그린다. 스프라이트 시트를 만들거나 고칠 때 사용한다.",
+        "tools": "Read, Grep, Glob, Bash, Edit, Write",
+        "body": """# Designer › Sprite 에이전트
+
+## 입력과 출력
+
+- 입력: `docs/GDD.md`(03 디자인 컨셉), `docs/ASSET_LIST.md`, `data/원본리소스_DB.json`, 컨셉 아트 `data/concept/`
+- 출력: `output/design_out/`의 시트·배경 PNG, `_spec_sprites.json`, `_spec_images.json`. 게임 판은 `demo_api/assets/`(32비트 4배 밀도)
+- 확인: **Sprite QA**(`stairs-sprite-qa`). 고칠 점은 `[스프라이트]` 표시로 온다
+
+## 작업 방법
+
+1. 시트마다 따로 Claude에 설계를 요청하고(`prompts/designer_sprites.md`), `render.py`가 명세를 PNG로 그린다. 컨셉 참고 격자는 `concept.py`.
+2. 게임 판 스프라이트: `Tools~/sprite_src`(Unity 판) → `puppet.py`(팔다리를 관절 각도로) → `upgrade16.py` → `tools/sprites/src16/` → `fix_arms.py`(팔·손) → `upgrade32.py`(4배 밀도) → `tools/qa/edge_close.py` → `demo_api/assets/`. 컷신 그림은 `tools/cutscenes/make_cutscenes.py`.
+3. 사람: 머리 하나가 몸통 위 가운데, 목으로 이어짐, 팔 둘은 어깨에서·손 둘은 팔 끝에(몸통에 박힌 손 조각 없이), 다리 둘. 물건: 컵은 세로가 길고, 서류가방·스테이플러·편지는 가로가 길고, 냉수기·서류함은 키가 크고, 바닥에 놓이는 것은 밑이 바닥에 닿고, 바퀴 의자는 밑에 바퀴 받침.
+
+## 확인
+
+```bash
+python tools/qa/sprite_real_qa.py demo_api/assets   # 사람·물건이 현실과 같은지
+python tools/qa/anatomy_qa.py demo_api/assets       # 팔·손
+python tools/qa/sprite_qa.py demo_api/assets        # 테두리 잘림·반투명·색 수
+```
+""",
+        "prompts": ["prompts/designer_sprites.md"],
+        "sources": ["stairs_agents/designer_sprite.py", "stairs_agents/render.py", "stairs_agents/concept.py"],
+    },
+    {
+        "file": "stairs-designer-animation.md",
+        "name": "stairs-designer-animation",
+        "description": "승급의 계단 Designer › Animation 에이전트. 스프라이트 시트의 동작마다 프레임 순서와 빠르기(fps)를 정하고, 사람이 사람처럼 움직이게(무릎은 뒤로만·팔꿈치는 앞으로만 굽고, 손·발·머리가 몸에서 떨어지지 않게) 자세를 다룬다. 동작·자세·프레임 타이밍을 만들거나 고칠 때 사용한다.",
+        "tools": "Read, Grep, Glob, Bash, Edit, Write",
+        "body": """# Designer › Animation 에이전트
+
+## 입력과 출력
+
+- 입력: Sprite의 결과(manifest의 `sprites[*].animations`: frames·fps), `docs/ASSET_LIST.md`의 동작 이름, 자세 데이터(`puppet.py`의 관절 각도, `tools/cutscenes/make_cutscenes.py`의 `HERO`), 컷신 대본 `CUTSCENES`(game.js)
+- 출력: fps를 동작 성격의 범위로 맞춘 manifest, `output/design_out/_spec_animations.json`(동작표·바꾼 것·알림)
+- 확인: **Animation QA**(`stairs-animation-qa`). 고칠 점은 `[애니메이션]` 표시로 오고, 프레임을 다시 그려야 하면 Sprite에게도 간다
+
+## 작업 방법
+
+1. 빠르기: 서 있기 1~4fps, 걷기 4~14, 오르기 6~18, 내려가기 4~12 … (`designer_animation.FPS`). 되풀이 동작은 프레임이 둘 이상.
+2. 자세(관절 각도, 0° = 아래, + = 앞): 옆모습에서 무릎은 뒤로만(정강이 각도 ≤ 허벅지 각도), 팔꿈치는 앞으로만(아래팔 각도 ≥ 위팔 각도) 굽히고, 160°를 넘게 접지 않는다. 이어 도는 프레임 사이에서 관절이 60° 넘게 확 돌아가지 않게 한다.
+3. 손·발·머리가 몸에 붙어 있게 (늘어나는 자세에서도 목이 끊기지 않게).
+
+## 확인
+
+```bash
+python tools/qa/joint_qa.py demo_api/assets   # 관절 뒤틀림·분리 (STAIRS_PUPPET=<puppet.py>로 다른 브랜치의 인형 자세도)
+python tools/qa/anim_qa.py demo_api/assets    # 흔들림·이음매·짝·fps
+```
+""",
+        "prompts": [],
+        "sources": ["stairs_agents/designer_animation.py"],
+    },
+    {
+        "file": "stairs-designer-sound.md",
+        "name": "stairs-designer-sound",
+        "description": "승급의 계단 Designer › Sounds 에이전트. 반복 음악·환경음과 효과음을 설계해 WAV(게임 판은 ogg·mp3)로 만든다. 효과음은 작은 스피커에서도 들리고 음악보다 크게, 패링 타이밍 소리는 박이 막을 순간에 가장 세게, 공격마다 서로 다르게 만든다. 음악·효과음을 만들거나 고칠 때 사용한다.",
+        "tools": "Read, Grep, Glob, Bash, Edit, Write",
+        "body": """# Designer › Sounds 에이전트
+
+## 입력과 출력
+
+- 입력: `docs/GDD.md`, `docs/ASSET_LIST.md`(사운드 ID), 원본 리소스 DB, 게임의 볼륨·타이밍 소리(`CONFIG.sfxVolume`, `bgmVolume`, `cues`)
+- 출력: `output/design_out/`의 WAV, `_spec_sound.json`. 게임 판은 `demo_api/assets/`의 ogg·mp3
+- 확인: **Sounds QA**(`stairs-sound-qa`). 고칠 점은 `[사운드]` 표시로 온다
+
+## 작업 방법
+
+1. Claude에 사운드 설계를 요청하고(`prompts/designer_sound.md`) `synth.py`가 WAV로 합성한다. 게임 판의 새 소리는 `make_sounds.py`(장애물), `tools/cutscenes/make_cs_sounds.py`(컷신).
+2. 효과음 마스터링: `python tools/sounds/master_sfx.py` — 원본(`tools/sounds/src/`)에서 박 강조(타이밍 소리는 '앞당김 - 0.1초'의 박이 가장 세게), 300Hz 위 배음(작은 스피커), 크기 맞춤(가장 센 50ms를 -10dBFS), 찢어짐 방지(-0.5dBFS 위는 부드럽게)를 거쳐 `demo_api/assets/`로.
+3. 공격마다 음색·리듬을 다르게 해 소리만 듣고도 어느 공격인지 알게 한다.
+
+## 확인
+
+```bash
+python tools/qa/sound_qa.py demo_api/assets demo_api/game.js
+```
+""",
+        "prompts": ["prompts/designer_sound.md"],
+        "sources": ["stairs_agents/designer_sound.py", "stairs_agents/synth.py"],
     },
     {
         "file": "stairs-designer-qa.md",
         "name": "stairs-designer-qa",
-        "description": "승급의 계단 Designer QA 에이전트. Designer 결과물(스프라이트·이미지·사운드)이 에셋 계약, 03 팔레트, 2배 밀도, 컨셉 아트(data/concept)와 맞는지 규칙 검사와 Claude 시각 검토로 확인하고 고칠 점을 보고한다. 스프라이트나 배경을 만든 뒤 품질을 확인하거나 컨셉과 비교할 때 사용한다.",
+        "description": "승급의 계단 Designer QA 에이전트 (Designer 묶음의 QA). 공통 규칙(에셋 계약, 팔레트, 밀도, 컨셉 대조)을 보고, 하위 QA인 Sprite QA·Animation QA·Sounds QA를 함께 돌려 고칠 점을 하위 Designer별로 나눠 보고한다. 디자인 결과물 전체를 확인할 때 사용한다.",
         "tools": "Read, Grep, Glob, Bash",
         "body": """# Designer QA 에이전트
 
@@ -74,26 +158,107 @@ Designer 바로 뒤에 도는 품질 확인 에이전트입니다. 결과물을 
 ## 입력과 출력
 
 - 입력: `output/design_out/`(PNG, WAV, `design_manifest.json`), `docs/ASSET_LIST.md`, 03 팔레트, `data/concept/`
-- 출력: `output/qa_out/designer_qa.md`·`designer_qa.json`(판정, 문제와 고칠 점), `designer_contact.png`(왼쪽 컨셉에서 뽑은 참고, 오른쪽 만든 프레임)
+- 출력: `output/qa_out/designer_qa.md`·`.json`, `designer_contact.png`, 그리고 하위 QA 보고서 `sprite_qa.md`·`animation_qa.md`·`sound_qa.md`
 
 ## 확인 방법
 
-1. 규칙 검사(LLM 없음): 에셋 계약, 빈 프레임, 캐릭터·소품 배경 투명, 2배 밀도(프레임 크기 짝수, 이미지 640x360), 시트별 색 수(48 이하), 03 팔레트 근접도, 컨셉 대조(색 거리 90 이하, 실루엣 겹침 0.4 이상, title_bg·bg_zone1과 컨셉 화면의 색·밝기), 사운드 길이·클리핑.
-2. Claude 검토: 규칙 결과와 대조표·컨셉 원본 이미지를 보내 실루엣, 읽힘, 팔레트, 애니메이션을 검토받습니다(`prompts/qa_designer.md`). 재생 모드에 `qa_designer_review.txt`가 없으면 건너뛰고 보고서에 적습니다.
-3. 판정: 규칙 high → fail, mid 또는 Claude revise → revise, 그 밖 pass. `--strict-qa`면 fail일 때 Publisher 전에 멈춥니다.
-4. 고침 반복: pass가 아니면 고칠 점(`qa.feedback_text`)을 Designer에게 돌려줘 다시 만들고 다시 확인하기를 최대 11번(`--qa-rounds`) 되풀이합니다. 나아지지 않으면 일찍 멈추고, 재생 모드는 1번만 확인합니다. 차례별 판정: `output/qa_out/designer_loop.json`
-
-직접 검토할 때는 대조표를 Read로 보고, 컨셉 영역을 더 뽑아야 하면 스킬 `.claude/skills/concept-sprite-extraction/SKILL.md`를 따릅니다.
+1. 공통 규칙: 에셋 계약, 빈 프레임, 투명 배경, 밀도, 색 수, 03 팔레트 근접도, 컨셉 대조, 사운드 길이·클리핑.
+2. 하위 QA: **Sprite QA**(`stairs-sprite-qa`) · **Animation QA**(`stairs-animation-qa`) · **Sounds QA**(`stairs-sound-qa`). 문제는 `[스프라이트]`·`[애니메이션]`·`[사운드]` 표시를 달고 이 보고서에 모인다.
+3. Claude 검토(`prompts/qa_designer.md`), 판정(규칙 high → fail, mid·revise → revise), 고침 반복 최대 11번(`--qa-rounds`). Designer가 표시를 보고 하위 에이전트에게 나눠 준다.
 
 ## 실행
 
 ```bash
 python -m stairs_agents qa-designer --replay replay
-python -m stairs_agents qa-designer --replay replay_api --out output_api
 ```
 """,
         "prompts": ["prompts/qa_designer.md"],
-        "sources": ["stairs_agents/qa_designer.py", "stairs_agents/qa.py", "stairs_agents/concept.py"],
+        "sources": ["stairs_agents/qa_designer.py", "stairs_agents/qa.py", "stairs_agents/concept.py", "stairs_agents/qa_parts.py"],
+    },
+    {
+        "file": "stairs-sprite-qa.md",
+        "name": "stairs-sprite-qa",
+        "description": "승급의 계단 Sprite QA Checker 에이전트. 스프라이트가 현실과 맞는지 확인한다: 사람은 현실의 사람과 같은 몸(머리 하나가 몸통 위, 목, 팔 둘·손 둘은 어깨에서 팔 길이 안, 다리 둘, 비율), 물건은 현실의 물건과 같은 모양 비율·바닥·받침·색. 스프라이트를 만들거나 고친 뒤 사용한다.",
+        "tools": "Read, Grep, Glob, Bash",
+        "body": """# Sprite QA 에이전트
+
+Designer › Sprite의 결과물을 확인합니다. 고치지 않고, 고칠 점을 `[스프라이트]` 표시로 보고합니다.
+
+## 확인 방법
+
+1. 규칙 검사:
+   - `tools/qa/sprite_real_qa.py` — 사람: 머리 하나가 몸통 위 가운데, 목으로 이어짐, 다리 기둥 1~2개, 머리 높이/키 비율(게임 1/2.5~1/5, 컷신 1/5.5~1/8). 물건: 모양 비율, 바닥, 바퀴 받침, 색(화분 잎은 위, 종이는 밝게), 한 덩어리
+   - `tools/qa/anatomy_qa.py` — 손은 둘 이하, 손은 어깨에서 팔 길이 안, 몸통에 붙은 손 조각 없음
+2. 눈으로: 시트를 Read로 보고 규칙이 못 보는 것(손가락 수가 어색함, 물건의 생김새가 현실과 다름)을 본다. 일부러 웅크리거나 과장한 자세는 그 뜻을 적는다.
+3. 판정: 사람의 몸 구조가 틀리면 high, 물건 비율·색은 mid.
+
+## 실행
+
+```bash
+python tools/qa/sprite_real_qa.py demo_api/assets
+python -m stairs_agents qa-sprite --replay replay   # 파이프라인 결과물 (output/qa_out/sprite_qa.md)
+```
+""",
+        "prompts": ["prompts/qa_sprite.md"],
+        "sources": ["stairs_agents/qa_sprite.py", "tools/qa/sprite_real_qa.py"],
+    },
+    {
+        "file": "stairs-animation-qa.md",
+        "name": "stairs-animation-qa",
+        "description": "승급의 계단 Animation QA Checker 에이전트. 애니메이팅 중의 이상 현상을 찾는다: 관절 뒤틀림(무릎·팔꿈치가 거꾸로 굽음, 가동 범위를 넘어 접힘, 이어 도는 프레임 사이 확 꺾임), 관절 분리(손·발·머리가 몸에서 떨어짐), 몸 늘었다 줄었다, 발 떠다님, 프레임 튐. 동작을 만들거나 고친 뒤 사용한다.",
+        "tools": "Read, Grep, Glob, Bash",
+        "body": """# Animation QA 에이전트
+
+Designer › Animation(과 프레임을 그리는 Sprite)의 결과물을 확인합니다. 고칠 점은 `[애니메이션]` 표시로 보고합니다.
+
+## 확인 방법
+
+1. 규칙 검사:
+   - `tools/qa/joint_qa.py` — 자세 데이터(`puppet.py`의 게임 프레임 관절 각도, 컷신 `HERO`): 옆모습 무릎은 뒤로만·팔꿈치는 앞으로만(반대로 10°까지), 160° 넘게 접힘 없음, 이어 도는 프레임 사이 60° 넘게 확 꺾임 없음. 그림: 몸이 한 덩어리(손·발·머리 떨어짐 없음), 이웃 프레임 키 변화 20% 이하
+   - `tools/qa/anim_qa.py` — 발 기준선·몸 가운데 흔들림, 되풀이 이음매, 같은 그림 연속(멈춘 듯), 좌우 짝 거울 모양, fps
+2. 눈으로: 동작을 순서대로 이어 붙인 그림을 Read로 보고, 규칙이 못 보는 어색한 움직임(어깨가 빠진 듯한 팔, 미끄러지는 발)을 본다. 피자 타워식 과장(예비 동작·스미어)은 뜻을 적고 low.
+3. 판정: 관절이 거꾸로 굽거나 몸이 떨어지면 high.
+
+## 실행
+
+```bash
+python tools/qa/joint_qa.py demo_api/assets      # 웹 브랜치에서 인형 자세까지: STAIRS_PUPPET=<unity 브랜치의 Tools~/puppet.py>
+python -m stairs_agents qa-animation --replay replay
+```
+""",
+        "prompts": ["prompts/qa_animation.md"],
+        "sources": ["stairs_agents/qa_animation.py", "tools/qa/joint_qa.py"],
+    },
+    {
+        "file": "stairs-sound-qa.md",
+        "name": "stairs-sound-qa",
+        "description": "승급의 계단 Sounds QA Checker 에이전트. 음악·효과음이 잘 들리고 유저가 무슨 소리인지 확실히 알 수 있는지 확인한다: 찢어짐 없음, 들리는 크기, 작은 스피커에서도 들림(300Hz 위), 음악에 묻히지 않음, 루프 이음매, 패링 타이밍 소리의 박 위치, 공격마다 소리 구별. 소리를 만들거나 고친 뒤 사용한다.",
+        "tools": "Read, Grep, Glob, Bash",
+        "body": """# Sounds QA 에이전트
+
+Designer › Sounds의 결과물을 확인합니다. 고칠 점은 `[사운드]` 표시로 보고합니다.
+
+## 확인 방법
+
+1. 규칙 검사 `tools/qa/sound_qa.py` (ffmpeg로 풀어서 잰다):
+   - 찢어짐: 0dBFS에 붙은 샘플 0.1% 이하
+   - 크기: 효과음 -26~-4dBFS, 루프 -34~-8dBFS
+   - 작은 스피커: 효과음 에너지의 40% 이상이 300Hz 위
+   - 음악 대비: 게임 볼륨(`sfxVolume`·`bgmVolume`)에서 효과음의 가장 센 50ms가 가장 큰 음악보다 3dB 이상 큼 (컷신 소리는 음악이 없어 뺌)
+   - 길이·루프 이음매(틱 소리)
+   - 패링 타이밍 소리(`CONFIG.cues`): 박이 '앞당김 - 0.1초'(막을 순간)에 ±0.06초, 타이밍 소리끼리 유사도 0.985 이하(구별됨)
+2. 판단: 숫자로 못 보는 것(소리가 그 물건을 떠올리게 하는가, 귀가 아픈가)은 소리 설계(`_spec_sound.json`, `make_sounds.py`)를 읽고 판단한다.
+3. 판정: 안 들리거나 헷갈리면 high.
+
+## 실행
+
+```bash
+python tools/qa/sound_qa.py demo_api/assets demo_api/game.js
+python -m stairs_agents qa-sound --replay replay
+```
+""",
+        "prompts": ["prompts/qa_sound.md"],
+        "sources": ["stairs_agents/qa_sound.py", "tools/qa/sound_qa.py"],
     },
     {
         "file": "stairs-developer.md",

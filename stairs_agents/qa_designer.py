@@ -17,6 +17,10 @@ from PIL import Image, ImageDraw
 
 from . import concept
 from .contract import check_manifest, load_contract
+from .qa_animation import AnimationQAAgent
+from .qa_parts import stage
+from .qa_sound import SoundQAAgent
+from .qa_sprite import SpriteQAAgent
 from .qa import QAReport, ask_review, save
 from .util import Paths, log
 
@@ -166,6 +170,12 @@ class DesignerQAAgent:
             rep.check(f"{aid} 소리", ok and peak < 0.999, f"{dur:.2f}초, 최대 {peak:.0%}", "low", aid,
                       "반복 음악은 2초 이상, 효과음은 0.02초 이상, 소리가 잘리지 않게 음량을 낮춘다")
 
+        # ---- 하위 QA: Sprite QA(현실의 사람·물건) · Animation QA(관절 뒤틀림·분리) · Sounds QA(잘 들리는지). 고칠 점은 [표시]로 하위 Designer에게
+        staged = stage(p)
+        for sub in (SpriteQAAgent, AnimationQAAgent, SoundQAAgent):
+            r = sub(self.llm, p).run(round_no=round_no, assets=staged)
+            rep.issues.extend(r["issues"])
+            rep.check(f"{sub.__name__.replace('QAAgent', '')} QA", r["verdict"] == "pass", f"판정 {r['verdict']}, 문제 {len(r['issues'])}개 (qa_out/{r['target']}_qa.md)", "mid")
         contact = self._contact(pairs, sheets, man, out)
         rep.metrics["대조표"] = str(contact.relative_to(p.root)) if contact.is_relative_to(p.root) else str(contact)
         imgs = [contact] + [p.data / "concept" / v for v in (concept.load_regions().get("images") or {}).values()]

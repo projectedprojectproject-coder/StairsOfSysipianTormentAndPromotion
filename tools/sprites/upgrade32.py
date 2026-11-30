@@ -157,6 +157,12 @@ if __name__ == '__main__':
     d['pixel_note'] = '에셋은 논리 해상도(320x180)의 4배 밀도(32비트 시대 느낌). 게임은 PX = pixel_scale로 나눠 그린다. tools/sprites/upgrade32.py가 16비트(2배) 원본에서 만든다'
     for f in SRC.iterdir():                                       # 소리 등 나머지 파일은 그대로
         if f.suffix.lower() in ('.ogg', '.mp3', '.wav') and not (DST / f.name).exists(): shutil.copy(f, DST / f.name)
+    old = DST / 'sprite_definition.json'   # 이 스크립트가 만들지 않는 항목(컷신 cs_*, 나중에 더한 소리)은 지금 정의에서 그대로 가져온다
+    if old.exists():
+        prev = json.loads(old.read_text(encoding='utf-8'))
+        for sec in ('sprites', 'images', 'sounds'):
+            for k, v in prev.get(sec, {}).items():
+                if k not in d[sec]: d[sec][k] = v
     js = json.dumps(d, ensure_ascii=False, indent=2)
     (DST / 'sprite_definition.json').write_text(js, encoding='utf-8')
     (DST / 'sprite_definition.js').write_text('window.SPRITE_DEF = ' + js + ';\n', encoding='utf-8')
