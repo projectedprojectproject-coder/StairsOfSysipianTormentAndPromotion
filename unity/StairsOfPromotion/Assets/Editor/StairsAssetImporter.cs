@@ -84,7 +84,6 @@ namespace Stairs.EditorTools
                 string path = Dst + "/Sprites/" + Str(e, "file");
                 int fw = Int(e, "frame_w"), fh = Int(e, "frame_h");
                 var sheet = SliceSheet(kv.Key, path, fw, fh, FeetPivot.Contains(kv.Key) ? new Vector2(0.5f, 0f) : new Vector2(0.5f, 0.5f));
-                sheet.density = e.ContainsKey("density") ? Int(e, "density") : 2;
                 var variants = (Dictionary<string, object>)e["variants"];
                 sheet.variants = new string[sheet.rows];
                 foreach (var v in variants) { int r = (int)(double)v.Value; if (r < sheet.rows) sheet.variants[r] = v.Key; }
