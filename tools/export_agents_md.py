@@ -80,7 +80,7 @@ PixelLab으로 만들 때는 설계표(`pixellab_plan.py`, Claude가 쓰면 `pro
 
 1. 시트마다 따로 Claude에 설계를 요청하고(`prompts/designer_sprites.md`), `render.py`가 명세를 PNG로 그린다. 컨셉 참고 격자는 `concept.py`.
 2. 게임 판 스프라이트: `Tools~/sprite_src`(Unity 판) → `puppet.py`(팔다리를 관절 각도로) → `upgrade16.py` → `tools/sprites/src16/` → `fix_arms.py`(팔·손) → `upgrade32.py`(4배 밀도) → `tools/qa/edge_close.py` → `demo_api/assets/`. 사람(player · rival · staff)은 그다음 `tools/sprites/pixellab_people.py build`가 PixelLab 그림(`tools/sprites/pixellab/`)으로 바꾼다. 컷신 그림은 `tools/cutscenes/make_cutscenes.py`.
-3. 사람: 머리 하나가 몸통 위 가운데, 목으로 이어짐, 팔 둘은 어깨에서·손 둘은 팔 끝에(몸통에 박힌 손 조각 없이), 다리 둘. 물건: 컵은 세로가 길고, 서류가방·스테이플러·편지는 가로가 길고, 냉수기·서류함은 키가 크고, 바닥에 놓이는 것은 밑이 바닥에 닿고, 바퀴 의자는 밑에 바퀴 받침.
+3. 사람: 민얼굴 — 불특정 다수라 눈·눈썹·코·입·귀를 그리지 않는다 (PixelLab은 민얼굴 캐릭터 `CHAR_FACELESS`에서 동작을 만든다, 컷신은 `make_cutscenes.py`의 `figure`). 머리 하나가 몸통 위 가운데, 목으로 이어짐, 팔 둘은 어깨에서·손 둘은 팔 끝에(몸통에 박힌 손 조각 없이), 다리 둘. 물건: 컵은 세로가 길고, 서류가방·스테이플러·편지는 가로가 길고, 냉수기·서류함은 키가 크고, 바닥에 놓이는 것은 밑이 바닥에 닿고, 바퀴 의자는 밑에 바퀴 받침.
 
 ## 확인
 
@@ -218,7 +218,7 @@ python -m stairs_agents qa-designer --replay replay
     {
         "file": "stairs-sprite-qa.md",
         "name": "stairs-sprite-qa",
-        "description": "승급의 계단 Sprite QA Checker 에이전트. 스프라이트가 현실과 맞는지 확인한다: 사람은 현실의 사람과 같은 몸(머리 하나가 몸통 위, 목, 팔 둘·손 둘은 어깨에서 팔 길이 안, 다리 둘, 비율), 물건은 현실의 물건과 같은 모양 비율·바닥·받침·색. 스프라이트를 만들거나 고친 뒤 사용한다.",
+        "description": "승급의 계단 Sprite QA Checker 에이전트. 스프라이트가 현실과 맞는지 확인한다: 사람은 민얼굴(불특정 다수 — 눈·코·입·귀 없음)이고 현실의 사람과 같은 몸(머리 하나가 몸통 위, 목, 팔 둘·손 둘은 어깨에서 팔 길이 안, 다리 둘, 비율), 물건은 현실의 물건과 같은 모양 비율·바닥·받침·색. 스프라이트를 만들거나 고친 뒤 사용한다.",
         "tools": "Read, Grep, Glob, Bash",
         "body": """# Sprite QA 에이전트
 
@@ -227,7 +227,7 @@ Designer › Sprite의 결과물을 확인합니다. 고치지 않고, 고칠 �
 ## 확인 방법
 
 1. 규칙 검사:
-   - `tools/qa/sprite_real_qa.py` — 사람: 머리 하나가 몸통 위 가운데, 목으로 이어짐, 다리 기둥 1~2개, 머리 높이/키 비율(게임 1/2.5~1/5, 컷신 1/5.5~1/8). 물건: 모양 비율, 바닥, 바퀴 받침, 색(화분 잎은 위, 종이는 밝게), 한 덩어리
+   - `tools/qa/sprite_real_qa.py` — 민얼굴: 컷신 사람(얼굴 약 20px)은 그림으로 눈·눈썹·입(얼굴 안의 아주 어두운 점)·귀(머리카락에 닿은 그늘진 피부, 뒷모습의 머리카락 높이 살색)를 찾고, 게임 스프라이트(얼굴 약 10px, 눈 1~2px라 그림만으로는 구별 못 함)는 `demo_api/assets/people_faces.json`의 faceless(민얼굴로 그린 방법)에 있어야 한다. 사람: 머리 하나가 몸통 위 가운데, 목으로 이어짐, 다리 기둥 1~2개, 머리 높이/키 비율(게임 1/2.5~1/5, 컷신 1/5.5~1/8). 물건: 모양 비율, 바닥, 바퀴 받침, 색(화분 잎은 위, 종이는 밝게), 한 덩어리
    - `tools/qa/anatomy_qa.py` — 손은 둘 이하, 손은 어깨에서 팔 길이(키 × 0.42) 안, 몸통에 붙은 손 조각 없음. 손은 얼굴과 같은 피부색(밝기를 뺀 g/r·b/r이 0.06 안)만 — 서류가방·상자의 밝은 갈색은 손이 아님, 손잡이에 나뉜 손바닥·손가락은 손 하나
 2. 눈으로: 시트를 Read로 보고 규칙이 못 보는 것(손가락 수가 어색함, 물건의 생김새가 현실과 다름)을 본다. 일부러 웅크리거나 과장한 자세는 그 뜻을 적는다.
 3. 판정: 사람의 몸 구조가 틀리면 high, 물건 비율·색은 mid.

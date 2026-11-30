@@ -13,8 +13,9 @@ import re
 
 STYLE = ("16-bit side-view pixel art for a Korean office action game, dark corporate office mood, muted cold palette "
          "(slate grey #5A5F66, olive #8A9A5B, red accent #A13D3D, near-black #1E1F22, off-white #E8E6DF), single color dark outline")
-PERSON = ("realistic human anatomy: exactly one head on a neck centred over the shoulders, two arms with two hands from the shoulders, "
-          "two legs, 4-5 heads tall, no facial expression, body language only")
+PERSON = ("faceless: completely blank smooth skin face with NO eyes, NO eyebrows, NO nose, NO mouth and NO ears (everyone is an anonymous office worker), "
+          "realistic human anatomy: exactly one head on a neck centred over the shoulders, two arms with two hands from the shoulders, "
+          "two legs, 4-5 heads tall, body language only")
 
 CHARACTERS = {"player", "rival", "commuter"}
 SIZES = {"player": (32, 48), "rival": (32, 48), "commuter": (20, 40), "projectiles": (24, 24), "sticky": (24, 24),

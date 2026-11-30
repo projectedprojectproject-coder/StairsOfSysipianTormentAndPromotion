@@ -205,8 +205,7 @@ def figure(view, pose):
     hx, hy = head
     d.rectangle([cx + lean - 5, shY - 9, cx + lean + 5, shY - 1], fill=SKIN_D + (255,))
     if hv == 'back':
-        d.ellipse([hx - 10, hy - 12, hx + 10, hy + 12], fill=HAIR + (255,))
-        d.ellipse([hx - 12, hy - 1, hx - 8, hy + 6], fill=SKIN_D + (255,)); d.ellipse([hx + 8, hy - 1, hx + 12, hy + 6], fill=SKIN_D + (255,))
+        d.ellipse([hx - 10, hy - 12, hx + 10, hy + 12], fill=HAIR + (255,))   # 뒷모습: 귀 없이 머리카락만 (사람은 불특정 다수 — 이목구비를 그리지 않는다)
         d.ellipse([hx - 10, hy - 12, hx + 10, hy + 10], fill=HAIR + (255,)); d.arc([hx - 7, hy - 10, hx + 5, hy - 2], 200, 320, fill=HAIR_L + (255,), width=2)
     elif hv == 'front':
         d.ellipse([hx - 9, hy - 10, hx + 9, hy + 12], fill=SKIN + (255,))
@@ -214,9 +213,8 @@ def figure(view, pose):
         d.chord([hx - 11, hy - 14, hx + 11, hy + 6], 180, 360, fill=HAIR + (255,))
         d.rectangle([hx - 11, hy - 4, hx - 8, hy + 3], fill=HAIR + (255,)); d.rectangle([hx + 8, hy - 4, hx + 11, hy + 3], fill=HAIR + (255,))
     else:
-        d.ellipse([hx - 9, hy - 11, hx + 10, hy + 12], fill=SKIN + (255,))
-        d.chord([hx - 11, hy - 14, hx + 10, hy + 4], 180, 360, fill=HAIR + (255,)); d.ellipse([hx - 11, hy - 11, hx - 1, hy + 8], fill=HAIR + (255,))
-        d.ellipse([hx - 3, hy - 1, hx + 2, hy + 5], fill=SKIN_D + (255,)); d.rectangle([hx + 9, hy + 1, hx + 12, hy + 4], fill=SKIN + (255,))
+        d.ellipse([hx - 9, hy - 11, hx + 10, hy + 12], fill=SKIN + (255,))   # 옆모습: 민얼굴 — 귀·코 없이 매끈한 옆얼굴
+        d.chord([hx - 11, hy - 14, hx + 10, hy + 4], 180, 360, fill=HAIR + (255,)); d.ellipse([hx - 11, hy - 11, hx + 1, hy + 9], fill=HAIR + (255,))
     hL = hR = (cx, shY)
     if view == 'side': arm(shR, *arms[0], SUIT_M)
     else: hL = arm(shL, *arms[0], SUIT_M, 'L'); hR = arm(shR, *arms[1], SUIT_M, 'R')

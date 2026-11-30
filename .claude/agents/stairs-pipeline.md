@@ -948,6 +948,7 @@ def form_html(paths, base: str, d: dict) -> str:
             f"문제 {len(d.get('issues', []))}개 (그림: {html.escape(str(man.get('art', 'spec')))})</p><ul>{rows}</ul>"
             f'<p><a href="{html.escape(d.get("review_url", base + "/review"))}" target="_blank">▶ 검토 화면 열기 — 동작을 움직여 보고 소리를 들어 본다</a></p>'
             f"<div>{thumbs}</div>" + (f"<p>QA가 찾은 것 (앞의 8개):</p><ul>{top}</ul>" if top else "") +
+            "<p>민얼굴 규칙: 사람은 모두 불특정 다수 — 얼굴에 눈·눈썹·코·입·귀가 보이면 고칠 점으로 적는다.</p>"
             "<p>고칠 점은 한 줄에 하나씩 <code>에셋 이름: 문제</code> 꼴로 (예: <code>player: 머리가 몸에 비해 너무 큼</code>, "
             "<code>rival walk: 무릎이 거꾸로 굽음</code>, <code>sfx_hit: 음악에 묻혀 안 들림</code>).</p>")
 

@@ -1,0 +1,18 @@
+{
+ "character_id": "49c6a8ae-e3f2-465d-a8bf-82a9b75584b5",
+ "dirs": [
+  "south",
+  "east"
+ ],
+ "params": {
+  "description": "Faceless Korean male office worker: the face is completely blank smooth skin with NO eyes, NO eyebrows, NO nose, NO mouth and NO ears (like a blank mannequin head), short neat black hair, plain charcoal grey business suit, white shirt, red necktie, small white ID badge on the chest, black leather shoes, both hands empty (no briefcase, no bag), realistic human body: one head on a neck centred over the shoulders, two arms with two hands, two legs, about 5 heads tall, 16-bit side-scrolling game pixel art, single color dark outline",
+  "w": 64,
+  "h": 96,
+  "view": "side",
+  "seed": 1,
+  "dirs": [
+   "south",
+   "east"
+  ]
+ }
+}

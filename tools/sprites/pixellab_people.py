@@ -15,6 +15,8 @@ from __future__ import annotations
 
 import json
 import sys
+
+import numpy as np
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -28,6 +30,12 @@ CHAR = ("Korean male office worker, slim build, short neat black hair, plain cha
         "red necktie, small white ID badge on the chest, black leather shoes, both hands empty (no briefcase, no bag), "
         "realistic human anatomy: one head on a neck centred over the shoulders, two arms with two hands, two legs, "
         "about 5 heads tall, calm neutral face, 16-bit side-scrolling game pixel art, single color dark outline")
+# 민얼굴 사원 (사람은 모두 불특정 다수 — 이목구비 없음): NPC(경쟁 사원·로비 직원)는 이 캐릭터로
+CHAR_FACELESS = ("Faceless Korean male office worker: the face is completely blank smooth skin with NO eyes, NO eyebrows, NO nose, "
+                 "NO mouth and NO ears (like a blank mannequin head), short neat black hair, plain charcoal grey business suit, "
+                 "white shirt, red necktie, small white ID badge on the chest, black leather shoes, both hands empty (no briefcase, no bag), "
+                 "realistic human body: one head on a neck centred over the shoulders, two arms with two hands, two legs, about 5 heads tall, "
+                 "16-bit side-scrolling game pixel art, single color dark outline")
 SIZE = (64, 96)
 # 동작: 이름 → (방향, PixelLab에 보낼 움직임). 프레임은 4장씩 만든다
 ANIMS = {
@@ -56,16 +64,22 @@ def client(offline=False):
     return PixelLab(cache_dir=CACHE, offline=offline, max_jobs=60, poll=5)
 
 
-def base(pl):
+def base(pl, faceless=False):
+    if faceless:
+        return pl.character_views("office_worker_faceless", CHAR_FACELESS, *SIZE, dirs=("south", "east"))
     return pl.character_views("office_worker", CHAR, *SIZE, dirs=("south", "east"))
 
 
-def anims(pl, names=None):
+NPC_ANIMS = ["idle", "climb", "down", "run", "walk", "coffee", "attack", "approach", "type", "phone"]   # 경쟁 사원·로비 직원이 쓰는 동작
+
+
+def anims(pl, names=None, faceless=False):
     from concurrent.futures import ThreadPoolExecutor
-    cid, _ = base(pl)
-    names = names or list(ANIMS)
+    cid, _ = base(pl, faceless)
+    names = names or (NPC_ANIMS if faceless else list(ANIMS))
+    pre = "npc" if faceless else "people"
     with ThreadPoolExecutor(max_workers=4) as ex:
-        fut = {n: ex.submit(pl.animate_character, f"people_{n}", cid, ANIMS[n][1], 4, ANIMS[n][0]) for n in names}
+        fut = {n: ex.submit(pl.animate_character, f"{pre}_{n}", cid, ANIMS[n][1], 4, ANIMS[n][0]) for n in names}
         return {n: f.result() for n, f in fut.items()}
 
 
@@ -271,6 +285,9 @@ def squeeze_arms(s, width):
     return Image.fromarray(a[:, cols])
 
 
+FACELESS = {"rival", "staff"}   # 민얼굴 캐릭터(CHAR_FACELESS)로 그리는 시트 — 사람은 모두 불특정 다수라 이목구비를 그리지 않는다
+
+
 def quantize_rows(sheet, fh, colors=120):
     from PIL import Image
     out = Image.new("RGBA", sheet.size, (0, 0, 0, 0))
@@ -288,7 +305,9 @@ def build(offline=True):
     from PIL import Image
     pl = client(offline=offline)
     cid, views = base(pl)
-    fr = anims(pl)
+    fr_faced = anims(pl)
+    cid_fl, views_fl = base(pl, faceless=True)
+    fr_fl = anims(pl, faceless=True)
     neutral_cx = _cx(_np(views["south"]))
     d = json.loads((ASSETS / "sprite_definition.json").read_text(encoding="utf-8"))
     ref = suit_mask(_np(views["east"]))
@@ -296,6 +315,7 @@ def build(offline=True):
     report = {}
     for sid, lay in LAYOUT.items():
         sp = d["sprites"][sid]; fw, fh = sp["frame_w"], sp["frame_h"]
+        fr = fr_fl if sid in FACELESS else fr_faced
         cur = Image.open(REF / sp["file"]).convert("RGBA")
         rows = cur.height // fh
         # 배율: 서 있는 칸의 지금 키 / PixelLab 서 있기 키
@@ -332,28 +352,37 @@ def build(offline=True):
         sheet.save(ASSETS / sp["file"])
         report[sid] = {"cols": len(base_frames), "rows": rows, "scale": round(float(scale), 3)}
     (ASSETS / "pixellab_sheets.json").write_text(json.dumps({"sheets": sorted(LAYOUT), "source": "tools/sprites/pixellab_people.py",
-                                                            "character": cid, "report": report}, ensure_ascii=False, indent=1), encoding="utf-8")
+                                                            "character": cid, "character_faceless": cid_fl, "faceless_sheets": sorted(FACELESS), "report": report}, ensure_ascii=False, indent=1), encoding="utf-8")
+    pf = ASSETS / "people_faces.json"   # 민얼굴로 그린 시트 목록 (sprite_real_qa가 확인)
+    faces = json.loads(pf.read_text(encoding="utf-8")) if pf.exists() else {"faceless": {}}
+    for sid in LAYOUT:
+        if sid in FACELESS:
+            faces["faceless"][sid] = "PixelLab 민얼굴 캐릭터 office_worker_faceless (tools/sprites/pixellab_people.py CHAR_FACELESS)"
+        else:
+            faces["faceless"].pop(sid, None)
+    pf.write_text(json.dumps(faces, ensure_ascii=False, indent=1) + chr(10), encoding="utf-8")
     print("build", report)
 
 
 def main():
     stage = sys.argv[1] if len(sys.argv) > 1 else "build"
-    if stage == "anims":
+    if stage in ("anims", "anims_faceless"):
         pl = client()
-        fr = anims(pl, sys.argv[2].split(",") if len(sys.argv) > 2 else None)
-        preview(fr, CACHE / "_preview_anims.png")
+        fl = stage == "anims_faceless"
+        fr = anims(pl, sys.argv[2].split(",") if len(sys.argv) > 2 else None, faceless=fl)
+        preview(fr, CACHE / ("_preview_anims_faceless.png" if fl else "_preview_anims.png"))
         print("anims", len(fr), pl.summary(), json.dumps(pl.balance()))
     if stage == "build":
         build(offline=True)
-    if stage == "char":
+    if stage in ("char", "char_faceless"):
         pl = client()
-        cid, views = base(pl)
+        cid, views = base(pl, faceless=stage == "char_faceless")
         from PIL import Image
         prev = Image.new("RGBA", (sum(v.width for v in views.values()) * 4, max(v.height for v in views.values()) * 4), (60, 62, 68, 255))
         x = 0
         for v in views.values():
             big = v.resize((v.width * 4, v.height * 4), Image.NEAREST); prev.paste(big, (x, 0), big); x += big.width
-        prev.save(CACHE / "_preview_char.png")
+        prev.save(CACHE / ("_preview_char_faceless.png" if stage == "char_faceless" else "_preview_char.png"))
         print("character", cid, {k: v.size for k, v in views.items()}, pl.summary(), json.dumps(pl.balance()))
 
 
