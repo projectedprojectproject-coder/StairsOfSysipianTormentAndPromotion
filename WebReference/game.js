@@ -221,7 +221,7 @@ if (!DEF) assetErrors.push('SPRITE_DEF:missing');
 const D = DEF || { sprites: {}, images: {}, sounds: {} };
 const ASSET_DIR = (D.assets_dir || 'assets').replace(/\/$/, '');
 const SPRITE_IDS = ['player', 'rival', 'projectiles', 'warning', 'stairs', 'hud_icons', 'props', 'commuter', 'sticky', 'staff', 'obstacles',
-                    'cs_hero', 'cs_paper', 'cs_fx', 'cs_boom', 'cs_button', 'cs_hand'];   // cs_*: 컷신 (2배 밀도, tools/cutscenes/make_cutscenes.py)
+                    'cs_hero', 'cs_paper', 'cs_fx', 'cs_boom', 'cs_button', 'cs_hand'];   // cs_*: 컷신 (2배 밀도, 주인공 cs_hero는 4배 — 정의의 density, tools/cutscenes/make_cutscenes.py)
 const IMAGE_IDS = ['bg_zone1', 'bg_zone2', 'bg_zone3', 'bg_zone4', 'bg_zone5', 'title_bg', 'logo', 'bg_lobby', 'bg_result', 'bg_practice',
                    'cs_office_night', 'cs_office_fg', 'cs_desk_close', 'cs_desk_morning', 'cs_rage_bg', 'cs_window_tall', 'cs_ceo_room', 'cs_ceo_fg', 'cs_button_close', 'cs_tower_night', 'cs_office_morning', 'cs_office_morning_fg'];
 const SOUND_IDS = ['bgm_loop', 'bgm_loop_tense', 'amb_office', 'sfx_step', 'sfx_parry', 'sfx_parry_perfect', 'sfx_hit', 'sfx_warning', 'sfx_promote', 'sfx_gameover', 'sfx_click', 'sfx_phone_ring', 'sfx_cue_clipboard', 'sfx_cue_rival', 'sfx_cue_paper', 'sfx_monitor_shatter', 'sfx_light_flicker', 'sfx_cue_coffee', 'sfx_stair_crack', 'sfx_camera_flash', 'sfx_cue_suitcase', 'bgm_stage1', 'bgm_stage2', 'bgm_stage3', 'bgm_stage4', 'bgm_stage5', 'sfx_electric',
@@ -2274,9 +2274,10 @@ function drawCsActor(a, t) {
   let f = k.f;
   if (Array.isArray(f)) { const n = Math.floor((t - (a.once ? a.k[0][0] : 0)) * (a.fps || 6)); f = a.once ? f[Math.min(f.length - 1, n)] : f[n % f.length]; }
   if (f < 0) return;
-  const z = a.z || 1, rec = A.sprites[a.s], fh = rec && rec.fh ? rec.fh / 2 * z : 0;   // 2배 밀도: 논리 높이 = 프레임/2 (z: 배우 크기)
+  const z = a.z || 1, rec = A.sprites[a.s], den = (rec && rec.def && rec.def.density) || 2;   // 시트의 밀도 (컷신 주인공 4, 나머지 2)
+  const fh = rec && rec.fh ? rec.fh / den * z : 0;   // 논리 높이 = 프레임/밀도 (z: 배우 크기)
   // 발(아래 가운데)을 기준으로 눌리고 늘어나게: 가운데 기준 배율이 옮긴 만큼 되돌린다
-  drawSprite(a.s, 'default', 'f' + f, 0, k.x, k.y - fh * (k.sy - 1) / 2, { scale: 2 * z, sx: k.sx, sy: k.sy, rot: k.r, flip: !!a.flip, nofb: true });
+  drawSprite(a.s, 'default', 'f' + f, 0, k.x, k.y - fh * (k.sy - 1) / 2, { scale: PX / den * z, sx: k.sx, sy: k.sy, rot: k.r, flip: !!a.flip, nofb: true });
 }
 function csHash(i) { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }
 function drawCutscene() {
