@@ -59,6 +59,67 @@ def comps(m):
     return out
 
 
+def face_marks(f, head, K, warm=False):
+    """컷신처럼 얼굴이 큰(약 20px) 사람의 이목구비 — 돌려줌: (눈·눈썹·입 픽셀, 귀 픽셀)
+    - 얼굴 = 머리 상자 안의 피부(그늘진 피부 포함, 테두리 빛 제외) 중 가장 큰 덩어리
+    - 눈·눈썹·입 = 얼굴 피부 줄 안에서 얼굴보다 아주 어두운(35% 아래) 점으로 좌우 2px 안 양쪽이 피부인 것
+    - 귀 = 둘레의 35% 넘게 머리카락에 닿은 그늘진 피부 조각(옆모습), 또는 뒷모습에서 머리카락 높이(목 위)의 살색
+    게임 스프라이트(얼굴 약 10px)는 눈이 1~2px라 머리카락 가닥과 구별되지 않아 이 검사를 쓰지 않는다 (people_faces.json으로 확인)"""
+    strict = skin(f) & (f[..., 0] < 248)
+    sk = (strict | skin_shade(f)) & (f[..., 0] < 248)
+    hy0, hx0 = np.nonzero(head)
+    if not len(hy0):
+        return 0, 0
+    box = np.zeros_like(head); box[hy0.min():hy0.max() + 1, hx0.min():hx0.max() + 1] = True
+    hair = dark_hair(f, warm) & box
+    face = largest(sk & box)
+    inner = 0
+    if face.sum() >= 6 * K * K:
+        flum = float(f[face][:, :3].astype(float).mean()); lum = f[..., :3].astype(float).mean(-1)
+        mark = (f[..., 3] > 0) & ~sk & (lum < 0.35 * flum)
+        ys = np.nonzero(face.any(1))[0]
+        for y in ys:
+            xs = np.nonzero(face[y])[0]
+            for x in np.nonzero(mark[y, xs.min():xs.max() + 1])[0] + xs.min():
+                if sk[y, max(0, x - 2):x].any() and sk[y, x + 1:x + 3].any(): inner += 1
+    ear = 0
+    shade = sk & ~strict & box
+    lab = np.zeros(shade.shape, int); n = 0
+    for (yy, xx) in zip(*np.nonzero(shade)):
+        if lab[yy, xx]: continue
+        n += 1; st = [(yy, xx)]; lab[yy, xx] = n; pts = []
+        while st:
+            cy, cx = st.pop(); pts.append((cy, cx))
+            for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                y2, x2 = cy + dy, cx + dx
+                if 0 <= y2 < shade.shape[0] and 0 <= x2 < shade.shape[1] and shade[y2, x2] and not lab[y2, x2]: lab[y2, x2] = n; st.append((y2, x2))
+        if len(pts) < 2 * K * K: continue
+        ring = {(cy + dy, cx + dx) for cy, cx in pts for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1))
+                if 0 <= cy + dy < shade.shape[0] and 0 <= cx + dx < shade.shape[1] and lab[cy + dy, cx + dx] != n}
+        if ring and sum(hair[p] for p in ring) >= 0.35 * len(ring): ear += len(pts)
+    hy_, hx_ = np.nonzero(hair)
+    if len(hx_) and face.sum() < 6 * K * K:   # 뒷모습(얼굴이 안 보임): 머리카락 높이의 살색은 귀 (목이 보이는 맨 아래 3K줄은 빼고)
+        side = sk.copy(); side[:hy_.min()] = False; side[int(hy_.max() - 3 * K):] = False
+        side[:, :max(0, hx_.min() - int(3 * K))] = False; side[:, hx_.max() + int(3 * K) + 1:] = False
+        ear += int(side.sum())
+    return inner, ear
+
+
+def skin_shade(f):
+    """그늘진 피부까지 (얼굴 판정용): 밝기를 뺀 색 비율로 — g/r 0.5~0.85, b/r 0.3~0.75, r > 100.
+    빨간 넥타이·빨간 양복(g/r 0.33), 크림 양복(g/r 0.94), 머리카락(어두움)은 빠진다"""
+    r, g, b = (f[..., i].astype(float) for i in range(3))
+    rr = np.maximum(r, 1)
+    return (f[..., 3] > 0) & (r > 100) & (g / rr >= 0.5) & (g / rr <= 0.85) & (b / rr >= 0.3) & (b / rr <= 0.75)
+
+
+def dilate1(m):
+    p = np.pad(m, 1); out = np.zeros_like(p)
+    for dy in (-1, 0, 1):
+        for dx in (-1, 0, 1): out |= np.roll(np.roll(p, dy, 0), dx, 1)
+    return out[1:-1, 1:-1]
+
+
 def close1(m):
     """3x3 닫기 (넓혔다 좁히기): 1px 틈을 메운다"""
     p = np.pad(m, 1)
@@ -101,7 +162,20 @@ def neutral(sid, c, sp):
 RATIO = {'game': (1 / 5.0, 1 / 2.5), 'cutscene': (1 / 8.5, 1 / 5.5)}
 
 
+def check_faceless_sources():
+    """게임 스프라이트의 사람은 민얼굴로 그린 시트여야 한다: people_faces.json의 faceless 목록 (어떻게 민얼굴인지 적힌 것)에 있어야.
+    얼굴이 10px 남짓이라 눈이 1~2px — 그림만으로는 머리카락 가닥과 구별되지 않아, 그린 방법(민얼굴 캐릭터·민얼굴 그림 코드)으로 확인한다.
+    목록에 없으면 문제. 실제 그림은 Sprite QA의 Claude 이미지 검토와 n8n 디자인 루프의 사람 검토가 본다"""
+    pf = A / 'people_faces.json'
+    decl = json.loads(pf.read_text(encoding='utf-8')).get('faceless', {}) if pf.exists() else {}
+    for sid, kind in PEOPLE.items():
+        if kind != 'game' or sid not in d['sprites']: continue
+        if sid not in decl:
+            issues.append(f"{sid}: 민얼굴로 그린 시트가 아님 (people_faces.json의 faceless에 없음) — 사람은 불특정 다수라 이목구비를 그리지 않는다")
+
+
 def check_people():
+    check_faceless_sources()
     n = 0
     for sid, kind in PEOPLE.items():
         sp = d['sprites'].get(sid)
@@ -122,6 +196,10 @@ def check_people():
                 hy, hx = np.nonzero(head)
                 if len(hy) < 50 * K * K: issues.append(f"{tag}: 머리를 찾지 못함 (실루엣 위쪽에 얼굴·머리카락 덩어리가 없음, {len(hy)}px)"); continue
                 head_bot = hy.max(); hcx = hx.mean()
+                if kind == 'cutscene':   # 민얼굴 (사람은 불특정 다수): 얼굴이 큰 컷신은 그림으로 확인
+                    inner, ear = face_marks(f, head, K, True)
+                    if inner > K: issues.append(f"{tag}: 얼굴에 이목구비(눈·눈썹·입)로 보이는 무늬 {inner}px — 사람은 불특정 다수라 민얼굴로")
+                    if ear > K * K: issues.append(f"{tag}: 귀가 {ear}px — 사람은 불특정 다수라 귀도 그리지 않는다")
                 # 몸통: 머리 아래 실루엣 가운데 덩어리
                 ty = min(bot, int(head_bot + 4 * K)); tr = runs(m[ty])
                 if not tr: issues.append(f"{tag}: 머리 아래에 목·몸통이 없음 (머리가 떠 있음)"); continue

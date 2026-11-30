@@ -51,7 +51,8 @@ PixelLab으로 만들 때는 설계표(`pixellab_plan.py`, Claude가 쓰면 `pro
 할 일:
 1. 기본 설계표의 모양(키 이름, 시트·변형·동작·이미지·사운드 ID)을 그대로 두고 설명만 더 낫게 고친다. ID를 빼거나 바꾸지 않는다.
 2. 설명은 영어로, 구체적으로 쓴다 (PixelLab은 영어 설명을 가장 잘 따른다).
-   - 사람(kind "character"): 현실의 사람과 같은 몸 — 머리 하나가 목 위 어깨 가운데, 팔 둘과 손 둘은 어깨에서, 다리 둘, 4~5등신, 표정 없이 자세로.
+   - 사람(kind "character"): 민얼굴 — 사람은 모두 불특정 다수라 눈·눈썹·코·입·귀를 그리지 않는다 (설명에 "faceless, blank smooth face with NO eyes, NO nose, NO mouth, NO ears").
+     현실의 사람과 같은 몸 — 머리 하나가 목 위 어깨 가운데, 팔 둘과 손 둘은 어깨에서, 다리 둘, 4~5등신, 자세로 심리를 보인다.
      직급 변형은 정장 색과 사원증 색으로만 다르게 (03 캐릭터 디자인).
    - 동작(action): 관절이 현실처럼 움직이게 — 무릎은 뒤로만, 팔꿈치는 앞으로만 굽고, 손·발·머리는 몸에서 떨어지지 않는다.
      frames(시트에 넣을 프레임 수), gen_frames(PixelLab에 만들게 할 수, 4~16 짝수), fps, pick("all" 모두 / "last" 마지막 자세 하나).
@@ -701,8 +702,9 @@ import re
 
 STYLE = ("16-bit side-view pixel art for a Korean office action game, dark corporate office mood, muted cold palette "
          "(slate grey #5A5F66, olive #8A9A5B, red accent #A13D3D, near-black #1E1F22, off-white #E8E6DF), single color dark outline")
-PERSON = ("realistic human anatomy: exactly one head on a neck centred over the shoulders, two arms with two hands from the shoulders, "
-          "two legs, 4-5 heads tall, no facial expression, body language only")
+PERSON = ("faceless: completely blank smooth skin face with NO eyes, NO eyebrows, NO nose, NO mouth and NO ears (everyone is an anonymous office worker), "
+          "realistic human anatomy: exactly one head on a neck centred over the shoulders, two arms with two hands from the shoulders, "
+          "two legs, 4-5 heads tall, body language only")
 
 CHARACTERS = {"player", "rival", "commuter"}
 SIZES = {"player": (32, 48), "rival": (32, 48), "commuter": (20, 40), "projectiles": (24, 24), "sticky": (24, 24),

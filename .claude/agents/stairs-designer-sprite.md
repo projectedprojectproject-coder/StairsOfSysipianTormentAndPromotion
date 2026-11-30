@@ -16,7 +16,7 @@ tools: Read, Grep, Glob, Bash, Edit, Write, mcp__pixellab__create_character, mcp
 
 1. 시트마다 따로 Claude에 설계를 요청하고(`prompts/designer_sprites.md`), `render.py`가 명세를 PNG로 그린다. 컨셉 참고 격자는 `concept.py`.
 2. 게임 판 스프라이트: `Tools~/sprite_src`(Unity 판) → `puppet.py`(팔다리를 관절 각도로) → `upgrade16.py` → `tools/sprites/src16/` → `fix_arms.py`(팔·손) → `upgrade32.py`(4배 밀도) → `tools/qa/edge_close.py` → `demo_api/assets/`. 사람(player · rival · staff)은 그다음 `tools/sprites/pixellab_people.py build`가 PixelLab 그림(`tools/sprites/pixellab/`)으로 바꾼다. 컷신 그림은 `tools/cutscenes/make_cutscenes.py`.
-3. 사람: 머리 하나가 몸통 위 가운데, 목으로 이어짐, 팔 둘은 어깨에서·손 둘은 팔 끝에(몸통에 박힌 손 조각 없이), 다리 둘. 물건: 컵은 세로가 길고, 서류가방·스테이플러·편지는 가로가 길고, 냉수기·서류함은 키가 크고, 바닥에 놓이는 것은 밑이 바닥에 닿고, 바퀴 의자는 밑에 바퀴 받침.
+3. 사람: 민얼굴 — 불특정 다수라 눈·눈썹·코·입·귀를 그리지 않는다 (PixelLab은 민얼굴 캐릭터 `CHAR_FACELESS`에서 동작을 만든다, 컷신은 `make_cutscenes.py`의 `figure`). 머리 하나가 몸통 위 가운데, 목으로 이어짐, 팔 둘은 어깨에서·손 둘은 팔 끝에(몸통에 박힌 손 조각 없이), 다리 둘. 물건: 컵은 세로가 길고, 서류가방·스테이플러·편지는 가로가 길고, 냉수기·서류함은 키가 크고, 바닥에 놓이는 것은 밑이 바닥에 닿고, 바퀴 의자는 밑에 바퀴 받침.
 
 ## 확인
 
