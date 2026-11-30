@@ -8,7 +8,7 @@
 
 | 파일 | |
 |---|---|
-| `make_cutscenes.py` | 그림 만들기 (배경 12장, 시트 6개, 2배 밀도 — 주인공 `cs_hero`는 4배 밀도 256x384, 정의의 `density`로 게임이 같은 크기로 그린다. 사람은 민얼굴) → `demo_api/assets` + sprite_definition. `python tools/cutscenes/make_cutscenes.py demo_api/assets <NotoSansKR-Bold.ttf>` |
+| `make_cutscenes.py` | 그림 만들기 (배경 12장, 시트 6개, 2배 밀도 — 주인공 `cs_hero` 256x384 · 통보 종이 `cs_paper` · 버튼 `cs_button` · 누르는 손 `cs_hand`는 4배 밀도, 정의의 `density`로 게임이 같은 크기로 그린다. 사람은 민얼굴) → `demo_api/assets` + sprite_definition. `python tools/cutscenes/make_cutscenes.py demo_api/assets <NotoSansKR-Bold.ttf>` |
 | `make_cs_sounds.py` | 컷신 소리 9개 (타자, 종이, 도장, 화남, 휙, 버튼, 폭발, 자명종, 제목) |
 | `cs_gallery.py` | QA 갤러리: `?cs=<id>&cst=<초>&csfreeze=1`로 멈춘 화면을 간격마다 찍어 한 장으로 |
 

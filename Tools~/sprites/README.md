@@ -13,4 +13,7 @@
    - 민얼굴: 사람(주인공·경쟁 사원·로비 직원)은 모두 민얼굴 캐릭터(`CHAR_FACELESS`, 눈·코·입·귀 없음)에서 만든 동작으로 그리고 `people_faces.json`의 faceless에 적는다 (Sprite QA가 확인)
    - 주인공의 막기는 과장되게(`parry_*_x`: 넓은 자세, 몸 기울임, 한 팔을 멀리), 막기 성공 2는 6px 밀림. 칸보다 넓은 팔·다리는 허리 폭 밖만 가로로 좁힌다
    - `pixellab_sheets.json`에 PixelLab 시트를 적는다 (애니메이션 QA가 그림의 안쪽 선을 '몸을 가르는 외곽선'으로 세지 않게)
-6. `python tools/qa/run_all.py --fast` — 스프라이트·애니메이션·해부학 QA
+   - 한 단계 거칠게(`crunch`): 그림 픽셀 = 시트 2x2 (칸마다 가장 많은 색, 같은 수면 피부 > 안쪽은 밝은 쪽 > 가장자리는 어두운 쪽), 줄마다 48색
+   - 막기 중간은 한 팔로 밀치는 자세(`attack`), 반쪽을 이어 붙이지 않는다 (이어 붙이면 그림이 칸에서 잘려 보였다)
+6. `python tools/sprites/pixellab_obstacles.py build` — 장애물(`projectiles` · `obstacles` · `sticky`)을 PixelLab 그림으로. 물건마다 게임 해상도(32px)로 바로 그리고 둘째 모습은 그 그림에서 시작해 그린다(init_image), 48 프레임은 PixelLab `/resize`로 24px로 줄여 2배. 결과는 `pixellab/` (`gen` 단계에서 만듦)
+7. `python tools/qa/run_all.py --fast` — 스프라이트·애니메이션·해부학 QA

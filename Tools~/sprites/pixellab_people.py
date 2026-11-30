@@ -103,7 +103,7 @@ def preview(frames: dict, out: Path):
 # 칸 → (동작, 고를 프레임, 바꾸기). 고를 프레임: 번호 또는 "peak"(첫 프레임과 가장 다른 자세). 바꾸기: L(팔이 화면 왼쪽으로) ·
 # M(좌우 뒤집기, 원래 칸) · F(막기 성공 1: 손이 번쩍) · P(막기 성공 2: 몸이 밀림) · W(허리 위만: 앉아서 일하기)
 LAYOUT = {
-    "player": {2: ("step", "peak"), 3: ("parry_mid_x", "peak", "HL"), 4: ("@3", None, "M"), 5: ("hit", "peak"), 6: ("box_exit", 2), 7: ("box_exit", 3),
+    "player": {2: ("step", "peak"), 3: ("attack", "peak", "L"), 4: ("@3", None, "M"), 5: ("hit", "peak"), 6: ("box_exit", 2), 7: ("box_exit", 3),
                8: ("proud", "peak"), 13: ("@3", None, "F"), 14: ("@3", None, "P"), 15: ("@13", None, "M"), 16: ("@14", None, "M"),
                17: ("idle", 0), 18: ("idle", 2), 19: ("climb", 2), 20: ("climb", 1), 21: ("climb", 3), 22: ("down", 2), 23: ("down", 3),
                24: ("parry_low_x", "peak", "L"), 25: ("@24", None, "F"), 26: ("@24", None, "P"),
@@ -114,6 +114,7 @@ LAYOUT = {
               24: ("down", 2), 25: ("down", 3), 26: ("idle", 0), 27: ("idle", 2)},   # 되풀이는 1-2-3-2 (첫 프레임은 서 있는 자세라 건너뜀)
     "staff": {0: ("walk", 1), 1: ("walk", 2), 2: ("walk", 3), 3: ("walk", 2), 4: ("idle", 0), 5: ("idle", 2), 6: ("coffee", 2), 7: ("coffee", 3),
               8: ("type", 0, "W"), 9: ("type", 2, "W"), 10: ("phone", 1), 11: ("phone", 3)},
+    "commuter": {0: ("walk", 1), 1: ("walk", 2), 2: ("walk", 3), 3: ("walk", 2)},   # 타이틀 거리를 걷는 직장인
 }
 
 
@@ -165,7 +166,9 @@ def recolor(img, target, ref_lum):
     from PIL import Image
     a = _np(img).copy(); m = suit_mask(a)
     lum = a[..., :3].astype(float).mean(-1)
-    k = (lum / max(ref_lum, 1.0))[..., None]
+    lt = float(np.mean(target))   # 밝은 양복(크림)은 그늘을 덜 어둡게: 밝기 비율에 감마 (어두운 양복은 그대로)
+    g = 1.0 if lt <= 90 else max(0.45, 1 - (lt - 90) / 150)
+    k = ((lum / max(ref_lum, 1.0)) ** g)[..., None]
     a[..., :3] = np.where(m[..., None], np.clip(np.array(target, float)[None, None, :] * k, 0, 255), a[..., :3]).astype(np.uint8)
     return Image.fromarray(a)
 
@@ -294,7 +297,36 @@ def squeeze_arms(s, width):
     return Image.fromarray(a[:, cols])
 
 
-FACELESS = {"player", "rival", "staff"}   # 민얼굴 캐릭터(CHAR_FACELESS)로 그리는 시트 — 사람은 모두 불특정 다수라 이목구비를 그리지 않는다
+FACELESS = {"player", "rival", "staff", "commuter"}   # 민얼굴 캐릭터(CHAR_FACELESS)로 그리는 시트 — 사람은 모두 불특정 다수라 이목구비를 그리지 않는다
+
+
+CRUNCH = 2   # 게임 스프라이트의 그림 픽셀 = 시트 2x2 (PixelLab 그림이 게임에 비해 너무 고와서 한 단계 거칠게)
+
+
+def crunch(sheet, f=CRUNCH):
+    """그림을 f배 거칠게: f x f 칸마다 한 색 — 반 넘게 투명하면 투명, 아니면 그 칸에서 가장 많은 색(16단계로 묶어 셈, 같은 수면 어두운 쪽)
+    (평균을 내면 넥타이 같은 가는 색이 흐려진다). 그다음 f배로 되돌린다 (시트 칸 배치는 그대로)"""
+    from PIL import Image
+    a = _np(sheet).astype(int); H, W = a.shape[0] // f, a.shape[1] // f
+    b = a[:H * f, :W * f].reshape(H, f, W, f, 4).transpose(0, 2, 1, 3, 4).reshape(H, W, f * f, 4)
+    op = b[..., 3] > 0
+    keep = op.sum(-1) * 2 > f * f
+    key = (b[..., 0] // 16) * 256 + (b[..., 1] // 16) * 16 + b[..., 2] // 16
+    key = np.where(op, key, -1)
+    out = np.zeros((H, W, 4), np.uint8)
+    kp = np.pad(keep, 1)
+    inner = kp[2:, 1:-1] & kp[:-2, 1:-1] & kp[1:-1, 2:] & kp[1:-1, :-2]   # 둘레가 모두 그림이면 안쪽
+    ys, xs = np.nonzero(keep)
+    for y, x in zip(ys, xs):
+        k = key[y, x]; vals, cnt = np.unique(k[k >= 0], return_counts=True)
+        best = vals[cnt == cnt.max()]
+        cand = [i for i in range(f * f) if k[i] in best]
+        lum = lambda i: b[y, x, i, :3].sum()
+        skin_c = [i for i in cand if b[y, x, i, 0] > 140 and b[y, x, i, 0] - b[y, x, i, 2] > 35 and b[y, x, i, 1] > 90]
+        if skin_c: cand = skin_c   # 같은 수면 피부가 이긴다 (손 같은 작은 부분이 거칠게 하면서 사라지지 않게)
+        i = max(cand, key=lum) if inner[y, x] else min(cand, key=lum)   # 같은 수면: 안쪽은 밝은 쪽(주름이 점으로 남지 않게), 가장자리는 어두운 쪽(테두리)
+        out[y, x, :3] = b[y, x, i, :3]; out[y, x, 3] = 255
+    return Image.fromarray(out).resize((W * f, H * f), Image.NEAREST)
 
 
 def quantize_rows(sheet, fh, colors=120):
@@ -328,7 +360,7 @@ def build(offline=True):
         cur = Image.open(REF / sp["file"]).convert("RGBA")
         rows = cur.height // fh
         # 배율: 서 있는 칸의 지금 키 / PixelLab 서 있기 키
-        stand_col = {"player": 17, "rival": 26, "staff": 4}[sid]
+        stand_col = {"player": 17, "rival": 26, "staff": 4, "commuter": 0}[sid]
         cur_stand = _np(cur.crop((stand_col * fw, 0, (stand_col + 1) * fw, fh)))
         ch = np.ptp(np.nonzero(cur_stand[..., 3].any(1))[0]) + 1
         nh = np.ptp(np.nonzero(_np(fr["idle"][0])[..., 3].any(1))[0]) + 1
@@ -357,7 +389,7 @@ def build(offline=True):
             tgt = target_suit(cur, fw, fh, stand_col, r)
             for col, f in base_frames.items():
                 sheet.paste(recolor(f, tgt, ref_lum), (col * fw, r * fh))
-        sheet = quantize_rows(sheet, fh)
+        sheet = quantize_rows(crunch(sheet), fh, colors=48)   # 한 단계 거칠게, 줄마다 48색
         sheet.save(ASSETS / sp["file"])
         report[sid] = {"cols": len(base_frames), "rows": rows, "scale": round(float(scale), 3)}
     (ASSETS / "pixellab_sheets.json").write_text(json.dumps({"sheets": sorted(LAYOUT), "source": "tools/sprites/pixellab_people.py",

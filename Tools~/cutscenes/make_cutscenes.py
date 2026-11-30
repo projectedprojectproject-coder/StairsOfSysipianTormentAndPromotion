@@ -150,6 +150,7 @@ def rim_light(img, col=RIM, sides=(-1, 1), w=2, top=True):
 
 # ------------------------------------------------------------------ 사람 (2배 밀도 128x192, 발 = y 188). 머리는 작게(약 1/7), 거의 검은 양복
 FW, FH, FOOT = 128, 192, 188   # 2배 밀도 기준 좌표 (그림은 HS배로 그린다)
+CS_HI = 2                       # 컷신 통보 종이·버튼·누르는 손도 4배 밀도로 (CS_HI배)
 HS = 2                          # 컷신 주인공은 4배 밀도로 (256x384, 픽셀이 두 배 — 화면 크기는 같다: density 4)
 
 
@@ -420,18 +421,19 @@ def _persp(dst, src):
 
 def paper_sheet():
     """원근으로 누운 통보 (참고 영상): 평평하게 그린 뒤 사다리꼴로 눕힌다 (가장자리가 계단처럼). 1은 도장이 찍힌 것"""
-    W, H = 400, 240; sh = Image.new('RGBA', (W * 2, H))
+    q = CS_HI; W, H = 400 * q, 240 * q; sh = Image.new('RGBA', (W * 2, H))   # 4배 밀도 (CS_HI배): 같은 화면 크기에 픽셀이 두 배
     for k in range(2):
-        flat = Image.new('RGBA', (440, 300), (230, 224, 210, 255)); d = ImageDraw.Draw(flat)
+        FWp, FHp = 440 * q, 300 * q
+        flat = Image.new('RGBA', (FWp, FHp), (230, 224, 210, 255)); d = SD(ImageDraw.Draw(flat), q)
         for i, x in enumerate((40, 56, 72)): d.rectangle([x, 34 - i * 4, x + 10, 52], fill=(150, 144, 132, 255))
         d.rectangle([100, 40, 240, 46], fill=(176, 170, 158, 255))
-        fa = np.array(flat); fa[text_mask((440, 300), '구조조정까지', 38, (220, 104)) | text_mask((440, 300), 'D-30', 64, (220, 162))] = (186, 44, 40, 255)
-        flat = Image.fromarray(fa); d = ImageDraw.Draw(flat)
+        fa = np.array(flat); fa[text_mask((FWp, FHp), '구조조정까지', 38 * q, (220 * q, 104 * q)) | text_mask((FWp, FHp), 'D-30', 64 * q, (220 * q, 162 * q))] = (186, 44, 40, 255)
+        flat = Image.fromarray(fa); d = SD(ImageDraw.Draw(flat), q)
         for i, ww in enumerate((260, 300, 220, 180)): d.rectangle([60, 210 + i * 16, 60 + ww, 218 + i * 16], fill=(184, 178, 166, 255))
         if k == 1:
             d.ellipse([320, 200, 410, 290], outline=(196, 40, 40, 255), width=7)
-            fa = np.array(flat); fa[text_mask((440, 300), '인사', 22, (365, 245))] = (196, 40, 40, 255); flat = Image.fromarray(fa)
-        img = flat.transform((W, H), Image.PERSPECTIVE, _persp([(70, 14), (360, 4), (396, 236), (6, 232)], [(0, 0), (440, 0), (440, 300), (0, 300)]), Image.NEAREST)
+            fa = np.array(flat); fa[text_mask((FWp, FHp), '인사', 22 * q, (365 * q, 245 * q))] = (196, 40, 40, 255); flat = Image.fromarray(fa)
+        img = flat.transform((W, H), Image.PERSPECTIVE, _persp([(70 * q, 14 * q), (360 * q, 4 * q), (396 * q, 236 * q), (6 * q, 232 * q)], [(0, 0), (FWp, 0), (FWp, FHp), (0, FHp)]), Image.NEAREST)
         a = np.array(img).astype(float); op = a[..., 3] > 0; shd = np.linspace(0.84, 1.04, H)[:, None]
         for i in range(3): a[..., i] = np.where(op, np.clip(a[..., i] * shd, 0, 255), 0)
         sh.alpha_composite(to_img(a), (k * W, 0))
@@ -486,22 +488,22 @@ def boom_sheet():
 
 def button_sheet():
     """손바닥만 한 폭파 버튼 (가까이 본 모습, 2배 밀도 96x80): 검은 상자에 붉은 돔. 1은 눌림 (글자 없음)"""
-    S, T = 96, 80; sh = Image.new('RGBA', (S * 2, T))
+    S, T = 96, 80; q = CS_HI; sh = Image.new('RGBA', (S * q * 2, T * q))   # 4배 밀도 (CS_HI배)
     for k in range(2):
-        img = Image.new('RGBA', (S, T)); d = ImageDraw.Draw(img); c = S // 2
+        img = Image.new('RGBA', (S * q, T * q)); d = SD(ImageDraw.Draw(img), q); c = S // 2
         d.polygon([(10, 58), (86, 58), (80, 76), (16, 76)], fill=(22, 22, 26, 255)); d.polygon([(14, 50), (82, 50), (86, 58), (10, 58)], fill=(40, 40, 46, 255))
         h = 18 if k == 0 else 7
         d.rectangle([c - 22, 52 - h, c + 22, 54], fill=(150, 18, 22, 255)); d.ellipse([c - 22, 44 - h, c + 22, 60 - h], fill=(210, 40, 40, 255))
         d.ellipse([c - 14, 46 - h, c - 2, 52 - h], fill=(255, 150, 140, 255))
         d.rectangle([24, 64, 72, 69], fill=(196, 160, 70, 255))
-        sh.alpha_composite(img, (k * S, 0))
+        sh.alpha_composite(img, (k * S * q, 0))
     return sh
 
 
 def hand_sheet():
     """누르는 손 가까이 (2배 밀도 240x240, 위에서 내려온다): 0 떠 있음, 1 치켜듦(예비), 2 스미어(쭉 늘어남), 3 누름(눌림), 4 누른 채.
     검지 끝은 프레임 아래 가운데 근처에 온다 (게임에서는 버튼 돔에 맞춰 놓는다)"""
-    S = 240; n = 5; sh = Image.new('RGBA', (S * n, S))
+    S = 240; n = 5; q = CS_HI; sh = Image.new('RGBA', (S * q * n, S * q))   # 4배 밀도: 2배로 그린 것을 줄이지 않고 그대로
     for i in range(n):
         big = Image.new('RGBA', (S * 2, S * 2)); d = ImageDraw.Draw(big); cx = S
         stretch = {0: 1.0, 1: 0.92, 2: 1.35, 3: 0.86, 4: 0.9}[i]
@@ -521,8 +523,8 @@ def hand_sheet():
         d.rounded_rectangle([cx + 18, py + ph + il - 14, cx + 32, py + ph + il - 2], 5, fill=(228, 196, 176, 255))
         tip = (cx + 25, py + ph + il)
         img = big.rotate({0: -14, 1: -24, 2: -10, 3: -8, 4: -8}[i], resample=Image.NEAREST, center=tip, translate=(S - tip[0], int(S * 1.6) - tip[1]))
-        img = img.resize((S, S), Image.NEAREST)   # 검지 끝 = (120, 192)
-        sh.alpha_composite(rim_light(img, (255, 214, 160), sides=(-1,), w=2, top=False), (i * S, 0))
+        img = img.crop((0, 0, S * 2, S * 2)).resize((S * q, S * q), Image.NEAREST)   # 검지 끝 = (120, 192) x q
+        sh.alpha_composite(rim_light(img, (255, 214, 160), sides=(-1,), w=2 * q, top=False), (i * S * q, 0))
     return sh, n
 
 
@@ -533,8 +535,8 @@ if __name__ == '__main__':
         'cs_tower_night': tower_night(), 'cs_office_morning': office_morning(), 'cs_office_morning_fg': office_fg(True),
     }
     hero, nh = hero_sheet(); fx, nfx = fx_sheet(); boom, nb = boom_sheet(); hand, nhd = hand_sheet()
-    sheets = {'cs_hero': (hero, FW * HS, FH * HS, nh, None), 'cs_paper': (paper_sheet(), 400, 240, 2, None), 'cs_fx': (fx, 64, 64, nfx, None),
-              'cs_boom': (boom, 192, 192, nb, 'boom'), 'cs_button': (button_sheet(), 96, 80, 2, None), 'cs_hand': (hand, 240, 240, nhd, None)}
+    sheets = {'cs_hero': (hero, FW * HS, FH * HS, nh, None), 'cs_paper': (paper_sheet(), 400 * CS_HI, 240 * CS_HI, 2, None), 'cs_fx': (fx, 64, 64, nfx, None),
+              'cs_boom': (boom, 192, 192, nb, 'boom'), 'cs_button': (button_sheet(), 96 * CS_HI, 80 * CS_HI, 2, None), 'cs_hand': (hand, 240 * CS_HI, 240 * CS_HI, nhd, None)}
     for k, im in imgs.items(): im.save(OUT / f'{k}.png')
     for k, v in sheets.items(): v[0].save(OUT / f'{k}.png')
     jp = OUT / 'sprite_definition.json'; d = json.loads(jp.read_text(encoding='utf-8'))
@@ -544,7 +546,7 @@ if __name__ == '__main__':
     for k, (im, fw, fh, n, kind) in sheets.items():
         anims = {'f%d' % i: {'frames': [i], 'fps': 1} for i in range(n)}
         if kind == 'boom': anims['boom'] = {'frames': list(range(n)), 'fps': 14}
-        den = 2 * HS if k == 'cs_hero' else 2
+        den = {'cs_hero': 2 * HS, 'cs_paper': 2 * CS_HI, 'cs_button': 2 * CS_HI, 'cs_hand': 2 * CS_HI}.get(k, 2)
         d['sprites'][k] = {'file': f'{k}.png', 'frame_w': fw, 'frame_h': fh, 'variants': {'default': 0}, 'animations': anims, 'density': den,
                            'note': f'컷신 ({den}배 밀도: 논리 크기 = 프레임/{den}, 게임은 pixel_scale/density 배로 그린다)'}
     js = json.dumps(d, ensure_ascii=False, indent=2)
