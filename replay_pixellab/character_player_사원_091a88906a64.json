@@ -1,0 +1,10 @@
+{
+ "character_id": "30166294-7c56-4e1c-8cd7-e7c359262b15",
+ "params": {
+  "description": "young Korean office worker (the hero), slim, short black hair. 주인공. 직급은 정장 색과 사원증 색으로만 구분 (03 캐릭터 디자인, 04 보상 성장). box_exit는 짐 상자를 들고 고개 숙여 퇴장, proud는 승급 자세 (05-5 요소 1). realistic human anatomy: exactly one head on a neck centred over the shoulders, two arms with two hands from the shoulders, two legs, 4-5 heads tall, no facial expression, body language only. 16-bit side-view pixel art for a Korean office action game, dark corporate office mood, muted cold palette (slate grey #5A5F66, olive #8A9A5B, red accent #A13D3D, near-black #1E1F22, off-white #E8E6DF), single color dark outline. Outfit: navy suit, white ID badge",
+  "w": 64,
+  "h": 96,
+  "view": "side",
+  "seed": 1
+ }
+}

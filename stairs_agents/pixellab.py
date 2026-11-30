@@ -84,13 +84,15 @@ class PixelLab:
             raise PixelLabError("PIXELLAB_API_TOKEN 환경 변수가 없습니다 (https://www.pixellab.ai/account). 재생만 하려면 offline=True")
 
     # ------------------------------------------------------------------ HTTP
-    def _req(self, method: str, path: str, body=None, raw: bool = False, retries: int = 5):
+    def _req(self, method: str, path: str, body=None, raw: bool = False, retries: int = 5, slot_wait: float = 900):
         url = path if path.startswith("http") else self.base + path
         data = json.dumps(body).encode() if body is not None else None
-        headers = {"Content-Type": "application/json", "Accept": "application/json"}
+        headers = {"Content-Type": "application/json", "Accept": "application/json",
+                   "User-Agent": "stairs-agents/1.0 (+https://www.pixellab.ai/llms.txt)"}   # 파일 저장소(Cloudflare)가 Python 기본 이름을 막는다 (1010)
         if not path.startswith("http") and self.token:
             headers["Authorization"] = f"Bearer {self.token}"
-        for attempt in range(retries):
+        t0, attempt = time.time(), 0
+        while True:
             req = urllib.request.Request(url, data=data, method=method, headers=headers)
             try:
                 with urllib.request.urlopen(req, timeout=120) as r:
@@ -98,12 +100,16 @@ class PixelLab:
                     return b if raw else (json.loads(b) if b else {})
             except urllib.error.HTTPError as e:
                 msg = e.read().decode("utf-8", "replace")[:400]
-                if e.code in (429, 503) and attempt < retries - 1:   # 동시 작업이 많음 / 저장소가 바쁨
-                    time.sleep(float(e.headers.get("Retry-After") or 5 * (attempt + 1))); continue
+                attempt += 1
+                if e.code == 429 and "slot" in msg and time.time() - t0 < slot_wait:   # 동시 작업 칸이 다 참 (체험판은 칸이 적다) — 빌 때까지
+                    log.info("[PixelLab] 동시 작업 칸이 다 차서 기다림: %s", path); time.sleep(15); continue
+                if e.code in (429, 503) and attempt < retries:   # 너무 잦은 요청 / 저장소가 바쁨
+                    time.sleep(float(e.headers.get("Retry-After") or 5 * attempt)); continue
                 raise PixelLabError(f"PixelLab {method} {path} → {e.code}: {msg}", e.code) from None
             except urllib.error.URLError as e:
-                if attempt < retries - 1:
-                    time.sleep(2 * (attempt + 1)); continue
+                attempt += 1
+                if attempt < retries:
+                    time.sleep(2 * attempt); continue
                 raise PixelLabError(f"PixelLab {method} {path} 연결 실패: {e.reason}") from None
 
     def _post_job(self, path: str, body: dict) -> dict:
@@ -323,4 +329,25 @@ def fit_frame(img, fw: int, fh: int):
     img = img.resize((nw, nh), Image.NEAREST)
     out = Image.new("RGBA", (fw, fh), (0, 0, 0, 0))
     out.paste(img, ((fw - nw) // 2, fh - nh), img)
+    return out
+
+
+def fit_frames(frames: list, fw: int, fh: int) -> list:
+    """여러 프레임을 같은 배율로 프레임(fw x fh)에 — 모든 프레임을 덮는 상자 하나로 잘라 같은 배율로 줄이고 아래 가운데에 놓는다.
+    (프레임마다 따로 줄이면 팔을 뻗은 프레임만 작아져 몸 크기가 출렁인다)"""
+    from PIL import Image
+    boxes = [f.getbbox() for f in frames if f.getbbox()]
+    if not boxes:
+        return [Image.new("RGBA", (fw, fh), (0, 0, 0, 0)) for _ in frames]
+    W, H = max(f.width for f in frames), max(f.height for f in frames)
+    x0, y0 = min(b[0] for b in boxes), min(b[1] for b in boxes)
+    x1, y1 = max(b[2] for b in boxes), max(b[3] for b in boxes)
+    s = min(fw / (x1 - x0), fh / (y1 - y0), 1.0)
+    out = []
+    for f in frames:
+        c = Image.new("RGBA", (W, H), (0, 0, 0, 0)); c.paste(f, (0, 0))
+        c = c.crop((x0, y0, x1, y1))
+        nw, nh = max(1, round(c.width * s)), max(1, round(c.height * s))
+        c = c.resize((nw, nh), Image.NEAREST)
+        o = Image.new("RGBA", (fw, fh), (0, 0, 0, 0)); o.paste(c, ((fw - nw) // 2, fh - nh), c); out.append(o)
     return out

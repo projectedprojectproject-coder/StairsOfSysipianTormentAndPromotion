@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor
 
-from .pixellab import fit_frame
+from .pixellab import fit_frames
 from .util import log, write_json
 
 FPS = {'idle': (1, 4), 'walk': (4, 14), 'climb': (6, 16), 'climb_r': (6, 18), 'climb_l': (6, 18), 'down': (4, 12), 'roll': (6, 16),
@@ -71,6 +71,7 @@ class AnimationDesignerAgent:
             frames = {}
             for v in sh["variants"]:
                 fv = frames[v] = {}
+                raw = {}
                 for an, a in sh["animations"].items():
                     if "mirror" in a:
                         continue
@@ -78,8 +79,12 @@ class AnimationDesignerAgent:
                     if got is None:
                         fv[an] = [base[aid][v][an]["first"]] * a["frames"]; continue
                     n = a["frames"]
-                    pick = [got[-1]] if a.get("pick") == "last" else [got[round(i * (len(got) - 1) / max(1, n - 1))] for i in range(n)] if n > 1 else [got[0]]
-                    fv[an] = [fit_frame(f, fw, fh) for f in pick]
+                    raw[an] = [got[-1]] if a.get("pick") == "last" else [got[round(i * (len(got) - 1) / max(1, n - 1))] for i in range(n)] if n > 1 else [got[0]]
+                if raw:   # 한 변형의 모든 동작을 같은 배율로 (몸 크기가 동작·프레임마다 같게)
+                    flat = [(an, f) for an, fs in raw.items() for f in fs]
+                    fitted = fit_frames([f for _, f in flat], fw, fh)
+                    for (an, _), f in zip(flat, fitted):
+                        fv.setdefault(an, []).append(f)
                 for an, a in sh["animations"].items():
                     if "mirror" in a:
                         fv[an] = [f.transpose(Image.FLIP_LEFT_RIGHT) for f in fv[a["mirror"]]]
