@@ -169,9 +169,9 @@ def recoil(f, side):
 def mirror(f): return f[:, ::-1].copy()
 
 P_IDLE = [dict(legF=(4, 0), legB=(-4, 0), armF=(6, 10), armB=(-6, -2), lean=0, bob=0), dict(legF=(4, 0), legB=(-4, 0), armF=(6, 12), armB=(-6, 0), lean=0, bob=1)]
-P_CLIMB_N = dict(legF=(78, -8), legB=(-22, -10), armF=(-40, 10), armB=(55, 110), lean=3, bob=0)
+P_CLIMB_N = dict(legF=(78, -8), legB=(-22, -26), armF=(-40, 10), armB=(55, 110), lean=3, bob=0)   # 뒤 무릎은 곧게 펴는 데까지만 (거꾸로 꺾이지 않게)
 P_PASS = dict(legF=(18, -25), legB=(-8, -2), armF=(8, 30), armB=(-8, 20), lean=3, bob=-1)
-P_CLIMB_F = dict(legF=(-22, -10), legB=(78, -8), armF=(55, 110), armB=(-40, 10), lean=3, bob=0)
+P_CLIMB_F = dict(legF=(-22, -26), legB=(78, -8), armF=(55, 110), armB=(-40, 10), lean=3, bob=0)
 P_CROUCH = dict(legF=(50, -40), legB=(30, -50), armF=(40, 80), armB=(-30, 30), lean=1, bob=3)
 P_DSTEP = dict(legF=(25, 10), legB=(55, -60), armF=(-50, -20), armB=(40, 70), lean=-1, bob=2)
 R_RUN = [dict(legF=(48, 8), legB=(-38, -95), armF=(-55, -20), armB=(50, 150), lean=3, bob=1),

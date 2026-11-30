@@ -1,6 +1,6 @@
 ---
 name: stairs-designer-qa
-description: 승급의 계단 Designer QA 에이전트. Designer 결과물(스프라이트·이미지·사운드)이 에셋 계약, 03 팔레트, 2배 밀도, 컨셉 아트(data/concept)와 맞는지 규칙 검사와 Claude 시각 검토로 확인하고 고칠 점을 보고한다. 스프라이트나 배경을 만든 뒤 품질을 확인하거나 컨셉과 비교할 때 사용한다.
+description: 승급의 계단 Designer QA 에이전트 (Designer 묶음의 QA). 공통 규칙(에셋 계약, 팔레트, 밀도, 컨셉 대조)을 보고, 하위 QA인 Sprite QA·Animation QA·Sounds QA를 함께 돌려 고칠 점을 하위 Designer별로 나눠 보고한다. 디자인 결과물 전체를 확인할 때 사용한다.
 tools: Read, Grep, Glob, Bash
 ---
 
@@ -11,22 +11,18 @@ Designer 바로 뒤에 도는 품질 확인 에이전트입니다. 결과물을 
 ## 입력과 출력
 
 - 입력: `output/design_out/`(PNG, WAV, `design_manifest.json`), `docs/ASSET_LIST.md`, 03 팔레트, `data/concept/`
-- 출력: `output/qa_out/designer_qa.md`·`designer_qa.json`(판정, 문제와 고칠 점), `designer_contact.png`(왼쪽 컨셉에서 뽑은 참고, 오른쪽 만든 프레임)
+- 출력: `output/qa_out/designer_qa.md`·`.json`, `designer_contact.png`, 그리고 하위 QA 보고서 `sprite_qa.md`·`animation_qa.md`·`sound_qa.md`
 
 ## 확인 방법
 
-1. 규칙 검사(LLM 없음): 에셋 계약, 빈 프레임, 캐릭터·소품 배경 투명, 2배 밀도(프레임 크기 짝수, 이미지 640x360), 시트별 색 수(48 이하), 03 팔레트 근접도, 컨셉 대조(색 거리 90 이하, 실루엣 겹침 0.4 이상, title_bg·bg_zone1과 컨셉 화면의 색·밝기), 사운드 길이·클리핑.
-2. Claude 검토: 규칙 결과와 대조표·컨셉 원본 이미지를 보내 실루엣, 읽힘, 팔레트, 애니메이션을 검토받습니다(`prompts/qa_designer.md`). 재생 모드에 `qa_designer_review.txt`가 없으면 건너뛰고 보고서에 적습니다.
-3. 판정: 규칙 high → fail, mid 또는 Claude revise → revise, 그 밖 pass. `--strict-qa`면 fail일 때 Publisher 전에 멈춥니다.
-4. 고침 반복: pass가 아니면 고칠 점(`qa.feedback_text`)을 Designer에게 돌려줘 다시 만들고 다시 확인하기를 최대 11번(`--qa-rounds`) 되풀이합니다. 나아지지 않으면 일찍 멈추고, 재생 모드는 1번만 확인합니다. 차례별 판정: `output/qa_out/designer_loop.json`
-
-직접 검토할 때는 대조표를 Read로 보고, 컨셉 영역을 더 뽑아야 하면 스킬 `.claude/skills/concept-sprite-extraction/SKILL.md`를 따릅니다.
+1. 공통 규칙: 에셋 계약, 빈 프레임, 투명 배경, 밀도, 색 수, 03 팔레트 근접도, 컨셉 대조, 사운드 길이·클리핑.
+2. 하위 QA: **Sprite QA**(`stairs-sprite-qa`) · **Animation QA**(`stairs-animation-qa`) · **Sounds QA**(`stairs-sound-qa`). 문제는 `[스프라이트]`·`[애니메이션]`·`[사운드]` 표시를 달고 이 보고서에 모인다.
+3. Claude 검토(`prompts/qa_designer.md`), 판정(규칙 high → fail, mid·revise → revise), 고침 반복 최대 11번(`--qa-rounds`). Designer가 표시를 보고 하위 에이전트에게 나눠 준다.
 
 ## 실행
 
 ```bash
 python -m stairs_agents qa-designer --replay replay
-python -m stairs_agents qa-designer --replay replay_api --out output_api
 ```
 
 > 아래 지시문과 코드는 저장소의 원본 파일을 그대로 옮긴 사본입니다. 실제로 실행되는 것은 원본 파일이므로, 고칠 때는 원본을 고치고 이 문서도 함께 갱신합니다.
@@ -90,6 +86,10 @@ from PIL import Image, ImageDraw
 
 from . import concept
 from .contract import check_manifest, load_contract
+from .qa_animation import AnimationQAAgent
+from .qa_parts import stage
+from .qa_sound import SoundQAAgent
+from .qa_sprite import SpriteQAAgent
 from .qa import QAReport, ask_review, save
 from .util import Paths, log
 
@@ -160,18 +160,19 @@ class DesignerQAAgent:
                 share = max(_alpha_share(_frame(sh, m, an, None)) for an in m["animations"])
                 rep.check(f"{aid} 배경 투명", share < 0.92, f"가장 꽉 찬 프레임 불투명 {share:.0%}", "mid", aid,
                           "캐릭터·소품 주위를 '.'(투명)으로 비운다")
-            n = _colors(sh)
-            rep.check(f"{aid} 색 수", n <= 48, f"{n}색", "low", aid, "명암 단계를 줄여 16비트 느낌을 지킨다")
+            n = _colors(sh); lim = 48 if man.get("pixel_scale", PIXEL_SCALE) <= 2 else 1024   # 32비트(4배 밀도) 판은 부드러운 명암 단계가 많다
+            rep.check(f"{aid} 색 수", n <= lim, f"{n}색", "low", aid, "명암 단계를 줄여 16비트 느낌을 지킨다" if lim == 48 else "명암 단계를 줄인다")
 
         # ---- 이미지
         sizes = {}
+        ps = man.get("pixel_scale", PIXEL_SCALE)   # 밀도: 매니페스트에 적힌 값 (32비트 판은 4)
         for aid, m in man["images"].items():
             im = Image.open(out / m["file"]).convert("RGB")
             sizes[aid] = im.size
-            if aid != "logo":
-                ok = im.size == (LOGICAL[0] * PIXEL_SCALE, LOGICAL[1] * PIXEL_SCALE)
+            if aid != "logo" and not m.get("density"):   # 컷신 배경(density 적힘)은 크기가 장면마다 다르다
+                ok = im.size == (LOGICAL[0] * ps, LOGICAL[1] * ps)
                 rep.check(f"{aid} 크기", ok, f"{im.size[0]}x{im.size[1]}", "mid", aid,
-                          f"{LOGICAL[0] * PIXEL_SCALE}x{LOGICAL[1] * PIXEL_SCALE}로 그린다")
+                          f"{LOGICAL[0] * ps}x{LOGICAL[1] * ps}로 그린다")
             lo, hi = im.convert("L").getextrema()
             rep.check(f"{aid} 내용", hi - lo > 20, f"밝기 범위 {lo}~{hi}", "high", aid, "비어 있는 이미지를 다시 그린다")
 
@@ -238,6 +239,12 @@ class DesignerQAAgent:
             rep.check(f"{aid} 소리", ok and peak < 0.999, f"{dur:.2f}초, 최대 {peak:.0%}", "low", aid,
                       "반복 음악은 2초 이상, 효과음은 0.02초 이상, 소리가 잘리지 않게 음량을 낮춘다")
 
+        # ---- 하위 QA: Sprite QA(현실의 사람·물건) · Animation QA(관절 뒤틀림·분리) · Sounds QA(잘 들리는지). 고칠 점은 [표시]로 하위 Designer에게
+        staged = stage(p)
+        for sub in (SpriteQAAgent, AnimationQAAgent, SoundQAAgent):
+            r = sub(self.llm, p).run(round_no=round_no, assets=staged)
+            rep.issues.extend(r["issues"])
+            rep.check(f"{sub.__name__.replace('QAAgent', '')} QA", r["verdict"] == "pass", f"판정 {r['verdict']}, 문제 {len(r['issues'])}개 (qa_out/{r['target']}_qa.md)", "mid")
         contact = self._contact(pairs, sheets, man, out)
         rep.metrics["대조표"] = str(contact.relative_to(p.root)) if contact.is_relative_to(p.root) else str(contact)
         imgs = [contact] + [p.data / "concept" / v for v in (concept.load_regions().get("images") or {}).values()]
@@ -773,4 +780,77 @@ def main(argv=None) -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
+```
+
+### `stairs_agents/qa_parts.py`
+
+```python
+"""Designer 하위 QA(Sprite QA · Animation QA · Sounds QA)가 함께 쓰는 것.
+
+Designer 결과물(output/design_out/design_manifest.json)을 검사기가 읽는 에셋 폴더 꼴(sprite_definition.json)로 임시 폴더에 펼치고,
+tools/qa/ 의 검사기(sprite_real_qa.py · joint_qa.py · sound_qa.py)를 돌려 그 문제를 QA 보고서 항목으로 옮긴다.
+검사기는 게임 판(demo_api/assets)에도 같은 것을 쓴다 (tools/qa/run_all.py).
+"""
+from __future__ import annotations
+
+import json
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+from .util import Paths
+
+TOOLS = Path(__file__).resolve().parents[1] / "tools" / "qa"
+
+
+def stage(paths: Paths) -> Path | None:
+    """design_out을 검사기용 에셋 폴더로 (파일 사본 + sprite_definition.json). design_out이 없으면 None"""
+    man_path = paths.design_out / "design_manifest.json"
+    if not man_path.exists():
+        return None
+    man = json.loads(man_path.read_text(encoding="utf-8"))
+    tmp = Path(tempfile.mkdtemp(prefix="stairs_designer_qa_"))
+    for sec in ("sprites", "images"):
+        for m in man.get(sec, {}).values():
+            if (paths.design_out / m["file"]).exists():
+                shutil.copy(paths.design_out / m["file"], tmp / m["file"])
+    sounds = {}
+    for sid, m in man.get("sounds", {}).items():
+        f = m.get("file") or (m.get("files") or {}).get("ogg")
+        if f and (paths.design_out / f).exists():
+            shutil.copy(paths.design_out / f, tmp / Path(f).name)
+            sounds[sid] = {"loop": bool(m.get("loop")), "file": Path(f).name}
+    d = {"pixel_scale": man.get("pixel_scale", 2), "sprites": man.get("sprites", {}), "images": man.get("images", {}), "sounds": sounds}
+    (tmp / "sprite_definition.json").write_text(json.dumps(d, ensure_ascii=False), encoding="utf-8")
+    game = paths.dev_out / "game.js"
+    if game.exists():
+        shutil.copy(game, tmp.parent / f"{tmp.name}_game.js")
+    return tmp
+
+
+def run_tool(script: str, assets: Path, *extra: str) -> tuple[int, list[str], list[str]]:
+    """검사기를 돌려 (문제 수, 문제 줄들, 요약 줄들)"""
+    p = subprocess.run([sys.executable, str(TOOLS / script), str(assets), *extra], capture_output=True, text=True, encoding="utf-8", errors="replace",
+                       env={**__import__("os").environ, "PYTHONIOENCODING": "utf-8"})
+    text = p.stdout + p.stderr
+    m = re.search(r"문제 (\d+)개", text)
+    n = int(m.group(1)) if m else (1 if p.returncode else 0)
+    head, _, tail = text.partition(f"문제 {n}개") if m else (text, "", "")
+    issues = [ln.strip() for ln in tail.splitlines() if ln.strip() and ln.strip() != "없음"]
+    if not m and p.returncode:
+        issues = [ln for ln in text.splitlines()[-5:] if ln.strip()]
+    return n, issues, [ln for ln in head.splitlines() if ln.strip()]
+
+
+def to_report(rep, tag: str, n: int, issues: list[str], summary: list[str], sev_rules: list[tuple[str, str]], fix: str) -> None:
+    """검사기 결과를 QAReport에: 문제마다 하나씩 (대상 이름 앞에 [스프라이트] 같은 표시 → Designer가 하위 에이전트에게 나눠 준다)"""
+    rep.metrics["검사기"] = " / ".join(summary)
+    rep.check(f"{tag} 검사기", n == 0, f"문제 {n}개", "mid", tag, fix)
+    for ln in dict.fromkeys(issues):   # 같은 문장(예: 두 손 모두 팔 길이를 넘음)은 한 번만
+        asset, _, problem = ln.partition(": ")
+        sev = next((s for pat, s in sev_rules if re.search(pat, ln)), "mid")
+        rep.issues.append({"source": "규칙", "asset": f"{tag} {asset}", "severity": sev, "problem": problem or ln, "fix": fix})
 ```
