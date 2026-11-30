@@ -6,4 +6,9 @@
 2. `python tools/sprites/fix_arms.py tools/sprites/src16` — 팔·손 해부학 고치기 (몸통에 박힌 손 조각 지우기, 막기 2 몸통)
 3. `python tools/sprites/upgrade32.py tools/sprites/src16 demo_api/assets` — 4배 밀도: Scale2x, 1px 외곽선, 8단계 부피 명암·림 라이트, 머리 윤기·목 그늘. `pixel_scale` 4
 4. `python tools/qa/edge_close.py demo_api/assets` — 프레임 끝에서 잘린 곳을 1px 외곽선으로
-5. `python tools/qa/run_all.py --fast` — 스프라이트·애니메이션·해부학 QA
+5. `python tools/sprites/pixellab_people.py build` — 사람 시트(`player` 5직급 · `rival` · `staff` 4명)를 PixelLab 그림으로 바꾼다.
+   - PixelLab에서 사무직 사원 한 사람(옆모습 · 앞모습)을 만들고 게임 동작 17개를 만들어 `pixellab/`에 저장했다 (`char`, `anims` 단계, 토큰 `PIXELLAB_API_TOKEN`). `build`는 저장된 것만 써서 토큰이 없어도 된다
+   - 칸 배치는 그대로(`sprite_definition.json`을 바꾸지 않음). 칸마다 발 줄·몸 가운데와 줄마다 정장 색은 바꾸기 전 시트 `pixellab/_reference/`를 따른다
+   - 막기는 한 팔만(두 팔을 벌린 자세는 몸 가운데에서 팔 내린 첫 프레임과 이어 붙임), 오른쪽은 왼쪽을 뒤집고, 막기 성공은 손이 번쩍 → 몸이 밀림. 칸보다 넓은 팔은 몸 밖만 가로로 좁힌다
+   - `pixellab_sheets.json`에 PixelLab 시트를 적는다 (애니메이션 QA가 그림의 안쪽 선을 '몸을 가르는 외곽선'으로 세지 않게)
+6. `python tools/qa/run_all.py --fast` — 스프라이트·애니메이션·해부학 QA

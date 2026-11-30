@@ -1,0 +1,26 @@
+{
+ "sheets": [
+  "player",
+  "rival",
+  "staff"
+ ],
+ "source": "tools/sprites/pixellab_people.py",
+ "character": "794758f9-8885-4ce1-aaf7-27b639690d0b",
+ "report": {
+  "player": {
+   "cols": 30,
+   "rows": 5,
+   "scale": 1.011
+  },
+  "rival": {
+   "cols": 18,
+   "rows": 1,
+   "scale": 0.989
+  },
+  "staff": {
+   "cols": 12,
+   "rows": 4,
+   "scale": 1.011
+  }
+ }
+}

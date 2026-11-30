@@ -8,6 +8,7 @@
 - 속도: fps가 동작 성격에 맞는 범위 안인지
 사용: python anim_qa.py <assets 폴더> [미리보기 png]"""
 import sys, json
+from pathlib import Path
 import numpy as np
 from PIL import Image
 A = sys.argv[1]
@@ -39,6 +40,10 @@ def comps(m):
     return sizes
 GROUNDED = {'idle', 'walk', 'climb', 'climb_r', 'climb_l', 'step', 'proud', 'parry_left', 'parry_right', 'parry_left2', 'parry_right2', 'parry_left3', 'parry_right3',
             'parry_hit_left', 'parry_hit_right', 'parry_hit_left2', 'parry_hit_right2', 'parry_hit_left3', 'parry_hit_right3', 'coffee', 'phone', 'attack', 'leave', 'hit', 'roll'}
+# PixelLab이 그린 시트(tools/sprites/pixellab_people.py가 pixellab_sheets.json에 적음): 몸 안의 어두운 선(옷깃·팔과 몸통 사이·겹친 다리)은
+# 그림의 선이라 '몸을 가르는 외곽선' 검사는 하지 않는다 (그 검사는 upgrade32의 외곽선이 몸을 가르던 일을 잡는 것). 몸이 갈렸는지는 조각 검사·joint_qa가 본다
+_pl = Path(A) / 'pixellab_sheets.json'
+PIXELLAB = set(json.loads(_pl.read_text(encoding='utf-8')).get('sheets', [])) if _pl.exists() else set()
 for sid in ('player', 'rival', 'staff', 'commuter', 'obstacles'):
     sp = d['sprites'].get(sid)
     if not sp: continue
@@ -60,7 +65,7 @@ for sid in ('player', 'rival', 'staff', 'commuter', 'obstacles'):
                 lr = o[:, 1:-1] & bodyc[:, :-2] & bodyc[:, 2:]; ud = o[1:-1, :] & bodyc[:-2, :] & bodyc[2:, :]
                 seam = int(lr.sum() + ud.sum())
                 SEAMS.setdefault(f"{sid}.{an}", []).append(seam)
-                if seam > (18 if an in SIDE else 14) * K and sid not in OBJECTS: issues.append(f"{sid}.{an} 행{r} 프레임{c}: 몸을 가르는 외곽선 {seam}픽셀")
+                if seam > (18 if an in SIDE else 14) * K and sid not in OBJECTS and sid not in PIXELLAB: issues.append(f"{sid}.{an} 행{r} 프레임{c}: 몸을 가르는 외곽선 {seam}픽셀")
             if len(bottoms) > 1 and an in GROUNDED and an != 'type':
                 if max(bottoms) - min(bottoms) > 3 * K: issues.append(f"{sid}.{an} 행{r}: 발 기준선이 {min(bottoms)}~{max(bottoms)}로 흔들림")
                 jumps = [abs(cxs[i + 1] - cxs[i]) for i in range(len(cxs) - 1)]
