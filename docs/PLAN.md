@@ -30,6 +30,12 @@
 |---|---|---|---|---|---|
 | T3 | 프레임 튐·관절 분리 점검 | 동작 이름과 프레임 수는 sprite_definition.json 그대로 | anim_qa · joint_qa 통과 | T2 | animation_quality |
 
+## Designer › Sounds
+
+| ID | 할 일 | 내용 | 끝나는 조건 | 먼저 | 영역 |
+|---|---|---|---|---|---|
+| T4 | 효과음이 음악에 묻히지 않는지 점검 | 소리의 역할(어떤 일에 나는 소리)은 그대로, 크기·구별만 | sound_qa 통과 | - | sound_quality |
+
 ## Developer
 
 | ID | 할 일 | 내용 | 끝나는 조건 | 먼저 | 영역 |
@@ -40,17 +46,13 @@
 
 | ID | 할 일 | 내용 | 끝나는 조건 | 먼저 | 영역 |
 |---|---|---|---|---|---|
-| T6 | 동작 확인 후 웹 판 묶기 | Playwright 9개 항목 | 동작 확인 통과, zip 생성 | T3, T5 | build |
+| T6 | 동작 확인 후 웹 판 묶기 | Playwright 9개 항목 | 동작 확인 통과, zip 생성 | T3, T4, T5 | build |
 
 ## QA
 
 | ID | 할 일 | 내용 | 끝나는 조건 | 먼저 | 영역 |
 |---|---|---|---|---|---|
 | T7 | 전체 QA (run_all) | python tools/qa/run_all.py | 문제 0개 | T6 | qa |
-
-## 사람이 뺀 일
-
-- T4 효과음이 음악에 묻히지 않는지 점검 (designer_sound)
 
 ## 검토
 
