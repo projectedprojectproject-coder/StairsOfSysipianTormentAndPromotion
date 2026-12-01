@@ -38,6 +38,12 @@ PixelLab(픽셀 아트 생성 AI)으로 이 하위 에이전트의 에셋을 다
 - 사람: `create_character`(view "side", 사람은 template mannequin) — 옆모습 east 그림을 쓴다. 직급 변형은 정장·사원증 색만 다르게 설명해 하나씩. 프로젝트 기준 몸(머리 하나, 목, 팔 둘·손 둘은 어깨에서, 다리 둘)을 설명에 적는다.
 - 물건·아이콘: `create_image_pixflux`(no_background) 또는 `create_1_direction_object`. 배경: 320x180으로 만들어 2배로 키운다. 색 수가 많으면 `reduce_colors`로 03 팔레트에 맞춘다.
 
+## 금기 (모든 에이전트)
+
+일하기 전에 금기를 읽고 따른다: 게임플레이 메카닉 · 캐릭터 디자인 · 스토리보드는 바꿀 수 없다.
+읽는 곳 (앞의 것이 없으면 다음): Figma '에이전트 계획' 페이지의 금기 상자 → `docs/PLAN.md` → 백업 `docs/rules/RULES.txt` (`.docx` · `.xlsx`도 같은 내용).
+원본은 `stairs_agents/plan_rules.py`의 `TABOOS`이고, 백업 파일은 Planner가 원본으로 다시 만든다 (`python -m stairs_agents rules`).
+
 > 아래 지시문과 코드는 저장소의 원본 파일을 그대로 옮긴 사본입니다. 실제로 실행되는 것은 원본 파일이므로, 고칠 때는 원본을 고치고 이 문서도 함께 갱신합니다.
 
 ## Claude에 주는 지시문 (prompts/)

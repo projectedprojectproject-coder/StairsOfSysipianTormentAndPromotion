@@ -36,6 +36,12 @@ PixelLab으로 만들 때는 설계표(`pixellab_plan.py`, Claude가 쓰면 `pro
 - 03 컬러 팔레트(#5A5F66, #8A9A5B, #A13D3D, #1E1F22, #E8E6DF)를 기본으로 쓴다.
 - 변형·동작 이름은 `docs/ASSET_LIST.md`와 정확히 같아야 한다.
 
+## 금기 (모든 에이전트)
+
+일하기 전에 금기를 읽고 따른다: 게임플레이 메카닉 · 캐릭터 디자인 · 스토리보드는 바꿀 수 없다.
+읽는 곳 (앞의 것이 없으면 다음): Figma '에이전트 계획' 페이지의 금기 상자 → `docs/PLAN.md` → 백업 `docs/rules/RULES.txt` (`.docx` · `.xlsx`도 같은 내용).
+원본은 `stairs_agents/plan_rules.py`의 `TABOOS`이고, 백업 파일은 Planner가 원본으로 다시 만든다 (`python -m stairs_agents rules`).
+
 > 아래 지시문과 코드는 저장소의 원본 파일을 그대로 옮긴 사본입니다. 실제로 실행되는 것은 원본 파일이므로, 고칠 때는 원본을 고치고 이 문서도 함께 갱신합니다.
 
 ## Claude에 주는 지시문 (prompts/)
@@ -153,6 +159,10 @@ class DesignerAgent:
         db = p.data / "원본리소스_DB.json"
         if self.use_resource_db and db.exists():
             parts.append("# 원본 리소스 데이터베이스 (원본리소스_DB.json)\n" + read(db))
+        from .planner import plan_context
+        plan = plan_context(p, "designer")
+        if plan:
+            parts.append(plan)
         return "\n\n".join(parts)
 
     def run(self, feedback: str | None = None, round_no: int = 1) -> dict:
