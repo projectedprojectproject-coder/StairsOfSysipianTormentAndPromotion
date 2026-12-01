@@ -61,7 +61,7 @@ def arrow(pts, color='#5A5E66', dash=False, width=5, label=None, lpos=None):
 
 # 제목
 d.text((60, 50), '승급의 계단 에이전트 맵', font=F(64, True), fill=INK)
-d.text((62, 132), 'v8 · 2026-12-01 · 맨 앞에 Planner: 할 일을 Figma \'에이전트 계획\'에 정리해 다른 에이전트가 읽는다. 게임플레이 메카닉 · 캐릭터 디자인 · 스토리보드는 바꿀 수 없다 (규칙)', font=F(30), fill=MUTED)
+d.text((62, 132), 'v8 · 2026-12-01 · 맨 앞에 Planner → Planner QA → 사람 검토. 계획은 docs/PLAN.md · Figma, 금기는 docs/rules/RULES.txt · docx · xlsx 백업. 메카닉 · 캐릭터 디자인 · 스토리보드는 바꿀 수 없다', font=F(30), fill=MUTED)
 
 # 입력
 box(60, 200, 560, 160, '원본 리소스 데이터베이스', ['data/원본리소스_DB.json'], 'doc', small='스타일 · 배경 · 사운드 (Designer 전용)')
@@ -71,7 +71,7 @@ box(2460, 200, 680, 160, '참고 영상 (컷신 그림체)', ['밤 사무실 · 
 
 # A 에이전트 파이프라인 (띠 420~1530)
 band(40, 420, 1560, 1110, 'A. 에이전트 파이프라인 — stairs_agents (python -m stairs_agents run)')
-box(470, 490, 330, 150, '⓪ Planner + QA', ['계획 → QA → 사람 검토'], 'run', None, '3영역 고정 (규칙)')
+box(470, 490, 330, 150, '⓪ Planner + QA', ['계획 → QA → 사람 검토'], 'run', None, '금기 백업 docs/rules/RULES.*')
 box(830, 490, 290, 150, '① Mechanics', ['→ mechanics.json'], 'plain', None, 'mechanics.py')
 arrow([(800, 565), (830, 565)], RED)
 # Designer 묶음
@@ -170,7 +170,7 @@ def sbox(x, y, w, h, title, small=None, kind='plain'):
     text_c(x + w / 2, y + (h / 2 - 12 if small else h / 2), title, F(26, True), tc)
     if small: text_c(x + w / 2, y + h / 2 + 22, small, F(19), '#B8B8B8' if kind == 'dark' else MUTED)
 Y1, Y2, YM, BH = 2958, 3112, 3035, 96
-sbox(70, YM, 230, BH, '시작', '양식 · 웹훅', 'dark'); sbox(320, YM, 150, BH, 'init', 'run_id'); sbox(490, YM, 150, BH, 'Planner', '→ Figma', 'run'); sbox(660, YM, 150, BH, 'Mechanics', '/node/…')
+sbox(70, YM, 230, BH, '시작', '양식 · 웹훅', 'dark'); sbox(320, YM, 150, BH, 'init', 'run_id'); sbox(490, YM, 150, BH, 'Planner', 'PLAN · RULES', 'run'); sbox(660, YM, 150, BH, 'Mechanics', '/node/…')
 sbox(880, Y1, 260, BH, 'Developer'); sbox(1170, Y1, 260, BH, 'Developer QA', None, 'qa'); sbox(1460, Y1, 260, BH, '개발 판정', 'Switch: 통과 · 다시')
 sbox(880, Y2, 260, BH, 'Designer', 'Sprite ∥ Sounds → 동작'); sbox(1170, Y2, 260, BH, 'Designer QA', '+ 하위 QA 셋', 'qa')
 sbox(1460, Y2, 230, BH, '사람에게 알림', '서명된 양식 주소'); sbox(1720, Y2, 290, BH, '사람 검토 (Wait)', '검토 화면 · 양식', 'run')
