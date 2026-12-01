@@ -4,13 +4,18 @@
   {
    "parameters": {
     "formTitle": "승급의 계단 — 에이전트 파이프라인 시작",
-    "formDescription": "Mechanics → (Designer 디자인 루프 + 사람 검토) ∥ (Developer 개발 루프) → Publisher. 에이전트 서버: http://127.0.0.1:8765",
+    "formDescription": "Planner → Mechanics → (Designer 디자인 루프 + 사람 검토) ∥ (Developer 개발 루프) → Publisher. 에이전트 서버: http://127.0.0.1:8765",
     "formFields": {
      "values": [
       {
        "fieldLabel": "최대 반복",
        "fieldType": "number",
        "placeholder": "3 (1~11)"
+      },
+      {
+       "fieldLabel": "요청",
+       "fieldType": "textarea",
+       "placeholder": "Planner에게: 이번에 할 일 (게임플레이 메카닉 · 캐릭터 디자인 · 스토리보드는 바꿀 수 없음)"
       },
       {
        "fieldLabel": "Publisher 동작 확인",
@@ -62,7 +67,7 @@
     "url": "http://127.0.0.1:8765/node/init",
     "sendBody": true,
     "specifyBody": "json",
-    "jsonBody": "={{ JSON.stringify({ max_rounds: $json.body?.max_rounds ?? $json['최대 반복'] ?? 3, publisher_test: $json.body?.publisher_test ?? ($json['Publisher 동작 확인'] !== '아니오'), agent_url: 'http://127.0.0.1:8765' }) }}",
+    "jsonBody": "={{ JSON.stringify({ max_rounds: $json.body?.max_rounds ?? $json['최대 반복'] ?? 3, publisher_test: $json.body?.publisher_test ?? ($json['Publisher 동작 확인'] !== '아니오'), request: $json.body?.request ?? $json['요청'] ?? '', agent_url: 'http://127.0.0.1:8765' }) }}",
     "options": {
      "timeout": 3600000
     }
@@ -80,6 +85,27 @@
   {
    "parameters": {
     "method": "POST",
+    "url": "http://127.0.0.1:8765/node/plan",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify($json) }}",
+    "options": {
+     "timeout": 3600000
+    }
+   },
+   "name": "Planner",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    420,
+    400
+   ],
+   "notes": "이번 계획 → plan.json · docs/PLAN.md · Figma '에이전트 계획'. 게임플레이 메카닉 · 캐릭터 디자인 · 스토리보드를 바꾸는 일은 거절",
+   "id": "stairs-plan-420-400"
+  },
+  {
+   "parameters": {
+    "method": "POST",
     "url": "http://127.0.0.1:8765/node/mechanics",
     "sendBody": true,
     "specifyBody": "json",
@@ -92,11 +118,11 @@
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
    "position": [
-    480,
+    600,
     400
    ],
    "notes": "기획서 04 → mechanics.json",
-   "id": "stairs-mechanics-480-400"
+   "id": "stairs-mechanics-600-400"
   },
   {
    "parameters": {
@@ -581,6 +607,17 @@
    "main": [
     [
      {
+      "node": "Planner",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Planner": {
+   "main": [
+    [
+     {
       "node": "Mechanics",
       "type": "main",
       "index": 0
@@ -768,6 +805,7 @@
   "source": "tools/n8n/build_workflow.py ← stairs_agents/graph.py",
   "graph_nodes": [
    "init",
+   "plan",
    "mechanics",
    "design",
    "design_qa",

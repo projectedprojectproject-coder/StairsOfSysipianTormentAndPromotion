@@ -58,11 +58,11 @@
 | `tools/sprites/` | 스프라이트 만들기: 16비트 원본(`src16/`) → 팔·손 고치기(`fix_arms.py`) → 32비트(`upgrade32.py`) → 사람은 PixelLab(`pixellab_people.py`, 결과 `pixellab/`) |
 | `tools/cutscenes/` | 컷신 그림·소리 만들기, 컷신 갤러리 |
 | `tools/sounds/` | 효과음 마스터링 `master_sfx.py`: 원본(`src/`) → 박 강조·300Hz 위 배음·크기 맞춤·찢어짐 방지 → `demo_api/assets` |
-| `stairs_agents/`, `prompts/`, `.claude/agents/` | 게임을 만드는 에이전트 파이프라인 (Mechanics, Designer — 하위 Sprite·Animation·Sounds, Developer, Publisher와 각각의 QA — Sprite QA·Animation QA·Sounds QA 포함). `python -m stairs_agents run --replay replay_api` |
+| `stairs_agents/`, `prompts/`, `.claude/agents/` | 게임을 만드는 에이전트 파이프라인 (Planner, Mechanics, Designer — 하위 Sprite·Animation·Sounds, Developer, Publisher와 각각의 QA — Sprite QA·Animation QA·Sounds QA 포함). `python -m stairs_agents run --replay replay_api` |
 | `tools/n8n/` | 에이전트 그래프(`stairs_agents/graph.py`, LangGraph 꼴)의 n8n 워크플로 `stairs_design_loop.json` — 디자인 루프에 사람 검토(Human in the loop). 에이전트 서버 `python -m stairs_agents serve` |
 | `.mcp.json` | PixelLab MCP 서버(`pixellab`) — Designer 하위 에이전트(Sprite·Animation·Sounds)가 그림·동작·소리를 PixelLab으로 다시 만든다 (토큰 `PIXELLAB_API_TOKEN`) |
 | `docs/` | 기획서(`GDD.md`), 에셋 목록 등 |
-| `agent_map/` | 에이전트 맵(지금: `승급의계단_에이전트맵_v7.png`, 그리기 `tools/agent_map_png.py`), 에이전트별 코드·빌드 그림 |
+| `agent_map/` | 에이전트 맵(지금: `승급의계단_에이전트맵_v8.png`, 그리기 `tools/agent_map_png.py`), 에이전트별 코드·빌드 그림 |
 | `tests/` | 단위 테스트 (`python -m pytest tests`) |
 
 준비: Python 3.10 이상, `pip install -r requirements.txt`, `playwright install chromium`, ffmpeg(소리 변환), Node.js(검사기).
@@ -71,6 +71,7 @@
 
 - **PixelLab으로 다시 만들기**: `python -m stairs_agents designer --art pixellab` — Sprite(사람 캐릭터·물건·배경) ∥ Sounds(효과음·음악) → Animation(동작 프레임, 시트로 묶기). 설계표는 `stairs_agents/pixellab_plan.py`, 결과는 `replay_pixellab/`에 저장해 같은 요청은 다시 보내지 않는다. 생성은 PixelLab 계정의 크레딧을 쓴다 (한꺼번에 다시 만들면 요청 128개). PixelLab 소리를 쓸 수 없는 계정이면 합성으로 만든다.
 - **Claude Code 세션**: `.mcp.json`의 PixelLab MCP 도구(`mcp__pixellab__*`)를 Designer 하위 에이전트가 쓴다.
+- **Planner (맨 앞)**: `python -m stairs_agents planner [--request "..."]` — 이번에 에이전트마다 할 일을 정리해 `output/plan/plan.json`, `docs/PLAN.md`, Figma 기획서 파일의 에이전트 계획 페이지(올리기 스크립트 `output/plan/figma_plan.js`, 서브에이전트 `stairs-planner`)에 둔다. Mechanics·Designer·Developer는 요청에 자기 할 일을 붙여 읽는다. **규칙: 게임플레이 메카닉 · 캐릭터 디자인 · 스토리보드는 바꿀 수 없다** — 이것을 바꾸는 일은 `stairs_agents/plan_rules.py`가 계획에서 빼고 거절 목록에 남긴다. n8n 그래프에서는 init → Planner → Mechanics.
 - **n8n 디자인 루프**: `tools/n8n/README.md` — Designer QA 뒤에 사람이 검토 화면(동작 미리보기·소리·QA 문제)을 보고 승인 / 고쳐서 다시 만들기 / 중단을 고른다. n8n 없이: `python -m stairs_agents graph`.
 
 ## Unity 판

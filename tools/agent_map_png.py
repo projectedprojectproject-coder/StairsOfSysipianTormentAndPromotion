@@ -1,4 +1,4 @@
-"""지금의 에이전트 맵을 PNG로 그린다 → agent_map/승급의계단_에이전트맵_v7.png
+"""지금의 에이전트 맵을 PNG로 그린다 → agent_map/승급의계단_에이전트맵_v8.png
 (A 에이전트 파이프라인, B Claude Code 세션의 도구·서브에이전트, C QA run_all.py, D Unity 판, E n8n 에이전트 그래프). 지금 빌드에 있는 파일만 그린다.
 사용: python tools/agent_map_png.py <글꼴 폴더(NotoSansKR-Regular.ttf, NotoSansKR-Bold.ttf)> [출력 png]"""
 import sys
@@ -6,7 +6,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parents[1]
-FONTS = Path(sys.argv[1]); OUT = Path(sys.argv[2]) if len(sys.argv) > 2 else ROOT / 'agent_map' / '승급의계단_에이전트맵_v7.png'
+FONTS = Path(sys.argv[1]); OUT = Path(sys.argv[2]) if len(sys.argv) > 2 else ROOT / 'agent_map' / '승급의계단_에이전트맵_v8.png'
 W, H = 3200, 3420
 img = Image.new('RGB', (W, H), '#FFFFFF'); d = ImageDraw.Draw(img)
 def F(sz, bold=False): return ImageFont.truetype(str(FONTS / ('NotoSansKR-Bold.ttf' if bold else 'NotoSansKR-Regular.ttf')), sz)
@@ -61,7 +61,7 @@ def arrow(pts, color='#5A5E66', dash=False, width=5, label=None, lpos=None):
 
 # 제목
 d.text((60, 50), '승급의 계단 에이전트 맵', font=F(64, True), fill=INK)
-d.text((62, 132), 'v7 · 2026-11-30 · Designer 하위 에이전트(Sprite · Animation · Sounds)가 PixelLab으로 다시 만들고, n8n 그래프의 디자인 루프에 사람 검토가 들어간 지금 빌드', font=F(30), fill=MUTED)
+d.text((62, 132), 'v8 · 2026-12-01 · 맨 앞에 Planner: 할 일을 Figma \'에이전트 계획\'에 정리해 다른 에이전트가 읽는다. 게임플레이 메카닉 · 캐릭터 디자인 · 스토리보드는 바꿀 수 없다 (규칙)', font=F(30), fill=MUTED)
 
 # 입력
 box(60, 200, 560, 160, '원본 리소스 데이터베이스', ['data/원본리소스_DB.json'], 'doc', small='스타일 · 배경 · 사운드 (Designer 전용)')
@@ -71,7 +71,9 @@ box(2460, 200, 680, 160, '참고 영상 (컷신 그림체)', ['밤 사무실 · 
 
 # A 에이전트 파이프라인 (띠 420~1530)
 band(40, 420, 1560, 1110, 'A. 에이전트 파이프라인 — stairs_agents (python -m stairs_agents run)')
-box(520, 490, 600, 150, 'Mechanics', ['기획서 04 → mechanics.json'], 'plain', '① 먼저', 'mechanics.py')
+box(470, 490, 330, 150, '⓪ Planner', ['계획 → Figma'], 'run', None, '3영역 고정 (규칙)')
+box(830, 490, 290, 150, '① Mechanics', ['→ mechanics.json'], 'plain', None, 'mechanics.py')
+arrow([(800, 565), (830, 565)], RED)
 # Designer 묶음
 d.rounded_rectangle([70, 680, 1030, 1300], 26, fill='#F1EEE6', outline='#5A5E66', width=4)
 bw_ = d.textlength('② 동시', font=F(22, True)) + 36
@@ -90,7 +92,7 @@ box(1080, 690, 480, 200, 'Developer', ['index.html · game.js', 'sprite_definiti
 box(1080, 930, 480, 220, 'Developer QA', ['CONFIG 수치 · 조작 · 화면', '정의 계약 + Claude 코드 검토'], 'qa', 'QA', 'qa_developer.py')
 box(80, 1330, 900, 160, 'Publisher', ['변환 · 연결 · Playwright 동작 확인 · zip'], 'run', '③ 마지막', 'publisher.py')
 box(1020, 1330, 540, 160, '화면 대조 QA', ['Publisher 화면 ↔ 컨셉 05'], 'qa', 'QA', 'qa_screens.py')
-arrow([(1160, 360), (1160, 490)], label='04', lpos=(1200, 425))
+arrow([(1000, 360), (1000, 490)], label='04', lpos=(1040, 392)); arrow([(720, 360), (720, 490)], label='전체', lpos=(760, 392))
 arrow([(820, 360), (820, 460), (440, 460), (440, 680)])
 arrow([(1500, 360), (1500, 690)])
 arrow([(340, 360), (340, 680)], dash=True)
@@ -113,7 +115,7 @@ box(1680, 1340, 760, 170, '눈으로 보는 갤러리', ['cs_gallery.py · hazar
 box(2480, 490, 640, 810, '서브에이전트 (.claude/agents)', [], 'qa')
 groups = [('Designer 묶음', ['stairs-designer (조율자)', 'designer-sprite · designer-animation', 'designer-sound']),
           ('Designer QA 묶음', ['stairs-designer-qa', 'sprite-qa · animation-qa · sound-qa']),
-          ('파이프라인', ['stairs-mechanics · developer', 'developer-qa · publisher · pipeline']),
+          ('파이프라인', ['stairs-planner (계획 → Figma)', 'stairs-mechanics · developer', 'developer-qa · publisher · pipeline']),
           ('문서', ['stairs-docs-factcheck (README 사실 확인)'])]
 y = 600
 for g, lines in groups:
@@ -168,14 +170,14 @@ def sbox(x, y, w, h, title, small=None, kind='plain'):
     text_c(x + w / 2, y + (h / 2 - 12 if small else h / 2), title, F(26, True), tc)
     if small: text_c(x + w / 2, y + h / 2 + 22, small, F(19), '#B8B8B8' if kind == 'dark' else MUTED)
 Y1, Y2, YM, BH = 2958, 3112, 3035, 96
-sbox(70, YM, 230, BH, '시작', '양식 · 웹훅', 'dark'); sbox(330, YM, 200, BH, 'init', 'run_id · 최대 반복'); sbox(560, YM, 230, BH, 'Mechanics', 'POST /node/…')
+sbox(70, YM, 230, BH, '시작', '양식 · 웹훅', 'dark'); sbox(320, YM, 150, BH, 'init', 'run_id'); sbox(490, YM, 150, BH, 'Planner', '→ Figma', 'run'); sbox(660, YM, 150, BH, 'Mechanics', '/node/…')
 sbox(880, Y1, 260, BH, 'Developer'); sbox(1170, Y1, 260, BH, 'Developer QA', None, 'qa'); sbox(1460, Y1, 260, BH, '개발 판정', 'Switch: 통과 · 다시')
 sbox(880, Y2, 260, BH, 'Designer', 'Sprite ∥ Sounds → 동작'); sbox(1170, Y2, 260, BH, 'Designer QA', '+ 하위 QA 셋', 'qa')
 sbox(1460, Y2, 230, BH, '사람에게 알림', '서명된 양식 주소'); sbox(1720, Y2, 290, BH, '사람 검토 (Wait)', '검토 화면 · 양식', 'run')
 sbox(2040, Y2, 250, BH, '사람의 결정', '승인 · 다시 · 중단')
 sbox(2340, YM, 190, BH, '합류', 'Merge'); sbox(2560, YM, 210, BH, 'Publisher', None, 'run'); sbox(2800, YM, 200, BH, '화면 대조', None, 'qa'); sbox(3030, YM, 110, BH, '끝', None, 'dark')
-arrow([(300, YM + 50), (330, YM + 50)]); arrow([(530, YM + 50), (560, YM + 50)])
-arrow([(790, YM + 50), (835, YM + 50), (835, Y1 + 50), (880, Y1 + 50)]); arrow([(835, YM + 50), (835, Y2 + 50), (880, Y2 + 50)])
+arrow([(300, YM + 50), (320, YM + 50)]); arrow([(470, YM + 50), (490, YM + 50)]); arrow([(640, YM + 50), (660, YM + 50)])
+arrow([(810, YM + 50), (835, YM + 50), (835, Y1 + 50), (880, Y1 + 50)]); arrow([(835, YM + 50), (835, Y2 + 50), (880, Y2 + 50)])
 for xa, xb, yy in ((1140, 1170, Y1), (1430, 1460, Y1), (1140, 1170, Y2), (1430, 1460, Y2), (1690, 1720, Y2), (2010, 2040, Y2)):
     arrow([(xa, yy + 50), (xb, yy + 50)])
 arrow([(1720, Y1 + 50), (2300, Y1 + 50), (2300, YM + 35), (2340, YM + 35)], label='통과', lpos=(2010, Y1 + 50))
@@ -192,6 +194,6 @@ for i, (c, dash, lab) in enumerate(items):
     x0 = lx + i * 760
     arrow([(x0, ly + 20), (x0 + 120, ly + 20)], c, dash)
     d.text((x0 + 140, ly + 20), lab, font=F(26), fill=INK, anchor='lm')
-d.text((lx, ly + 70), '실행 순서: ① Mechanics → ② (Designer: Sprite ∥ Sounds → Animation → Designer QA → 사람 검토) ∥ (Developer → Developer QA) → ③ Publisher → 화면 대조 QA.  웹 판이 바뀌면 WebReference · WebRuns · CutsceneData를 다시 만들어 Unity 테스트로 맞댄다.', font=F(24), fill=MUTED, anchor='lm')
+d.text((lx, ly + 70), '실행 순서: ⓪ Planner(계획 → Figma · docs/PLAN.md) → ① Mechanics → ② (Designer: Sprite ∥ Sounds → Animation → Designer QA → 사람 검토) ∥ (Developer → Developer QA) → ③ Publisher → 화면 대조 QA.  Unity 판은 웹 판과 테스트로 맞댄다 (띠 D).', font=F(24), fill=MUTED, anchor='lm')
 band_labels()
 OUT.parent.mkdir(parents=True, exist_ok=True); img.save(OUT); print('saved', OUT, img.size)

@@ -2,7 +2,7 @@
 
   python -m stairs_agents serve --port 8765 [--replay replay_api] [--art pixellab]
 
-  POST /node/<이름>   본문 = state(JSON) → 그 노드를 돌린 새 state. 이름: init, mechanics, design, design_qa, developer,
+  POST /node/<이름>   본문 = state(JSON) → 그 노드를 돌린 새 state. 이름: init, plan, mechanics, design, design_qa, developer,
                       developer_qa, publisher, screens_qa, finish
   POST /node/human_review  본문 = {"state": Designer QA 뒤의 state, "form": n8n 사람 검토 양식의 답} → route가 정해진 state
   POST /notify        본문 = {"run_id", "form_url"} — n8n이 사람 검토 양식의 주소($execution.resumeFormUrl, 서명 포함)를 알린다.

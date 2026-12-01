@@ -112,6 +112,10 @@ class MechanicsAgent:
         out.mkdir(parents=True)
         p = self.paths
         ctx = "# 기획서 (GDD)\n" + read(p.docs / "GDD.md")
+        from .planner import plan_context
+        plan = plan_context(p, "mechanics")
+        if plan:
+            ctx += "\n\n" + plan
         cfg = current_config(p)
         if cfg:
             ctx += "\n\n" + cfg

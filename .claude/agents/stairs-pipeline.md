@@ -388,6 +388,8 @@ def check_manifest(contract: dict, manifest: dict) -> list[str]:
   python -m stairs_agents run                       # Claude API로 실행 (ANTHROPIC_API_KEY 필요)
   python -m stairs_agents run --record              # API 응답을 replay/ 에 저장
   python -m stairs_agents run --replay replay       # 저장된 응답으로 실행 (API 키 불필요)
+  python -m stairs_agents planner [--request "..."]  # 이번 계획 → output/plan/plan.json · docs/PLAN.md · Figma '에이전트 계획' 페이지 스크립트
+                                                     #   (게임플레이 메카닉 · 캐릭터 디자인 · 스토리보드를 바꾸는 일은 거절)
   python -m stairs_agents mechanics|designer|developer|publisher [...]   # 에이전트 하나만 실행
   python -m stairs_agents qa --replay replay        # 이미 만든 결과물에 Designer QA, Developer QA만 실행
   python -m stairs_agents qa-designer|qa-developer  # QA 하나만
@@ -426,7 +428,7 @@ def make_llm(args):
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="stairs_agents", description="승급의 계단 에이전트 PoC")
-    ap.add_argument("command", choices=["serve", "graph", "run", "mechanics", "designer", "developer", "publisher", "qa", "qa-designer", "qa-developer", "qa-screens", "qa-sprite", "qa-animation", "qa-sound"])
+    ap.add_argument("command", choices=["serve", "graph", "run", "planner", "mechanics", "designer", "developer", "publisher", "qa", "qa-designer", "qa-developer", "qa-screens", "qa-sprite", "qa-animation", "qa-sound"])
     ap.add_argument("--model", default=DEFAULT_MODEL, help=f"Claude 모델 (기본 {DEFAULT_MODEL})")
     ap.add_argument("--max-tokens", type=int, default=64000)
     ap.add_argument("--replay", help="저장된 응답 폴더로 실행 (API 호출 없음)")
@@ -440,6 +442,7 @@ def main(argv=None) -> int:
     ap.add_argument("--art", choices=["spec", "pixellab"], default="spec", help="그림·소리 만드는 방법: spec(Claude 명세 → 그림) · pixellab(PixelLab 생성)")
     ap.add_argument("--pixellab-cache", default=str(ROOT / "replay_pixellab"), help="PixelLab 결과 저장 폴더 (같은 요청은 다시 보내지 않음)")
     ap.add_argument("--pixellab-max-jobs", type=int, default=None, help="한 번 실행에서 보낼 PixelLab 생성 요청 수 상한 (기본 200)")
+    ap.add_argument("--request", default="", help="planner: 사람의 요청 (얼린 영역을 바꾸라는 요청은 거절된다)")
     ap.add_argument("--port", type=int, default=8765, help="serve: 포트")
     ap.add_argument("--auto-approve", action="store_true", help="graph: 사람 검토를 묻지 않고 승인")
     ap.add_argument("--max-rounds", type=int, default=3, help="graph: 디자인·개발 루프 최대 횟수 (1~11)")
@@ -476,6 +479,11 @@ def main(argv=None) -> int:
                        human=None if args.auto_approve else graph.ask_terminal)
         print(f"그래프 끝: {st['result']} (output/graph_runs/{st['run_id']}.json)")
         return 0 if st["result"] == "done" else 1
+    if args.command == "planner":
+        from .planner import PlannerAgent
+        plan = PlannerAgent(llm, paths).run(args.request)
+        print(f"계획: 일 {len(plan['tasks'])}개, 거절 {len(plan['rejected'])}개 → docs/PLAN.md, output/plan/figma_plan.js (Figma에 올리기: stairs-planner)")
+        return 0
     if args.command == "mechanics":
         result = MechanicsAgent(llm, paths).run()
         return 1 if result["problems"] and not result["skipped"] else 0
@@ -526,6 +534,8 @@ LangGraph처럼:
   - 끼어들기(INTERRUPTS): 사람이 검토할 때까지 멈추는 노드 — Designer QA 뒤의 human_review (Human in the loop).
   - 갈래(fan-out)와 합류(JOIN): mechanics 뒤에 디자인 갈래와 개발 갈래가 동시에, 둘 다 끝나면 publisher.
 
+맨 앞: init → plan(Planner: 계획 → plan.json · docs/PLAN.md · Figma '에이전트 계획') → mechanics
+
 디자인 루프 (사람이 들어감):
   design(Sprite ∥ Sounds → Animation) → design_qa(Designer QA + Sprite·Animation·Sounds QA) → human_review(사람)
     ├ 승인            → join
@@ -568,6 +578,14 @@ def node_init(ctx, s):
     s["agent_url"] = s.get("agent_url") or ctx.base_url
     s.setdefault("log", []).append({"node": "init", "t": time.strftime("%H:%M:%S")})
     return s
+
+
+def node_plan(ctx, s):
+    """Planner: 이번 계획 (얼린 영역 — 게임플레이 메카닉 · 캐릭터 디자인 · 스토리보드 — 을 바꾸는 일은 거절)"""
+    from .planner import PlannerAgent
+    p = PlannerAgent(ctx.llm, ctx.paths).run(s.get("request", ""))
+    s["plan"] = {"tasks": len(p["tasks"]), "rejected": [r.get("title") for r in p["rejected"]], "figma": p["figma"]}
+    return _log(s, "plan", tasks=len(p["tasks"]), rejected=len(p["rejected"]))
 
 
 def node_mechanics(ctx, s):
@@ -691,11 +709,11 @@ def _log(s, node, **kw):
     return s
 
 
-NODES = {"init": node_init, "mechanics": node_mechanics, "design": node_design, "design_qa": node_design_qa,
+NODES = {"init": node_init, "plan": node_plan, "mechanics": node_mechanics, "design": node_design, "design_qa": node_design_qa,
          "human_review": node_human_review, "developer": node_developer, "developer_qa": node_developer_qa,
          "publisher": node_publisher, "screens_qa": node_screens_qa, "finish": node_finish}
 INTERRUPTS = {"human_review"}
-EDGES = [(START, "init"), ("init", "mechanics"), ("mechanics", "design"), ("mechanics", "developer"),   # 갈래 둘
+EDGES = [(START, "init"), ("init", "plan"), ("plan", "mechanics"), ("mechanics", "design"), ("mechanics", "developer"),   # 갈래 둘
          ("design", "design_qa"), ("design_qa", "human_review"), ("developer", "developer_qa"),
          (JOIN, "publisher"), ("publisher", "screens_qa"), ("screens_qa", "finish"), ("finish", END)]
 CONDITIONAL = {"human_review": (lambda s: s["design"]["route"], {"approve": JOIN, "revise": "design", "stop": "finish"}),
@@ -706,7 +724,7 @@ BRANCHES = {"design": ["design", "design_qa", "human_review"], "dev": ["develope
 def run(ctx: Context, state: dict | None = None, human=None) -> dict:
     """n8n 없이 그래프를 돈다. human(state) -> 양식 답(dict): 끼어들기 노드에서 사람에게 묻는 함수 (명령줄 입력, 시험의 자동 답)"""
     s = node_init(ctx, state or {})
-    s = node_mechanics(ctx, s)
+    s = node_mechanics(ctx, node_plan(ctx, s))
     # 갈래 1: 디자인 루프 (사람이 들어감)
     while True:
         s = node_design_qa(ctx, node_design(ctx, s))
@@ -747,7 +765,7 @@ def ask_terminal(s: dict) -> dict:
 
   python -m stairs_agents serve --port 8765 [--replay replay_api] [--art pixellab]
 
-  POST /node/<이름>   본문 = state(JSON) → 그 노드를 돌린 새 state. 이름: init, mechanics, design, design_qa, developer,
+  POST /node/<이름>   본문 = state(JSON) → 그 노드를 돌린 새 state. 이름: init, plan, mechanics, design, design_qa, developer,
                       developer_qa, publisher, screens_qa, finish
   POST /node/human_review  본문 = {"state": Designer QA 뒤의 state, "form": n8n 사람 검토 양식의 답} → route가 정해진 state
   POST /notify        본문 = {"run_id", "form_url"} — n8n이 사람 검토 양식의 주소($execution.resumeFormUrl, 서명 포함)를 알린다.
@@ -1057,8 +1075,9 @@ def switch(name, key, routes, pos):
 def build(url: str) -> dict:
     n = []
     n.append({"parameters": {"formTitle": "승급의 계단 — 에이전트 파이프라인 시작",
-                             "formDescription": "Mechanics → (Designer 디자인 루프 + 사람 검토) ∥ (Developer 개발 루프) → Publisher. 에이전트 서버: " + url,
+                             "formDescription": "Planner → Mechanics → (Designer 디자인 루프 + 사람 검토) ∥ (Developer 개발 루프) → Publisher. 에이전트 서버: " + url,
                              "formFields": {"values": [{"fieldLabel": "최대 반복", "fieldType": "number", "placeholder": "3 (1~11)"},
+                                                       {"fieldLabel": "요청", "fieldType": "textarea", "placeholder": "Planner에게: 이번에 할 일 (게임플레이 메카닉 · 캐릭터 디자인 · 스토리보드는 바꿀 수 없음)"},
                                                        {"fieldLabel": "Publisher 동작 확인", "fieldType": "dropdown",
                                                         "fieldOptions": {"values": [{"option": "예"}, {"option": "아니오"}]}}]},
                              "options": {}},
@@ -1068,9 +1087,10 @@ def build(url: str) -> dict:
               "typeVersion": 2, "position": [0, 500], "webhookId": "stairs-start-webhook", "id": "stairs-start-webhook"})
     init_body = ("={{ JSON.stringify({ max_rounds: $json.body?.max_rounds ?? $json['최대 반복'] ?? 3, "
                  "publisher_test: $json.body?.publisher_test ?? ($json['Publisher 동작 확인'] !== '아니오'), "
-                 f"agent_url: '{url}' }}) }}}}")
+                 f"request: $json.body?.request ?? $json['요청'] ?? '', agent_url: '{url}' }}) }}}}")
     n.append(http("준비 (init)", "init", url, init_body, [240, 400], "state를 만든다: run_id, max_rounds"))
-    n.append(http("Mechanics", "mechanics", url, STATE, [480, 400], "기획서 04 → mechanics.json"))
+    n.append(http("Planner", "plan", url, STATE, [420, 400], "이번 계획 → plan.json · docs/PLAN.md · Figma '에이전트 계획'. 게임플레이 메카닉 · 캐릭터 디자인 · 스토리보드를 바꾸는 일은 거절"))
+    n.append(http("Mechanics", "mechanics", url, STATE, [600, 400], "기획서 04 → mechanics.json"))
     # 개발 갈래 (위, 자동 루프)
     n.append(http("Developer", "developer", url, STATE, [760, 160], "index.html · game.js · sprite_definition.json"))
     n.append(http("Developer QA", "developer_qa", url, STATE, [1000, 160], "판정이 pass가 아니면 고칠 점과 함께 Developer로"))
@@ -1117,7 +1137,8 @@ def build(url: str) -> dict:
     c = {
         "시작 양식": {"main": [to(("준비 (init)", 0))]},
         "시작 웹훅": {"main": [to(("준비 (init)", 0))]},
-        "준비 (init)": {"main": [to(("Mechanics", 0))]},
+        "준비 (init)": {"main": [to(("Planner", 0))]},
+        "Planner": {"main": [to(("Mechanics", 0))]},
         "Mechanics": {"main": [to(("Developer", 0), ("Designer (Sprite ∥ Sounds → Animation)", 0))]},
         "Developer": {"main": [to(("Developer QA", 0))]},
         "Developer QA": {"main": [to(("개발 판정", 0))]},

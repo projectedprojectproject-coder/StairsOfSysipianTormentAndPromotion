@@ -10,7 +10,7 @@ python tools/n8n/build_workflow.py --check    # JSON이 지금 그래프와 같�
 ## 흐름
 
 ```
-시작 양식 / 시작 웹훅 → 준비(init) → Mechanics ─┬─ Developer → Developer QA → 개발 판정 ─(다시)→ Developer
+시작 양식 / 시작 웹훅 → 준비(init) → Planner(계획 → Figma · docs/PLAN.md, 게임플레이 메카닉 · 캐릭터 디자인 · 스토리보드 변경은 거절) → Mechanics ─┬─ Developer → Developer QA → 개발 판정 ─(다시)→ Developer
                                                 │                              └(통과)→ 합류
                                                 └─ Designer (Sprite ∥ Sounds → Animation) → Designer QA (+ Sprite · Animation · Sounds QA)
                                                    → 사람에게 알림 → 사람 검토 (Wait: 양식) → 사람 검토 반영 → 사람의 결정

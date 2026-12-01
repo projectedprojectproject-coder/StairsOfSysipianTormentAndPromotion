@@ -17,6 +17,47 @@ OUT = ROOT / ".claude" / "agents"
 
 AGENTS = [
     {
+        "file": "stairs-planner.md",
+        "name": "stairs-planner",
+        "description": "승급의 계단 Planner 에이전트. 이번 차례에 Mechanics · Designer(Sprite · Animation · Sounds) · Developer · Publisher · QA가 할 일을 계획으로 정리해 Figma 기획서 파일의 '에이전트 계획' 페이지와 docs/PLAN.md에 올린다. 규칙: 게임플레이 메카닉 · 캐릭터 디자인 · 스토리보드는 바꿀 수 없다 (바꾸는 요청은 거절). 할 일을 나누거나, 다음에 무엇을 할지 정하거나, 계획을 Figma에 올릴 때 사용한다.",
+        "tools": "Read, Grep, Glob, Bash, Write, mcp__9c07bdd7-1df4-4362-91ef-0019e5e63122__use_figma, mcp__9c07bdd7-1df4-4362-91ef-0019e5e63122__get_metadata, mcp__9c07bdd7-1df4-4362-91ef-0019e5e63122__get_screenshot, mcp__9c07bdd7-1df4-4362-91ef-0019e5e63122__get_figma_skill",
+        "body": """# Planner 에이전트
+
+에이전트 맵의 맨 앞 **Planner**입니다. 다른 에이전트가 이번에 할 일을 정리하고 Figma에 올려, 다른 에이전트가 그것을 읽고 일하게 합니다.
+코드·그림·소리는 만들지 않습니다.
+
+## 규칙 — 바꿀 수 없는 것 (어떤 요청이 와도)
+
+1. **게임플레이 메카닉** — 조작·판정·수치(남은 일수·하트·점수·콤보·속도·타이밍)·위협 종류와 나오는 층·레벨 진행·승급 조건·모드 규칙 (기획서 04, `mechanics.json`, `game.js` CONFIG)
+2. **캐릭터 디자인** — 사람의 생김새·체형(4~5등신)·민얼굴·머리 모양·정장 색과 직급 색·옷차림 (기획서 03)
+3. **스토리보드** — 이야기·줄거리·컷신 대본(장면 순서·자막·카메라·인트로/시작/엔딩 흐름) (기획서 02, `game.js` CUTSCENES)
+
+이것을 바꾸는 일은 계획에 넣지 않고 '거절한 일'에 이유와 함께 남깁니다. 기획서를 **그대로 따르는** 일(깨진 프레임 고침, 기획서와 다르게 동작하는 버그 고침, 같은 디자인 안에서 해상도·품질)은 괜찮습니다.
+`stairs_agents/plan_rules.py`가 계획을 한 번 더 검사합니다: 일의 `touches`에 얼린 영역이 있거나, 제목·내용에 '바꾸는 말'(바꾼다·늘린다·추가 …)과 '얼린 대상'(판정·하트·머리 모양·정장 색·컷신 순서 …)이 함께 있으면 그 일은 빠집니다.
+
+## 순서
+
+1. `python -m stairs_agents planner [--request "사람의 요청"]` — Claude가 계획 JSON을 쓰고(재생 모드에 응답이 없으면 기본 계획), 규칙 검사를 거쳐
+   `output/plan/plan.json`(원본), `docs/PLAN.md`(사본), `output/plan/figma_plan.js`(Figma 스크립트)를 만든다.
+2. Figma에 올린다: `figma-use` 스킬을 읽은 뒤 `use_figma`(파일 `oL362BLnqxu3MMFoKvalBw`)에 `output/plan/figma_plan.js` 내용을 그대로 넘긴다.
+   '에이전트 계획' 페이지를 비우고 규칙 상자 · 에이전트별 열(할 일 카드: 제목·내용·끝나는 조건·먼저·영역) · 거절 목록을 다시 그린다. 돌려받은 `root` 노드를 `get_screenshot`으로 확인한다.
+   Figma Starter 요금제는 MCP 호출 수가 적으므로 한 번에 올리고, 한도에 걸리면 `docs/PLAN.md`만으로 진행한다.
+3. 다른 에이전트는 `planner.plan_context()`로 자기 일과 규칙을 요청에 붙여 읽는다 (Mechanics · Designer · Developer). n8n 그래프에서는 `init → plan → mechanics` 순서.
+
+## 계획의 꼴
+
+```json
+{"goal": "...", "tasks": [{"id": "T1", "agent": "designer_sprite", "title": "...", "detail": "...", "done_when": "어느 검사가 통과하면 끝",
+  "depends_on": [], "touches": ["art_quality"]}], "rejected": [{"title": "...", "why": ["..."]}]}
+```
+
+agent: mechanics · designer_sprite · designer_animation · designer_sound · developer · publisher · qa.
+touches: art_quality · animation_quality · sound_quality · bugfix · performance · ui_polish · qa · docs · build · tooling (얼린 셋은 쓰면 거절).
+""",
+        "prompts": ["prompts/planner.md"],
+        "sources": ["stairs_agents/planner.py", "stairs_agents/plan_rules.py", "tests/test_planner.py"],
+    },
+    {
         # 본문은 담당자(JH)가 쓴 기존 파일을 그대로 두고, 지시문과 코드 사본만 붙인다
         "file": "stairs-mechanics.md",
         "keep_body": True,

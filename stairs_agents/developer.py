@@ -35,6 +35,10 @@ class DeveloperAgent:
         p = self.paths
         ctx = ("# 기획서 (GDD)\n" + read(p.docs / "GDD.md") +
                "\n\n# 공통 에셋 목록 (ASSET_LIST)\n" + read(p.docs / "ASSET_LIST.md"))
+        from .planner import plan_context
+        plan = plan_context(p, "developer")
+        if plan:
+            ctx += "\n\n" + plan
         mech = p.mech_out / "mechanics.json"
         if mech.exists():
             ctx += "\n\n# 메카니즘 명세 (Mechanics, mechanics.json)\n" + read(mech)

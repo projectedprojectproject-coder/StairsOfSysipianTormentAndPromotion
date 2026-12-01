@@ -49,8 +49,9 @@ def switch(name, key, routes, pos):
 def build(url: str) -> dict:
     n = []
     n.append({"parameters": {"formTitle": "승급의 계단 — 에이전트 파이프라인 시작",
-                             "formDescription": "Mechanics → (Designer 디자인 루프 + 사람 검토) ∥ (Developer 개발 루프) → Publisher. 에이전트 서버: " + url,
+                             "formDescription": "Planner → Mechanics → (Designer 디자인 루프 + 사람 검토) ∥ (Developer 개발 루프) → Publisher. 에이전트 서버: " + url,
                              "formFields": {"values": [{"fieldLabel": "최대 반복", "fieldType": "number", "placeholder": "3 (1~11)"},
+                                                       {"fieldLabel": "요청", "fieldType": "textarea", "placeholder": "Planner에게: 이번에 할 일 (게임플레이 메카닉 · 캐릭터 디자인 · 스토리보드는 바꿀 수 없음)"},
                                                        {"fieldLabel": "Publisher 동작 확인", "fieldType": "dropdown",
                                                         "fieldOptions": {"values": [{"option": "예"}, {"option": "아니오"}]}}]},
                              "options": {}},
@@ -60,9 +61,10 @@ def build(url: str) -> dict:
               "typeVersion": 2, "position": [0, 500], "webhookId": "stairs-start-webhook", "id": "stairs-start-webhook"})
     init_body = ("={{ JSON.stringify({ max_rounds: $json.body?.max_rounds ?? $json['최대 반복'] ?? 3, "
                  "publisher_test: $json.body?.publisher_test ?? ($json['Publisher 동작 확인'] !== '아니오'), "
-                 f"agent_url: '{url}' }}) }}}}")
+                 f"request: $json.body?.request ?? $json['요청'] ?? '', agent_url: '{url}' }}) }}}}")
     n.append(http("준비 (init)", "init", url, init_body, [240, 400], "state를 만든다: run_id, max_rounds"))
-    n.append(http("Mechanics", "mechanics", url, STATE, [480, 400], "기획서 04 → mechanics.json"))
+    n.append(http("Planner", "plan", url, STATE, [420, 400], "이번 계획 → plan.json · docs/PLAN.md · Figma '에이전트 계획'. 게임플레이 메카닉 · 캐릭터 디자인 · 스토리보드를 바꾸는 일은 거절"))
+    n.append(http("Mechanics", "mechanics", url, STATE, [600, 400], "기획서 04 → mechanics.json"))
     # 개발 갈래 (위, 자동 루프)
     n.append(http("Developer", "developer", url, STATE, [760, 160], "index.html · game.js · sprite_definition.json"))
     n.append(http("Developer QA", "developer_qa", url, STATE, [1000, 160], "판정이 pass가 아니면 고칠 점과 함께 Developer로"))
@@ -109,7 +111,8 @@ def build(url: str) -> dict:
     c = {
         "시작 양식": {"main": [to(("준비 (init)", 0))]},
         "시작 웹훅": {"main": [to(("준비 (init)", 0))]},
-        "준비 (init)": {"main": [to(("Mechanics", 0))]},
+        "준비 (init)": {"main": [to(("Planner", 0))]},
+        "Planner": {"main": [to(("Mechanics", 0))]},
         "Mechanics": {"main": [to(("Developer", 0), ("Designer (Sprite ∥ Sounds → Animation)", 0))]},
         "Developer": {"main": [to(("Developer QA", 0))]},
         "Developer QA": {"main": [to(("개발 판정", 0))]},

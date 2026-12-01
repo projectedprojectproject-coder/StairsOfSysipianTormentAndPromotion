@@ -6,6 +6,8 @@ LangGraph처럼:
   - 끼어들기(INTERRUPTS): 사람이 검토할 때까지 멈추는 노드 — Designer QA 뒤의 human_review (Human in the loop).
   - 갈래(fan-out)와 합류(JOIN): mechanics 뒤에 디자인 갈래와 개발 갈래가 동시에, 둘 다 끝나면 publisher.
 
+맨 앞: init → plan(Planner: 계획 → plan.json · docs/PLAN.md · Figma '에이전트 계획') → mechanics
+
 디자인 루프 (사람이 들어감):
   design(Sprite ∥ Sounds → Animation) → design_qa(Designer QA + Sprite·Animation·Sounds QA) → human_review(사람)
     ├ 승인            → join
@@ -48,6 +50,14 @@ def node_init(ctx, s):
     s["agent_url"] = s.get("agent_url") or ctx.base_url
     s.setdefault("log", []).append({"node": "init", "t": time.strftime("%H:%M:%S")})
     return s
+
+
+def node_plan(ctx, s):
+    """Planner: 이번 계획 (얼린 영역 — 게임플레이 메카닉 · 캐릭터 디자인 · 스토리보드 — 을 바꾸는 일은 거절)"""
+    from .planner import PlannerAgent
+    p = PlannerAgent(ctx.llm, ctx.paths).run(s.get("request", ""))
+    s["plan"] = {"tasks": len(p["tasks"]), "rejected": [r.get("title") for r in p["rejected"]], "figma": p["figma"]}
+    return _log(s, "plan", tasks=len(p["tasks"]), rejected=len(p["rejected"]))
 
 
 def node_mechanics(ctx, s):
@@ -171,11 +181,11 @@ def _log(s, node, **kw):
     return s
 
 
-NODES = {"init": node_init, "mechanics": node_mechanics, "design": node_design, "design_qa": node_design_qa,
+NODES = {"init": node_init, "plan": node_plan, "mechanics": node_mechanics, "design": node_design, "design_qa": node_design_qa,
          "human_review": node_human_review, "developer": node_developer, "developer_qa": node_developer_qa,
          "publisher": node_publisher, "screens_qa": node_screens_qa, "finish": node_finish}
 INTERRUPTS = {"human_review"}
-EDGES = [(START, "init"), ("init", "mechanics"), ("mechanics", "design"), ("mechanics", "developer"),   # 갈래 둘
+EDGES = [(START, "init"), ("init", "plan"), ("plan", "mechanics"), ("mechanics", "design"), ("mechanics", "developer"),   # 갈래 둘
          ("design", "design_qa"), ("design_qa", "human_review"), ("developer", "developer_qa"),
          (JOIN, "publisher"), ("publisher", "screens_qa"), ("screens_qa", "finish"), ("finish", END)]
 CONDITIONAL = {"human_review": (lambda s: s["design"]["route"], {"approve": JOIN, "revise": "design", "stop": "finish"}),
@@ -186,7 +196,7 @@ BRANCHES = {"design": ["design", "design_qa", "human_review"], "dev": ["develope
 def run(ctx: Context, state: dict | None = None, human=None) -> dict:
     """n8n 없이 그래프를 돈다. human(state) -> 양식 답(dict): 끼어들기 노드에서 사람에게 묻는 함수 (명령줄 입력, 시험의 자동 답)"""
     s = node_init(ctx, state or {})
-    s = node_mechanics(ctx, s)
+    s = node_mechanics(ctx, node_plan(ctx, s))
     # 갈래 1: 디자인 루프 (사람이 들어감)
     while True:
         s = node_design_qa(ctx, node_design(ctx, s))

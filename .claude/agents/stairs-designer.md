@@ -153,6 +153,10 @@ class DesignerAgent:
         db = p.data / "원본리소스_DB.json"
         if self.use_resource_db and db.exists():
             parts.append("# 원본 리소스 데이터베이스 (원본리소스_DB.json)\n" + read(db))
+        from .planner import plan_context
+        plan = plan_context(p, "designer")
+        if plan:
+            parts.append(plan)
         return "\n\n".join(parts)
 
     def run(self, feedback: str | None = None, round_no: int = 1) -> dict:

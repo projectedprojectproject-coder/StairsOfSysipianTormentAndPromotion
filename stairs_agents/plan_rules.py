@@ -1,0 +1,74 @@
+"""Planner의 규칙: 게임플레이 메카닉 · 캐릭터 디자인 · 스토리보드는 바꿀 수 없다.
+
+계획의 일(task)마다 `touches`(건드리는 영역)를 적는다. 영역은 AREAS 중에서만.
+- FROZEN 영역(gameplay_mechanics · character_design · storyboard)을 건드리는 일은 계획에 넣지 않는다 (거절, 이유를 남김)
+- 영역을 다르게 적어도, 일의 제목·내용에 '바꾸는 말'과 '얼린 대상'이 함께 있으면 거절한다
+  (예: "패링 판정 시간을 늘린다", "주인공 머리 모양을 바꾼다", "엔딩 컷신 순서를 바꾼다")
+- 기획서(docs/GDD.md)·mechanics.json·CUTSCENES 대본·캐릭터 설정을 '그대로 따르는' 일은 괜찮다 (예: 기획서대로 그림 품질을 고친다)
+"""
+from __future__ import annotations
+
+import re
+
+FROZEN = {
+    "gameplay_mechanics": "게임플레이 메카닉 — 조작·판정·수치(남은 일수·하트·점수·콤보·속도·타이밍)·위협 종류와 나오는 층·레벨 진행·승급 조건·모드 규칙 (기획서 04, mechanics.json, game.js CONFIG)",
+    "character_design": "캐릭터 디자인 — 사람의 생김새·체형(4~5등신)·민얼굴·머리 모양·정장 색과 직급 색·옷차림 (기획서 03 캐릭터 디자인)",
+    "storyboard": "스토리보드 — 이야기·줄거리·컷신 대본(장면 순서·자막·카메라·인트로/시작/엔딩 흐름) (기획서 02 스토리, game.js CUTSCENES)",
+}
+AGENTS = ["mechanics", "designer_sprite", "designer_animation", "designer_sound", "developer", "publisher", "qa"]
+AREAS = {
+    "art_quality": "그림 품질 (기존 디자인 안에서: 깨진 프레임·잘림·색·해상도)",
+    "animation_quality": "애니메이션 품질 (기존 동작 안에서: 관절·이음매·프레임 튐)",
+    "sound_quality": "소리 품질 (들리는 크기·찢어짐·구별 — 소리의 역할은 그대로)",
+    "bugfix": "버그 고침 (기획서와 다르게 동작하는 것을 기획서대로)",
+    "performance": "성능",
+    "ui_polish": "화면 다듬기 (배치·글자 — 화면 구성은 기획서 05 그대로)",
+    "qa": "QA 검사기·시험",
+    "docs": "문서",
+    "build": "빌드·배포 (웹 판·Unity 판)",
+    "tooling": "도구·파이프라인 (에이전트·n8n·PixelLab 연결)",
+}
+AREAS.update({k: v for k, v in FROZEN.items()})
+
+# 바꾸는 말 (한국어 활용형까지: 바꾼다·바꿀·늘린·줄인 …). '수정·고침'은 기획서대로 되돌리는 버그 고침에도 쓰여서 넣지 않는다
+CHANGE = (r"(바꾸|바꿔|바꾼|바꿀|바꿈|바뀌|바뀐|변경|조정|늘리|늘려|늘린|늘릴|늘림|줄이|줄여|줄인|줄일|줄임|키우|키워|키운|키움|추가|더하|더한|없애|없앤|없앨|없앰|삭제|빼고|뺀다|뺄|"
+          r"새로 (만들|만든|정하|정한|짜|짠|쓰|쓴)|다시 (정하|정한|짜|짠|쓰|쓴)|교체|re-?balance|tweak|change|modify|alter|replace|redesign|rewrite|add |remove )")
+SUBJECT = {
+    "gameplay_mechanics": r"(메카닉|게임 ?규칙|판정|수치|난이도|밸런스|남은 일수|D-day|하트|점수|콤보|배수|속도|타이밍|패링 시간|막기 시간|위협|장애물 ?(종류|순서|층|개수)|나오는 층|레벨 진행|층 구성|승급 ?(조건|층)|모드 규칙|CONFIG|mechanics\.json|조작|입력 키)",
+    "character_design": r"(캐릭터 ?(디자인|외형|생김새)|외형|생김새|체형|등신|얼굴|이목구비|민얼굴|머리 ?(모양|색|스타일)|헤어|정장 ?색|직급 ?색|옷차림|의상|복장)",
+    "storyboard": r"(스토리보드|스토리|줄거리|이야기|(엔딩|인트로|오프닝|컷신)[^.,]{0,8}(내용|흐름|순서|장면|대본|자막|카메라)|장면 순서|자막|대사|CUTSCENES)",
+}
+
+
+def check_task(task: dict) -> list[str]:
+    """일 하나가 규칙을 어기면 이유 목록 (없으면 빈 목록)"""
+    why = []
+    if task.get("agent") not in AGENTS:
+        why.append(f"알 수 없는 에이전트 '{task.get('agent')}' ({', '.join(AGENTS)} 중에서)")
+    touches = task.get("touches") or []
+    for t in touches:
+        if t in FROZEN:
+            why.append(f"얼린 영역 '{t}'을 건드림 — {FROZEN[t]}")
+        elif t not in AREAS:
+            why.append(f"알 수 없는 영역 '{t}' (AREAS 중에서 적는다)")
+    if not touches:
+        why.append("touches(건드리는 영역)가 없음")
+    text = " ".join(str(task.get(k, "")) for k in ("title", "detail", "done_when"))
+    if re.search(CHANGE, text, re.I):
+        for area, pat in SUBJECT.items():
+            m = re.search(pat, text, re.I)
+            if m:
+                why.append(f"'{m.group(0)}'을(를) 바꾸는 일 — {FROZEN[area]}는 바꿀 수 없다")
+    return why
+
+
+def enforce(plan: dict) -> dict:
+    """규칙을 어기는 일은 tasks에서 빼서 rejected로 (이유와 함께). 다른 일이 그 일에 기대면 그 기대도 뺀다"""
+    ok, rejected = [], list(plan.get("rejected", []))
+    for t in plan.get("tasks", []):
+        why = check_task(t)
+        (rejected.append({**t, "why": why}) if why else ok.append(t))
+    gone = {t.get("id") for t in rejected}
+    for t in ok:
+        t["depends_on"] = [d for d in t.get("depends_on", []) if d not in gone]
+    return {**plan, "tasks": ok, "rejected": rejected, "rules": {"frozen": FROZEN, "areas": {k: v for k, v in AREAS.items() if k not in FROZEN}}}
