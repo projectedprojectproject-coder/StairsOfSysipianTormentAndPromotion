@@ -13,6 +13,10 @@
   GET  /files/<경로>        output/design_out 의 파일 (검토 화면과 n8n 양식의 그림·소리)
   GET  /thumb/<시트>.png    시트 미리보기 (동작마다 첫 프레임, n8n 양식의 그림)
   GET  /health · /graph    상태 확인 · 그래프 모양(노드·간선·조건 간선·끼어들기)
+  GET  /status             마지막 실행: run_id · 지나온 노드 · 기다리는 사람 검토(plan / design / 없음) · 계획 할 일 · QA 판정
+  POST /submit/plan        본문 = {"decision": 승인|고쳐서 다시 짜기|중단 (approve|revise|stop), "notes", "drop", "use_qa"}
+  POST /submit/design      본문 = {"decision": 승인|고쳐서 다시 만들기|중단, "sprite", "animation", "sound", "use_qa"}
+                           — 기다리는 n8n 양식(서명된 주소)에 대신 낸다. n8n MCP 도구(tools/n8n/stairs_mcp.json)가 부른다
 
 한 번에 한 노드씩 돌도록 노드마다 잠근다 (같은 출력 폴더를 쓰는 디자인·개발 갈래는 서로 다른 잠금이라 동시에 돈다).
 run_id마다 마지막 state를 서버가 모아 둔다 (STORE, output/graph_runs/<run_id>_state.json). 노드를 부를 때 본문에 없는 키는
@@ -38,6 +42,48 @@ LOCK_OF = {"design": "design", "design_qa": "design", "human_review": "design", 
 LAST = {}   # 마지막 디자인 상태 (검토 화면용)
 STORE: dict[str, dict] = {}
 STORE_LOCK = threading.Lock()
+WAIT: dict = {}   # 지금 기다리는 사람 검토 {"kind": "plan"|"design", "run_id", "round", "form_url"} — /notify가 채우고, 검토 노드가 돌면 비운다
+LAST_RUN: dict = {}
+# 양식의 결정 칸 (n8n Wait 양식의 선택지와 같아야 한다)
+DECIDE = {"plan": {"approve": "승인", "revise": "고쳐서 다시 짜기", "stop": "중단"},
+          "design": {"approve": "승인", "revise": "고쳐서 다시 만들기", "stop": "중단"}}
+
+
+def submit_form(url: str, fields: list) -> tuple[int, str]:
+    """n8n Wait 양식에 UTF-8 multipart로 낸다 (field-0은 미리보기라 비운다)"""
+    import urllib.error
+    import urllib.request
+    import uuid
+    b = uuid.uuid4().hex
+    body = b"".join(f'--{b}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode("utf-8") for k, v in fields)
+    req = urllib.request.Request(url, data=body + f"--{b}--\r\n".encode(), method="POST",
+                                 headers={"Content-Type": f"multipart/form-data; boundary={b}"})
+    try:
+        with urllib.request.urlopen(req, timeout=120) as r:
+            return r.status, r.read()[:300].decode("utf-8", "replace")
+    except urllib.error.HTTPError as e:
+        return e.code, e.read()[:300].decode("utf-8", "replace")
+
+
+def status(paths) -> dict:
+    """마지막 실행의 요약 (MCP get_status 도구가 읽는다)"""
+    rid = LAST_RUN.get("run_id")
+    st = _stored(paths, rid) if rid else {}
+    pl, d = st.get("planning", {}), st.get("design", {})
+    out = {"run_id": rid, "nodes": [x.get("node") for x in st.get("log", [])], "result": st.get("result"),
+           "waiting_for": WAIT.get("kind") or None, "waiting_round": WAIT.get("round"),
+           "plan": {"round": pl.get("round"), "qa_verdict": pl.get("verdict"), "decision": pl.get("route"),
+                    "tasks": st.get("plan", {}).get("list", []), "qa_issues": pl.get("issues", [])[:10]},
+           "design": {"round": d.get("round"), "qa_verdict": d.get("verdict"), "decision": d.get("route"),
+                      "qa_issues": [f"[{i.get('severity')}] {i.get('asset')}: {i.get('problem')}" for i in d.get("issues", [])[:15]]},
+           "dev": {k: v for k, v in st.get("dev", {}).items() if k in ("round", "verdict", "route")},
+           "publisher": st.get("publisher"), "screens": st.get("screens"),
+           "taboos": "게임플레이 메카닉 · 캐릭터 디자인 · 스토리보드는 바꿀 수 없다 (docs/rules/RULES.txt)"}
+    if WAIT.get("kind") == "plan":
+        out["how_to_answer"] = "submit_plan_review: decision = approve | revise | stop (+ notes, drop)"
+    elif WAIT.get("kind") == "design":
+        out["how_to_answer"] = "submit_design_review: decision = approve | revise | stop (+ sprite, animation, sound)"
+    return out
 
 
 def _stored(paths, rid):
@@ -71,6 +117,8 @@ def make_handler(ctx: graph.Context):
             u = urlparse(self.path); q = parse_qs(u.query)
             if u.path == "/health":
                 return self._send(200, {"ok": True, "nodes": list(graph.NODES)})
+            if u.path == "/status":
+                return self._send(200, status(ctx.paths))
             if u.path == "/graph":
                 return self._send(200, {"nodes": list(graph.NODES), "edges": graph.EDGES, "interrupts": sorted(graph.INTERRUPTS),
                                         "conditional": {k: v[1] for k, v in graph.CONDITIONAL.items()}})
@@ -99,15 +147,38 @@ def make_handler(ctx: graph.Context):
             u = urlparse(self.path)
             if u.path == "/notify":
                 body = json.loads(self.rfile.read(int(self.headers.get("Content-Length") or 0)) or b"{}")
-                st = dict(_stored(ctx.paths, body.get("run_id")))
+                st = {"run_id": body.get("run_id"), **_stored(ctx.paths, body.get("run_id"))}
                 key = "planning" if body.get("kind") == "plan" else "design"
                 d = dict(st.get(key, {})); d["form_url"] = body.get("form_url"); st[key] = d
                 _remember(ctx.paths, st); LAST[key] = d
+                WAIT.clear(); WAIT.update({"kind": "plan" if key == "planning" else "design", "run_id": st.get("run_id"),
+                                           "round": d.get("round"), "form_url": body.get("form_url")})
+                LAST_RUN["run_id"] = st.get("run_id")
                 if key == "planning":
                     log.info("[서버] 계획 사람 검토를 기다림 (%s번째): 검토 화면 %s/plan · 결정 양식 %s", d.get("round"), ctx.base_url, d.get("form_url"))
                     return self._send(200, st)
                 log.info("[서버] 사람 검토를 기다림 (%s번째): 검토 화면 %s · 결정 양식 %s", d.get("round"), d.get("review_url"), d.get("form_url"))
                 return self._send(200, st)
+            if u.path in ("/submit/plan", "/submit/design"):
+                kind = u.path.rsplit("/", 1)[1]
+                body = json.loads(self.rfile.read(int(self.headers.get("Content-Length") or 0)) or b"{}")
+                if WAIT.get("kind") != kind or not WAIT.get("form_url"):
+                    return self._send(409, {"error": f"지금 {kind} 사람 검토를 기다리지 않음", "waiting_for": WAIT.get("kind")})
+                raw = str(body.get("decision") or "").strip()
+                dec = DECIDE[kind].get(raw.lower()) or (raw if raw in DECIDE[kind].values() else None)
+                if dec is None:
+                    return self._send(400, {"error": f"결정을 읽지 못함: {raw!r}", "choices": list(DECIDE[kind]) + list(DECIDE[kind].values())})
+                qa = "아니오" if body.get("use_qa") in (False, "false", "아니오", "no") else "예"
+                if kind == "plan":
+                    drop = body.get("drop") or ""
+                    fields = [("field-1", dec), ("field-2", body.get("notes") or ""), ("field-3", ", ".join(drop) if isinstance(drop, list) else drop), ("field-4", qa)]
+                else:
+                    fields = [("field-1", dec), ("field-2", body.get("sprite") or ""), ("field-3", body.get("animation") or ""),
+                              ("field-4", body.get("sound") or ""), ("field-5", qa)]
+                url, rid = WAIT["form_url"], WAIT.get("run_id")
+                code, text = submit_form(url, fields)
+                log.info("[서버] %s 사람 검토를 대신 냄 (%s): %s → n8n %s", kind, rid, dec, code)
+                return self._send(200 if code == 200 else 502, {"ok": code == 200, "kind": kind, "decision": dec, "run_id": rid, "n8n": text})
             if not u.path.startswith("/node/"):
                 return self._send(404, {"error": u.path})
             name = u.path[6:]
@@ -123,6 +194,10 @@ def make_handler(ctx: graph.Context):
                     else:
                         st = graph.NODES[name](ctx, {**_stored(ctx.paths, rid), **body} if rid else body)
                 _remember(ctx.paths, st)
+                if st.get("run_id"):
+                    LAST_RUN["run_id"] = st["run_id"]
+                if name in ("plan_review", "human_review") and WAIT.get("kind") == ("plan" if name == "plan_review" else "design"):
+                    WAIT.clear()
                 for key in ("design", "planning"):
                     if key in st:
                         LAST[key] = st[key]

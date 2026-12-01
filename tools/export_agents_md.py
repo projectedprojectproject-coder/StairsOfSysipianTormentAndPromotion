@@ -505,7 +505,7 @@ python -m stairs_agents publisher
         "file": "stairs-pipeline.md",
         "name": "stairs-pipeline",
         "description": "승급의 계단 에이전트 파이프라인 조율자. Designer와 Developer를 동시에 실행한 뒤 Publisher를 실행하고, LLM 호출(API/재생/기록), 경로, 에셋 계약, 명령줄, LangGraph 꼴 그래프(graph.py)와 n8n 워크플로(사람 검토가 들어간 디자인 루프, 에이전트 서버)를 담당한다. 전체 파이프라인·n8n 워크플로를 실행하거나 공통 계층을 고칠 때 사용한다.",
-        "tools": "Read, Grep, Glob, Bash, Edit, Write",
+        "tools": "Read, Grep, Glob, Bash, Edit, Write, mcp__n8n__start_run, mcp__n8n__get_status, mcp__n8n__submit_plan_review, mcp__n8n__submit_design_review",
         "body": """# 파이프라인 (조율과 공통 계층)
 
 에이전트 맵의 실행 순서입니다. **Mechanics**로 규칙과 수치를 먼저 확정하고, **Designer → Designer QA**와 **Developer → Developer QA**를 동시에 돌린 뒤, 둘 다 끝나면 **Publisher**를 돌립니다. QA 보고서는 `output/qa_out/`과 배포 폴더 `output/dist/qa/`에 남습니다. 재생 폴더에 Mechanics 응답이 없으면(예: `replay_api`) Mechanics는 건너뜁니다.
@@ -535,6 +535,11 @@ python -m stairs_agents graph --replay replay_api             # 같은 그래프
 python -m stairs_agents serve --replay replay_api --art pixellab   # n8n이 부르는 에이전트 서버 (:8765)
 ```
 
+## Claude Code에서 n8n 다루기 (MCP)
+
+`.mcp.json`의 `n8n` 서버(`tools/n8n/stairs_mcp.json`, n8n MCP Server Trigger)로: `mcp__n8n__start_run`(실행 시작) → `mcp__n8n__get_status`(어디서 기다리는지) →
+사람이 정한 결정으로 `mcp__n8n__submit_plan_review` · `mcp__n8n__submit_design_review`. 사람 검토의 결정은 **사람이 정한다** — 이 도구로 대신 승인하지 않는다 (사람이 말한 결정을 옮길 때만 쓴다).
+
 ## n8n 워크플로 (디자인 루프에 Human in the loop)
 
 `tools/n8n/stairs_design_loop.json` (`python tools/n8n/build_workflow.py`가 `graph.py`로 만든다). n8n에 가져와 게시하면:
@@ -548,7 +553,7 @@ API 키는 환경 변수 `ANTHROPIC_API_KEY`로만 넘기고, 파일에 적거�
         "prompts": [],
         "sources": ["stairs_agents/pipeline.py", "stairs_agents/llm.py", "stairs_agents/util.py",
                     "stairs_agents/contract.py", "stairs_agents/__main__.py", "stairs_agents/__init__.py",
-                    "stairs_agents/graph.py", "stairs_agents/server.py", "stairs_agents/review.py", "tools/n8n/build_workflow.py"],
+                    "stairs_agents/graph.py", "stairs_agents/server.py", "stairs_agents/review.py", "tools/n8n/build_workflow.py", "tests/test_n8n_mcp.py"],
     },
 ]
 

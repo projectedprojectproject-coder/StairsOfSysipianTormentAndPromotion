@@ -169,20 +169,72 @@ def build(url: str) -> dict:
                      "interrupts": sorted(graph.INTERRUPTS)}}
 
 
+MCP_OUT = Path(__file__).resolve().parent / "stairs_mcp.json"
+MCP_PATH = "stairs"   # Claude Code가 붙는 주소: <n8n>/mcp/stairs
+
+
+def tool(name, desc, method, url, body=None, ph=(), pos=(0, 0)):
+    """HTTP Request 도구 노드 하나 = MCP 도구 하나 (노드 이름이 도구 이름). ph의 칸은 $fromAI()로 — MCP에 이름 있는 인자로 보인다"""
+    p = {"descriptionType": "manual", "toolDescription": desc, "method": method, "url": url, "options": {}}
+    if ph:
+        args = ", ".join(f'"{n}": $fromAI("{n}", {json.dumps(d, ensure_ascii=False)}, "{t}")' for n, d, t in ph)
+        p.update({"sendBody": True, "specifyBody": "json", "jsonBody": "={{ JSON.stringify({ " + args + " }) }}"})
+    return {"parameters": p, "name": name, "type": "n8n-nodes-base.httpRequestTool", "typeVersion": 4.2,
+            "position": list(pos), "id": f"stairs-mcp-{name}"}
+
+
+def build_mcp(agent: str, n8n: str) -> dict:
+    """Claude Code ↔ n8n: MCP Server Trigger 워크플로. Claude Code(.mcp.json의 n8n)가 이 도구로 실행을 시작하고, 상태를 보고, 사람 검토를 낸다.
+    금기는 그대로: 계획 고칠 점도 Planner 규칙 검사를 거친다"""
+    taboo = " 게임플레이 메카닉 · 캐릭터 디자인 · 스토리보드는 바꿀 수 없다 (docs/rules/RULES.txt) — 그것을 바꾸라는 요청·고칠 점은 거절된다."
+    nodes = [{"parameters": {"authentication": "none", "path": MCP_PATH, "requireExecuteAccess": False,
+                             "instructions": "승급의 계단 에이전트 그래프(n8n 워크플로 stairsDesignLoop01)를 다룬다. start_run으로 시작하고, get_status로 "
+                                             "어디서 사람 검토를 기다리는지 보고, submit_plan_review · submit_design_review로 결정한다." + taboo},
+              "name": "MCP Server (승급의 계단)", "type": "@n8n/n8n-nodes-langchain.mcpTrigger", "typeVersion": 2,
+              "position": [0, 0], "webhookId": "stairs-mcp", "id": "stairs-mcp-trigger"}]
+    nodes += [
+        tool("start_run", "에이전트 그래프 실행을 시작한다 (n8n 시작 웹훅): Planner → Planner QA → 계획 사람 검토에서 멈춘다." + taboo,
+             "POST", f"{n8n}/webhook/stairs-start",
+             None,
+             [("request", "Planner에게 주는 사람의 요청 (없으면 빈 문자열)", "string"), ("max_rounds", "계획 · 디자인 · 개발 루프 최대 반복 1~11 (보통 3)", "number"),
+              ("publisher_test", "Publisher의 Playwright 동작 확인을 할지 (true/false, 오래 걸림)", "boolean")], (-300, 260)),
+        tool("get_status", "마지막 실행의 상태: 지나온 노드, 기다리는 사람 검토(plan / design / 없음), 계획 할 일, Planner QA · Designer QA 판정과 문제, Publisher 결과.",
+             "GET", f"{agent}/status", pos=(-100, 260)),
+        tool("submit_plan_review", "기다리는 계획 사람 검토에 결정을 낸다. approve(승인 → Mechanics) · revise(고쳐서 다시 짜기 → Planner) · stop(중단)." + taboo,
+             "POST", f"{agent}/submit/plan", None,
+             [("decision", "approve | revise | stop", "string"), ("notes", "계획 고칠 점 (revise일 때, 없으면 빈 문자열)", "string"),
+              ("drop", "뺄 일의 id, 쉼표로 (예: T4, T6 — 없으면 빈 문자열)", "string")], (100, 260)),
+        tool("submit_design_review", "기다리는 디자인 사람 검토에 결정을 낸다. approve(승인 → Publisher) · revise(고쳐서 다시 만들기 → Designer) · stop(중단)."
+             " 고칠 점은 한 줄에 '에셋 이름: 문제'." + taboo,
+             "POST", f"{agent}/submit/design", None,
+             [("decision", "approve | revise | stop", "string"), ("sprite", "스프라이트 고칠 점 (없으면 빈 문자열)", "string"),
+              ("animation", "애니메이션 고칠 점 (없으면 빈 문자열)", "string"), ("sound", "사운드 고칠 점 (없으면 빈 문자열)", "string")], (300, 260)),
+    ]
+    con = {n["name"]: {"ai_tool": [[{"node": "MCP Server (승급의 계단)", "type": "ai_tool", "index": 0}]]} for n in nodes[1:]}
+    return {"name": "승급의 계단 — MCP 서버 (Claude Code ↔ n8n)", "nodes": nodes, "connections": con,
+            "settings": {"executionOrder": "v1"}, "pinData": {}, "active": False, "id": "stairsMcp01",
+            "meta": {"source": "tools/n8n/build_workflow.py", "mcp_url": f"{n8n}/mcp/{MCP_PATH}"}}
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--agent-url", default="http://127.0.0.1:8765")
+    ap.add_argument("--n8n-url", default="http://localhost:5678", help="MCP 도구가 부르는 n8n 주소 (시작 웹훅)")
     ap.add_argument("--out", default=str(OUT))
     ap.add_argument("--check", action="store_true")
     a = ap.parse_args()
-    text = json.dumps(build(a.agent_url.rstrip("/")), ensure_ascii=False, indent=1) + "\n"
-    if a.check:
-        same = Path(a.out).exists() and Path(a.out).read_text(encoding="utf-8") == text
-        print("같음" if same else f"다름: python tools/n8n/build_workflow.py 로 다시 만든다 ({a.out})")
-        return 0 if same else 1
-    Path(a.out).write_text(text, encoding="utf-8")
-    print("saved", a.out)
-    return 0
+    outs = {Path(a.out): build(a.agent_url.rstrip("/")), MCP_OUT: build_mcp(a.agent_url.rstrip("/"), a.n8n_url.rstrip("/"))}
+    bad = 0
+    for path, wf in outs.items():
+        text = json.dumps(wf, ensure_ascii=False, indent=1) + "\n"
+        if a.check:
+            same = path.exists() and path.read_text(encoding="utf-8") == text
+            print(("같음: " if same else "다름: python tools/n8n/build_workflow.py 로 다시 만든다 — ") + path.name)
+            bad += not same
+        else:
+            path.write_text(text, encoding="utf-8")
+            print("saved", path)
+    return 1 if bad else 0
 
 
 if __name__ == "__main__":

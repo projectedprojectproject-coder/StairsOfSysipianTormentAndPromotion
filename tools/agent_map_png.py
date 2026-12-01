@@ -195,6 +195,10 @@ arrow([(470, Y3 + 50), (490, Y3 + 50)]); arrow([(640, Y3 + 50), (660, Y3 + 50)])
 arrow([(780, Y3), (780, YM + BH)], RED, label='승인', lpos=(780, Y3 - 30))
 arrow([(690, Y3), (690, YM + BH + 70), (610, YM + BH + 70), (610, YM + BH)], RED, label='다시', lpos=(650, YM + BH + 70))
 arrow([(810, Y3 + 50), (1010, Y3 + 50)], '#5A5E66', dash=True, label='중단 → 끝', lpos=(910, Y3 + 50))
+# Claude Code ↔ n8n (MCP)
+sbox(1180, Y3, 420, BH, 'MCP 서버  /mcp/stairs', 'stairs_mcp.json · Claude Code ↔ n8n', 'qa')
+d.text((1630, Y3 + 30), 'start_run · get_status · submit_plan_review · submit_design_review', font=F(22), fill=INK, anchor='lm')
+d.text((1630, Y3 + 66), '(.mcp.json의 n8n → 시작 웹훅 · 에이전트 서버 /status · /submit → 서명된 검토 양식)', font=F(20), fill=MUTED, anchor='lm')
 
 # 범례
 lx, ly = 60, 3440

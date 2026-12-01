@@ -50,6 +50,26 @@ python tools/n8n/build_workflow.py --check    # JSON이 지금 그래프와 같�
 5. **디자인 사람 검토** (두 번째 멈춤): "사람 검토를 기다림", 검토 화면 http://127.0.0.1:8765/review. 승인 → 합류 → Publisher, 고쳐서 다시 만들기 → Designer (디자인 루프), 중단 → 끝.
 6. 결과: `output/graph_runs/<run_id>.json` (`planning.history`에 계획 검토의 결정과 고칠 점), n8n의 Executions 목록.
 
+### Claude Code ↔ n8n (MCP)
+
+`stairs_mcp.json`(같은 `build_workflow.py`가 만든다)은 **MCP Server Trigger** 워크플로다. Claude Code가 MCP로 붙어 실행을 시작하고, 상태를 보고, 사람 검토를 낸다.
+
+| MCP 도구 | 하는 일 | 부르는 곳 |
+|---|---|---|
+| `start_run` (request, max_rounds, publisher_test) | 실행 시작 → 계획 사람 검토에서 멈춤 | n8n `POST /webhook/stairs-start` |
+| `get_status` | 지나온 노드, 기다리는 검토(plan / design / 없음), 계획 할 일, QA 판정 | 에이전트 서버 `GET /status` |
+| `submit_plan_review` (decision, notes, drop) | 계획 검토: approve · revise · stop | 에이전트 서버 `POST /submit/plan` → 서명된 n8n 양식 |
+| `submit_design_review` (decision, sprite, animation, sound) | 디자인 검토: approve · revise · stop | 에이전트 서버 `POST /submit/design` → 서명된 n8n 양식 |
+
+금기는 그대로다: 계획 고칠 점도 Planner 규칙 검사와 Planner QA를 거친다.
+
+1. n8n에 가져와 게시: `n8n import:workflow --input=tools/n8n/stairs_mcp.json` → `n8n publish:workflow --id=stairsMcp01` (또는 화면에서 Import → Publish).
+2. 에이전트 서버를 켠다 (`python -m stairs_agents serve --port 8765 ...`).
+3. Claude Code: 저장소의 `.mcp.json`에 `n8n` 서버(`http://localhost:5678/mcp/stairs`)가 있다. 이 폴더에서 Claude Code를 새로 열면 프로젝트 MCP 서버를 허용할지 묻는다 → 허용. 확인: `claude mcp list`. 도구 이름은 `mcp__n8n__start_run` 등.
+4. Claude Code에게 "n8n으로 계획을 돌려" 같이 말하면 start_run → get_status → (사람의 결정을 받아) submit_plan_review … 순서로 쓴다.
+
+인증은 없다 (localhost 전용). 다른 컴퓨터에서 열리게 하려면 MCP Server Trigger의 Authentication을 Bearer로 바꾸고 `.mcp.json`에 `headers`를 더한다.
+
 ### n8n에서 워크플로 그림(맵) 보기
 
 1. http://localhost:5678 를 열고 n8n 계정으로 로그인한다 (처음이면 소유자 계정을 만든다).

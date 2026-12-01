@@ -6,6 +6,10 @@
       "headers": {
         "Authorization": "Bearer ${PIXELLAB_API_TOKEN}"
       }
+    },
+    "n8n": {
+      "type": "http",
+      "url": "http://localhost:5678/mcp/stairs"
     }
   }
 }

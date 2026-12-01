@@ -1,0 +1,155 @@
+{
+ "name": "승급의 계단 — MCP 서버 (Claude Code ↔ n8n)",
+ "nodes": [
+  {
+   "parameters": {
+    "authentication": "none",
+    "path": "stairs",
+    "requireExecuteAccess": false,
+    "instructions": "승급의 계단 에이전트 그래프(n8n 워크플로 stairsDesignLoop01)를 다룬다. start_run으로 시작하고, get_status로 어디서 사람 검토를 기다리는지 보고, submit_plan_review · submit_design_review로 결정한다. 게임플레이 메카닉 · 캐릭터 디자인 · 스토리보드는 바꿀 수 없다 (docs/rules/RULES.txt) — 그것을 바꾸라는 요청·고칠 점은 거절된다."
+   },
+   "name": "MCP Server (승급의 계단)",
+   "type": "@n8n/n8n-nodes-langchain.mcpTrigger",
+   "typeVersion": 2,
+   "position": [
+    0,
+    0
+   ],
+   "webhookId": "stairs-mcp",
+   "id": "stairs-mcp-trigger"
+  },
+  {
+   "parameters": {
+    "descriptionType": "manual",
+    "toolDescription": "에이전트 그래프 실행을 시작한다 (n8n 시작 웹훅): Planner → Planner QA → 계획 사람 검토에서 멈춘다. 게임플레이 메카닉 · 캐릭터 디자인 · 스토리보드는 바꿀 수 없다 (docs/rules/RULES.txt) — 그것을 바꾸라는 요청·고칠 점은 거절된다.",
+    "method": "POST",
+    "url": "http://localhost:5678/webhook/stairs-start",
+    "options": {},
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ \"request\": $fromAI(\"request\", \"Planner에게 주는 사람의 요청 (없으면 빈 문자열)\", \"string\"), \"max_rounds\": $fromAI(\"max_rounds\", \"계획 · 디자인 · 개발 루프 최대 반복 1~11 (보통 3)\", \"number\"), \"publisher_test\": $fromAI(\"publisher_test\", \"Publisher의 Playwright 동작 확인을 할지 (true/false, 오래 걸림)\", \"boolean\") }) }}"
+   },
+   "name": "start_run",
+   "type": "n8n-nodes-base.httpRequestTool",
+   "typeVersion": 4.2,
+   "position": [
+    -300,
+    260
+   ],
+   "id": "stairs-mcp-start_run"
+  },
+  {
+   "parameters": {
+    "descriptionType": "manual",
+    "toolDescription": "마지막 실행의 상태: 지나온 노드, 기다리는 사람 검토(plan / design / 없음), 계획 할 일, Planner QA · Designer QA 판정과 문제, Publisher 결과.",
+    "method": "GET",
+    "url": "http://127.0.0.1:8765/status",
+    "options": {}
+   },
+   "name": "get_status",
+   "type": "n8n-nodes-base.httpRequestTool",
+   "typeVersion": 4.2,
+   "position": [
+    -100,
+    260
+   ],
+   "id": "stairs-mcp-get_status"
+  },
+  {
+   "parameters": {
+    "descriptionType": "manual",
+    "toolDescription": "기다리는 계획 사람 검토에 결정을 낸다. approve(승인 → Mechanics) · revise(고쳐서 다시 짜기 → Planner) · stop(중단). 게임플레이 메카닉 · 캐릭터 디자인 · 스토리보드는 바꿀 수 없다 (docs/rules/RULES.txt) — 그것을 바꾸라는 요청·고칠 점은 거절된다.",
+    "method": "POST",
+    "url": "http://127.0.0.1:8765/submit/plan",
+    "options": {},
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ \"decision\": $fromAI(\"decision\", \"approve | revise | stop\", \"string\"), \"notes\": $fromAI(\"notes\", \"계획 고칠 점 (revise일 때, 없으면 빈 문자열)\", \"string\"), \"drop\": $fromAI(\"drop\", \"뺄 일의 id, 쉼표로 (예: T4, T6 — 없으면 빈 문자열)\", \"string\") }) }}"
+   },
+   "name": "submit_plan_review",
+   "type": "n8n-nodes-base.httpRequestTool",
+   "typeVersion": 4.2,
+   "position": [
+    100,
+    260
+   ],
+   "id": "stairs-mcp-submit_plan_review"
+  },
+  {
+   "parameters": {
+    "descriptionType": "manual",
+    "toolDescription": "기다리는 디자인 사람 검토에 결정을 낸다. approve(승인 → Publisher) · revise(고쳐서 다시 만들기 → Designer) · stop(중단). 고칠 점은 한 줄에 '에셋 이름: 문제'. 게임플레이 메카닉 · 캐릭터 디자인 · 스토리보드는 바꿀 수 없다 (docs/rules/RULES.txt) — 그것을 바꾸라는 요청·고칠 점은 거절된다.",
+    "method": "POST",
+    "url": "http://127.0.0.1:8765/submit/design",
+    "options": {},
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ \"decision\": $fromAI(\"decision\", \"approve | revise | stop\", \"string\"), \"sprite\": $fromAI(\"sprite\", \"스프라이트 고칠 점 (없으면 빈 문자열)\", \"string\"), \"animation\": $fromAI(\"animation\", \"애니메이션 고칠 점 (없으면 빈 문자열)\", \"string\"), \"sound\": $fromAI(\"sound\", \"사운드 고칠 점 (없으면 빈 문자열)\", \"string\") }) }}"
+   },
+   "name": "submit_design_review",
+   "type": "n8n-nodes-base.httpRequestTool",
+   "typeVersion": 4.2,
+   "position": [
+    300,
+    260
+   ],
+   "id": "stairs-mcp-submit_design_review"
+  }
+ ],
+ "connections": {
+  "start_run": {
+   "ai_tool": [
+    [
+     {
+      "node": "MCP Server (승급의 계단)",
+      "type": "ai_tool",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "get_status": {
+   "ai_tool": [
+    [
+     {
+      "node": "MCP Server (승급의 계단)",
+      "type": "ai_tool",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "submit_plan_review": {
+   "ai_tool": [
+    [
+     {
+      "node": "MCP Server (승급의 계단)",
+      "type": "ai_tool",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "submit_design_review": {
+   "ai_tool": [
+    [
+     {
+      "node": "MCP Server (승급의 계단)",
+      "type": "ai_tool",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "settings": {
+  "executionOrder": "v1"
+ },
+ "pinData": {},
+ "active": false,
+ "id": "stairsMcp01",
+ "meta": {
+  "source": "tools/n8n/build_workflow.py",
+  "mcp_url": "http://localhost:5678/mcp/stairs"
+ }
+}

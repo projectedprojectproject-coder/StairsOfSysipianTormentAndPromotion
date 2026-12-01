@@ -60,7 +60,7 @@
 | `tools/sounds/` | 효과음 마스터링 `master_sfx.py`: 원본(`src/`) → 박 강조·300Hz 위 배음·크기 맞춤·찢어짐 방지 → `demo_api/assets` |
 | `stairs_agents/`, `prompts/`, `.claude/agents/` | 게임을 만드는 에이전트 파이프라인 (Planner, Mechanics, Designer — 하위 Sprite·Animation·Sounds, Developer, Publisher와 각각의 QA — Sprite QA·Animation QA·Sounds QA 포함). `python -m stairs_agents run --replay replay_api` |
 | `tools/n8n/` | 에이전트 그래프(`stairs_agents/graph.py`, LangGraph 꼴)의 n8n 워크플로 `stairs_design_loop.json` — 디자인 루프에 사람 검토(Human in the loop). 에이전트 서버 `python -m stairs_agents serve` |
-| `.mcp.json` | PixelLab MCP 서버(`pixellab`) — Designer 하위 에이전트(Sprite·Animation·Sounds)가 그림·동작·소리를 PixelLab으로 다시 만든다 (토큰 `PIXELLAB_API_TOKEN`) |
+| `.mcp.json` | PixelLab MCP 서버(`pixellab`) — Designer 하위 에이전트(Sprite·Animation·Sounds)가 그림·동작·소리를 PixelLab으로 다시 만든다 (토큰 `PIXELLAB_API_TOKEN`). n8n MCP 서버(`n8n`, `http://localhost:5678/mcp/stairs`) — Claude Code가 n8n 실행을 시작하고 사람 검토를 낸다 (`tools/n8n/stairs_mcp.json`) |
 | `docs/` | 기획서(`GDD.md`), 에셋 목록 등 |
 | `agent_map/` | 에이전트 맵(지금: `승급의계단_에이전트맵_v8.png`, 그리기 `tools/agent_map_png.py`), 에이전트별 코드·빌드 그림 |
 | `tests/` | 단위 테스트 (`python -m pytest tests`) |
