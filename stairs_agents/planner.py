@@ -80,6 +80,16 @@ def to_markdown(plan: dict) -> str:
         out += ["## 거절한 일 (규칙 위반)", ""]
         out += [f"- {t.get('title', '')} ({t.get('agent', '?')}): " + " / ".join(t["why"]) for t in plan["rejected"]]
         out.append("")
+    if plan.get("dropped"):
+        out += ["## 사람이 뺀 일", ""]
+        out += [f"- {t.get('id', '')} {t.get('title', '')} ({t.get('agent', '?')})" for t in plan["dropped"]]
+        out.append("")
+    if plan.get("review"):
+        r = plan["review"]
+        out += ["## 검토", "", f"- Planner QA 판정: {r.get('qa_verdict', '-')} · 사람의 결정: {r.get('decision', '-')} ({r.get('round', 1)}번째 계획)"]
+        if r.get("notes"):
+            out.append(f"- 사람의 고칠 점: {r['notes']}")
+        out.append("")
     return "\n".join(out)
 
 
@@ -143,6 +153,30 @@ return { page: page.id, root: root.id, columns: D.cols.length, rejected: D.rejec
 """
 
 
+def save_plan(paths: Paths, plan: dict) -> dict:
+    """plan.json · docs/PLAN.md · figma_plan.js를 한꺼번에 쓴다 (사람이 고친 계획도 이것으로)"""
+    out = paths.out / "plan"; out.mkdir(parents=True, exist_ok=True)
+    plan["created"] = time.strftime("%Y-%m-%d %H:%M")
+    plan["figma"] = {"file": FIGMA_FILE, "page": FIGMA_PAGE}
+    (out / "plan.json").write_text(json.dumps(plan, ensure_ascii=False, indent=1), encoding="utf-8")
+    (out / "figma_plan.js").write_text(figma_script(plan), encoding="utf-8")
+    md = to_markdown(plan)
+    (out / "PLAN.md").write_text(md, encoding="utf-8")
+    if paths.out.resolve() == (paths.root / "output").resolve():   # 기본 출력 폴더일 때만 저장소의 docs/PLAN.md를 (시험·다른 출력은 건드리지 않음)
+        (paths.docs / "PLAN.md").write_text(md, encoding="utf-8")
+    return plan
+
+
+def drop_tasks(plan: dict, ids) -> dict:
+    """사람이 뺀 일: tasks에서 빼서 dropped로 (다른 일의 depends_on에서도 뺀다)"""
+    ids = {str(i).strip() for i in ids if str(i).strip()}
+    keep = [t for t in plan["tasks"] if t.get("id") not in ids]
+    gone = [t for t in plan["tasks"] if t.get("id") in ids]
+    for t in keep:
+        t["depends_on"] = [d for d in t.get("depends_on", []) if d not in ids]
+    return {**plan, "tasks": keep, "dropped": plan.get("dropped", []) + [{**t, "why": ["사람 검토에서 뺌"]} for t in gone]}
+
+
 class PlannerAgent:
     name = "planner"
 
@@ -154,7 +188,7 @@ class PlannerAgent:
         parts = ["# 기획서 (GDD)\n" + read(p.docs / "GDD.md"), "# 공통 에셋 목록 (ASSET_LIST)\n" + read(p.docs / "ASSET_LIST.md")]
         qa = p.out / "qa_out"
         if qa.exists():
-            for f in sorted(qa.glob("*.json"))[:8]:
+            for f in [f for f in sorted(qa.glob("*_qa.json")) if f.name != "planner_qa.json"][:8]:
                 parts.append(f"# 지난 QA 보고서 ({f.name})\n" + read(f)[:6000])
         parts.append("# 영역 (touches에 쓰는 이름)\n" + "\n".join(f"- {k}: {v}" for k, v in AREAS.items()))
         parts.append("# 에이전트 (agent에 쓰는 이름)\n" + ", ".join(AGENTS))
@@ -162,26 +196,28 @@ class PlannerAgent:
             parts.append("# 사람의 요청\n" + request)
         return "\n\n".join(parts)
 
-    def run(self, request: str = "") -> dict:
+    def run(self, request: str = "", feedback: str | None = None, round_no: int = 1, drop: list | None = None) -> dict:
+        """feedback: Planner QA · 사람 검토가 돌려준 고칠 점. drop: 사람이 뺀 일의 id (다시 짠 계획에서도 뺀다)"""
         t0 = time.time()
         out = self.paths.out / "plan"
         if out.exists():
             shutil.rmtree(out)
         out.mkdir(parents=True)
+        ask = self._context(request) + "\n\n위 근거로 이번 차례의 계획을 JSON으로 써라."
+        if feedback:
+            ask += "\n\n" + feedback
         try:
-            raw = extract_json(self.llm.complete(self.name, "plan", load_prompt(self.paths, "planner"),
-                                                 self._context(request) + "\n\n위 근거로 이번 차례의 계획을 JSON으로 써라."))
+            raw = extract_json(self.llm.complete(self.name, "plan" + (f"_r{round_no}" if round_no > 1 else ""), load_prompt(self.paths, "planner"), ask))
         except LLMError as e:
             if not isinstance(self.llm, ReplayClient):
                 raise
             log.warning("[Planner] 재생 응답이 없어 기본 계획을 씀: %s", e)
             raw = json.loads(json.dumps(DEFAULT_PLAN))
         plan = enforce(raw)
-        plan["created"] = time.strftime("%Y-%m-%d %H:%M")
-        plan["figma"] = {"file": FIGMA_FILE, "page": FIGMA_PAGE}
-        (out / "plan.json").write_text(json.dumps(plan, ensure_ascii=False, indent=1), encoding="utf-8")
-        (out / "figma_plan.js").write_text(figma_script(plan), encoding="utf-8")
-        (self.paths.docs / "PLAN.md").write_text(to_markdown(plan), encoding="utf-8")
+        plan["round"] = round_no
+        if drop:
+            plan = drop_tasks(plan, drop)
+        save_plan(self.paths, plan)
         for r in plan["rejected"]:
             log.warning("[Planner] 거절: %s — %s", r.get("title"), " / ".join(r["why"]))
         log.info("[Planner] 완료: 일 %d개, 거절 %d개 (%.1f초) → output/plan/plan.json, docs/PLAN.md, Figma '%s'",

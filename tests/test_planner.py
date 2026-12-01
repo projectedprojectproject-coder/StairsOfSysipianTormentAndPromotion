@@ -80,7 +80,93 @@ class PlannerRun(unittest.TestCase):
     def test_graph_runs_plan_first(self):
         self.assertIn("plan", graph.NODES)
         self.assertIn(("init", "plan"), graph.EDGES)
-        self.assertIn(("plan", "mechanics"), graph.EDGES)
+        self.assertIn(("plan", "plan_qa"), graph.EDGES)
+
+
+class PlannerQA(unittest.TestCase):
+    def report(self, plan, last=None):
+        from stairs_agents.qa import QAReport
+        from stairs_agents.qa_planner import check_plan
+        rep = QAReport("planner"); check_plan(plan, rep, last); return rep
+
+    def test_default_plan_passes(self):
+        self.assertEqual(self.report(enforce(json.loads(json.dumps(DEFAULT_PLAN)))).verdict, "pass")
+
+    def test_catches_frozen_cycle_missing_dep_and_order(self):
+        plan = {"goal": "g", "tasks": [
+            task("하트를 5개로 늘린다", id="A", done_when="pytest 통과"),                                    # 규칙 (사람이 고친 계획도 다시 검사)
+            task("프레임 고침", touches=["art_quality"], agent="designer_sprite", id="B", depends_on=["C"], done_when="sprite_qa 통과"),
+            task("동작 점검", touches=["animation_quality"], agent="designer_animation", id="C", depends_on=["B"], done_when="anim_qa 통과"),
+            task("묶기", touches=["build"], agent="publisher", id="D", depends_on=["Z"], done_when="그냥")]}
+        rep = self.report(plan)
+        probs = " ".join(i["problem"] for i in rep.issues)
+        self.assertEqual(rep.verdict, "fail")
+        self.assertIn("하트", probs); self.assertIn("순환", probs); self.assertIn("없는 일", probs); self.assertIn("검사로 확인되지", probs)
+
+    def test_order_publisher_after_designer(self):
+        plan = {"goal": "g", "tasks": [task("프레임 고침", touches=["art_quality"], agent="designer_sprite", id="B", done_when="sprite_qa 통과"),
+                                       task("묶기", touches=["build"], agent="publisher", id="D", done_when="동작 확인 통과")]}
+        rep = self.report(plan)
+        self.assertEqual(rep.verdict, "revise")
+        self.assertTrue(any("D" == i["asset"] and "먼저 돌 수" in i["problem"] for i in rep.issues))
+
+    def test_last_qa_high_problem_must_be_planned(self):
+        last = {"designer": {"issues": [{"severity": "high", "asset": "[스프라이트] rival", "problem": "머리가 둘"}]}}
+        self.assertTrue(any("rival" in i["problem"] for i in self.report(enforce(json.loads(json.dumps(DEFAULT_PLAN))), last).issues))
+
+
+class PlanReview(unittest.TestCase):
+    """계획 사람 검토 (Human in the loop): 승인 · 고쳐서 다시 짜기 · 중단, 뺄 일"""
+
+    def ctx(self, d):
+        root = Path(d)
+        (root / "docs").mkdir(); (root / "prompts").mkdir()
+        for f in ("GDD.md", "ASSET_LIST.md"):
+            (root / "docs" / f).write_text((ROOT / "docs" / f).read_text(encoding="utf-8"), encoding="utf-8")
+        for f in ("planner.md", "qa_planner.md"):
+            (root / "prompts" / f).write_text((ROOT / "prompts" / f).read_text(encoding="utf-8"), encoding="utf-8")
+        (root / "replay").mkdir()
+        return graph.Context(ReplayClient(root / "replay"), Paths(root=root, out=root / "output"), make_designer=None)
+
+    def test_feedback_parsing_and_unknown_decision(self):
+        route, fb, drop = graph.plan_feedback({"round": 1, "qa_feedback": "# x\n- [mid] T6: 순서"},
+                                              {"계획 결정": "고쳐서 다시 짜기", "계획 고칠 점": "T2에 걷기 프레임도", "뺄 일 (id, 쉼표로)": "T4, T6"})
+        self.assertEqual((route, drop), ("revise", ["T4", "T6"]))
+        self.assertIn("[사람] T2에 걷기 프레임도", fb); self.assertIn("T6: 순서", fb); self.assertIn("규칙", fb)
+        with self.assertRaises(ValueError):   # 읽지 못한 결정을 승인으로 치지 않는다
+            graph.plan_feedback({}, {"계획 결정": "??"})
+
+    def test_revise_then_stop_never_reaches_mechanics(self):
+        with tempfile.TemporaryDirectory() as d:
+            ctx = self.ctx(d)
+            seen = []
+            answers = [{"계획 결정": "고쳐서 다시 짜기", "계획 고칠 점": "T7을 맨 끝에", "뺄 일 (id, 쉼표로)": "T4"}, {"계획 결정": "중단"}]
+            st = graph.run(ctx, {"max_rounds": 3}, plan_human=lambda s: (seen.append((s["planning"]["round"], s["planning"]["verdict"])), answers.pop(0))[1])
+            self.assertEqual(st["result"], "stopped")
+            self.assertEqual([r for r, _ in seen], [1, 2])
+            self.assertEqual([h["decision"] for h in st["planning"]["history"]], ["revise", "stop"])
+            self.assertNotIn("mechanics", [x["node"] for x in st["log"]])
+            plan = json.loads((ctx.paths.out / "plan" / "plan.json").read_text(encoding="utf-8"))
+            self.assertNotIn("T4", [t["id"] for t in plan["tasks"]])   # 사람이 뺀 일은 다시 짠 계획에서도 빠진다
+            self.assertEqual(plan["dropped"][0]["id"], "T4")
+
+    def test_approve_drops_tasks_and_records_review(self):
+        with tempfile.TemporaryDirectory() as d:
+            ctx = self.ctx(d)
+            s = graph.node_plan_qa(ctx, graph.node_plan(ctx, graph.node_init(ctx, {})))
+            self.assertIn("review_html", s["planning"])
+            s = graph.node_plan_review(ctx, s, {"계획 결정": "승인", "뺄 일 (id, 쉼표로)": "T4"})
+            self.assertEqual(s["planning"]["route"], "approve")
+            self.assertEqual(graph.CONDITIONAL["plan_review"][1]["approve"], "mechanics")
+            plan = json.loads((ctx.paths.out / "plan" / "plan.json").read_text(encoding="utf-8"))
+            self.assertNotIn("T4", [t["id"] for t in plan["tasks"]])
+            self.assertNotIn("T4", next(t for t in plan["tasks"] if t["id"] == "T6")["depends_on"])
+            self.assertEqual(plan["review"]["decision"], "approve")
+            self.assertIn("사람이 뺀 일", (ctx.paths.out / "plan" / "PLAN.md").read_text(encoding="utf-8"))
+
+    def test_plan_review_is_an_interrupt(self):
+        self.assertIn("plan_review", graph.INTERRUPTS)
+        self.assertIn(("plan", "plan_qa"), graph.EDGES); self.assertIn(("plan_qa", "plan_review"), graph.EDGES)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,113 @@
+"""Planner QA 에이전트 (Planner 확인) — 사람이 끼어들 수 있다.
+
+봄: Planner의 계획(output/plan/plan.json)이
+  1. 규칙을 지키는지: 게임플레이 메카닉 · 캐릭터 디자인 · 스토리보드를 바꾸는 일이 없는지 (plan_rules로 다시 검사 — 사람이 고친 계획도)
+  2. 짜임이 맞는지: id가 겹치지 않음, depends_on이 있는 일을 가리킴, 순환 없음
+  3. 순서가 맞는지: Animation은 Sprite 뒤, Publisher는 Designer·Developer 뒤, 전체 QA는 맨 끝
+  4. 끝나는 조건이 검사로 확인되는지: done_when에 검사 이름(QA·테스트·동작 확인)이 있음
+  5. 지난 QA가 지적한 문제(high)가 계획에 들어갔는지
+그다음 Claude 검토(prompts/qa_planner.md, 재생 응답이 없으면 건너뜀).
+출력: output/qa_out/planner_qa.md, .json. 판정 뒤에는 사람 검토(graph의 plan_review, n8n Wait 양식)가 승인 · 고쳐서 다시 짜기 · 중단을 고른다.
+"""
+from __future__ import annotations
+
+import json
+import time
+
+from .plan_rules import AGENTS, check_task
+from .qa import QAReport, ask_review, save
+from .util import Paths, read
+
+CHECKS = ("qa", "QA", "검사", "시험", "test", "pytest", "통과", "동작 확인", "validate", "run_all", "zip", "문제 0")
+AFTER = {"designer_animation": ["designer_sprite"], "publisher": ["designer_sprite", "designer_animation", "designer_sound", "developer"],
+         "qa": ["publisher"]}   # 이 에이전트의 일은 (있으면) 저 에이전트들의 일 뒤에
+
+
+def _ancestors(tasks: dict, tid: str) -> set:
+    seen, stack = set(), list(tasks[tid].get("depends_on", []))
+    while stack:
+        d = stack.pop()
+        if d in seen or d not in tasks:
+            continue
+        seen.add(d); stack += tasks[d].get("depends_on", [])
+    return seen
+
+
+def _cycle(tasks: dict) -> list:
+    state, out = {}, []
+    def visit(t, path):
+        if state.get(t) == 1:
+            out.append(" → ".join(path + [t])); return
+        if state.get(t) == 2 or t not in tasks:
+            return
+        state[t] = 1
+        for d in tasks[t].get("depends_on", []):
+            visit(d, path + [t])
+        state[t] = 2
+    for t in tasks:
+        visit(t, [])
+    return out
+
+
+def check_plan(plan: dict, rep: QAReport, last_qa: dict | None = None) -> None:
+    tasks = plan.get("tasks", [])
+    rep.check("목표", bool(str(plan.get("goal", "")).strip()), "goal이 비어 있음" if not plan.get("goal") else "", "mid", "plan.goal",
+              "이번 차례의 목표를 한 줄로")
+    rep.check("할 일", bool(tasks), "할 일이 하나도 없음" if not tasks else f"{len(tasks)}개", "high", "plan.tasks")
+    ids = [t.get("id") for t in tasks]
+    dup = sorted({i for i in ids if ids.count(i) > 1})
+    rep.check("id 겹침", not dup, f"겹치는 id: {dup}" if dup else "", "high", "plan.tasks", "id를 T1, T2 … 하나씩")
+    by = {t.get("id"): t for t in tasks}
+    for t in tasks:
+        why = check_task(t)
+        rep.check(f"규칙 {t.get('id')}", not why, " / ".join(why), "high", f"{t.get('id')} {t.get('title', '')}",
+                  "게임플레이 메카닉 · 캐릭터 디자인 · 스토리보드를 바꾸는 일은 빼거나, 그것을 그대로 두는 일로 다시 쓴다")
+        bad = [d for d in t.get("depends_on", []) if d not in by]
+        rep.check(f"먼저 {t.get('id')}", not bad, f"없는 일을 가리킴: {bad}" if bad else "", "high", t.get("id", "?"), "depends_on은 있는 일의 id만")
+        dw = str(t.get("done_when", ""))
+        rep.check(f"끝 {t.get('id')}", any(k in dw for k in CHECKS), f"끝나는 조건이 검사로 확인되지 않음: {dw!r}" if not any(k in dw for k in CHECKS) else "",
+                  "mid", t.get("id", "?"), "어느 QA·시험이 통과하면 끝인지 적는다 (예: anim_qa · joint_qa 통과)")
+    cyc = _cycle(by)
+    rep.check("순환", not cyc, f"순환: {cyc[:3]}" if cyc else "", "high", "depends_on", "순환을 끊는다")
+    if not cyc:
+        for t in tasks:
+            need = [o for o in tasks if o.get("agent") in AFTER.get(t.get("agent"), []) and o.get("id") != t.get("id")]
+            miss = [o["id"] for o in need if o["id"] not in _ancestors(by, t["id"])]
+            rep.check(f"순서 {t.get('id')}", not miss, f"{t.get('agent')} 일이 {miss}보다 먼저 돌 수 있음" if miss else "", "mid",
+                      t.get("id", "?"), "depends_on에 " + ", ".join(miss) + " 를 넣는다" if miss else "")
+    unk = [t.get("agent") for t in tasks if t.get("agent") not in AGENTS]
+    rep.check("에이전트", not unk, f"알 수 없는 에이전트: {unk}" if unk else "", "high", "agent")
+    # 지난 QA의 high 문제가 계획에 들어갔는지 (대상 이름이 계획 글에 나오는지)
+    text = json.dumps(tasks, ensure_ascii=False)
+    for name, r in (last_qa or {}).items():
+        highs = [i for i in r.get("issues", []) if i.get("severity") == "high"]
+        left = [i for i in highs if str(i.get("asset", "")).split(" ")[-1] not in text]
+        rep.check(f"지난 {name} QA", not left, f"계획에 없는 high 문제 {len(left)}개: " + "; ".join(f"{i['asset']}: {i['problem']}" for i in left[:3]) if left else "",
+                  "mid", f"{name}_qa", "이 문제를 고치는 일을 계획에 넣는다 (얼린 영역은 그대로 두고)")
+    rep.metrics.update({"할 일": len(tasks), "거절": len(plan.get("rejected", [])),
+                        "에이전트별": {a: sum(t.get("agent") == a for t in tasks) for a in AGENTS}})
+
+
+class PlannerQAAgent:
+    name = "qa_planner"
+
+    def __init__(self, llm, paths: Paths):
+        self.llm, self.paths = llm, paths
+
+    def run(self, round_no: int = 1) -> dict:
+        t0 = time.time(); rep = QAReport("planner")
+        src = self.paths.out / "plan" / "plan.json"
+        if not src.exists():
+            rep.check("계획", False, "output/plan/plan.json 없음", "high", fix="Planner를 먼저 실행한다")
+            return save(self.paths, rep, "Planner QA 보고서", t0)
+        plan = json.loads(read(src))
+        last = {}
+        for n in ("designer", "developer", "sprite", "animation", "sound", "screens"):
+            f = self.paths.out / "qa_out" / f"{n}_qa.json"
+            if f.exists():
+                last[n] = json.loads(read(f))
+        check_plan(plan, rep, last)
+        user = ("# 계획 (plan.json)\n" + json.dumps(plan, ensure_ascii=False, indent=1) +
+                "\n\n# 규칙 검사 결과\n" + json.dumps(rep.to_dict(), ensure_ascii=False, indent=1) + "\n\n위 출력 형식으로 검토하라.")
+        ask_review(self.llm, self.paths, rep, self.name, user, round_no=round_no)
+        return save(self.paths, rep, "Planner QA 보고서", t0)

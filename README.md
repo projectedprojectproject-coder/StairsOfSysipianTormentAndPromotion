@@ -71,7 +71,7 @@
 
 - **PixelLab으로 다시 만들기**: `python -m stairs_agents designer --art pixellab` — Sprite(사람 캐릭터·물건·배경) ∥ Sounds(효과음·음악) → Animation(동작 프레임, 시트로 묶기). 설계표는 `stairs_agents/pixellab_plan.py`, 결과는 `replay_pixellab/`에 저장해 같은 요청은 다시 보내지 않는다. 생성은 PixelLab 계정의 크레딧을 쓴다 (한꺼번에 다시 만들면 요청 128개). PixelLab 소리를 쓸 수 없는 계정이면 합성으로 만든다.
 - **Claude Code 세션**: `.mcp.json`의 PixelLab MCP 도구(`mcp__pixellab__*`)를 Designer 하위 에이전트가 쓴다.
-- **Planner (맨 앞)**: `python -m stairs_agents planner [--request "..."]` — 이번에 에이전트마다 할 일을 정리해 `output/plan/plan.json`, `docs/PLAN.md`, Figma 기획서 파일의 에이전트 계획 페이지(올리기 스크립트 `output/plan/figma_plan.js`, 서브에이전트 `stairs-planner`)에 둔다. Mechanics·Designer·Developer는 요청에 자기 할 일을 붙여 읽는다. **규칙: 게임플레이 메카닉 · 캐릭터 디자인 · 스토리보드는 바꿀 수 없다** — 이것을 바꾸는 일은 `stairs_agents/plan_rules.py`가 계획에서 빼고 거절 목록에 남긴다. n8n 그래프에서는 init → Planner → Mechanics.
+- **Planner (맨 앞)**: `python -m stairs_agents planner [--request "..."]` — 이번에 에이전트마다 할 일을 정리해 `output/plan/plan.json`, `docs/PLAN.md`, Figma 기획서 파일의 에이전트 계획 페이지(올리기 스크립트 `output/plan/figma_plan.js`, 서브에이전트 `stairs-planner`)에 둔다. Mechanics·Designer·Developer는 요청에 자기 할 일을 붙여 읽는다. **규칙: 게임플레이 메카닉 · 캐릭터 디자인 · 스토리보드는 바꿀 수 없다** — 이것을 바꾸는 일은 `stairs_agents/plan_rules.py`가 계획에서 빼고 거절 목록에 남긴다. 계획은 **Planner QA**(`python -m stairs_agents qa-planner`: 규칙 · 짜임 · 순서 · 끝나는 조건 · 지난 QA 문제)가 보고, 그 뒤 **사람이 끼어들어** 승인 · 고쳐서 다시 짜기 · 중단을 고른다(뺄 일도 고를 수 있다). 사람의 고칠 점도 규칙을 넘지 못한다. n8n 그래프에서는 init → Planner → Planner QA → 계획 사람 검토 → Mechanics, n8n 없이 `python -m stairs_agents graph [--answers 답.json]`.
 - **n8n 디자인 루프**: `tools/n8n/README.md` — Designer QA 뒤에 사람이 검토 화면(동작 미리보기·소리·QA 문제)을 보고 승인 / 고쳐서 다시 만들기 / 중단을 고른다. n8n 없이: `python -m stairs_agents graph`.
 
 ## Unity 판

@@ -390,6 +390,7 @@ def check_manifest(contract: dict, manifest: dict) -> list[str]:
   python -m stairs_agents run --replay replay       # 저장된 응답으로 실행 (API 키 불필요)
   python -m stairs_agents planner [--request "..."]  # 이번 계획 → output/plan/plan.json · docs/PLAN.md · Figma '에이전트 계획' 페이지 스크립트
                                                      #   (게임플레이 메카닉 · 캐릭터 디자인 · 스토리보드를 바꾸는 일은 거절)
+  python -m stairs_agents qa-planner --replay replay # Planner QA: 계획의 규칙 · 짜임 · 순서 · 끝나는 조건
   python -m stairs_agents mechanics|designer|developer|publisher [...]   # 에이전트 하나만 실행
   python -m stairs_agents qa --replay replay        # 이미 만든 결과물에 Designer QA, Developer QA만 실행
   python -m stairs_agents qa-designer|qa-developer  # QA 하나만
@@ -397,7 +398,8 @@ def check_manifest(contract: dict, manifest: dict) -> list[str]:
   python -m stairs_agents qa-screens --replay replay # Publisher가 찍은 화면을 컨셉 화면과 대조
   python -m stairs_agents designer --art pixellab   # Designer 하위 에이전트가 PixelLab으로 그림·동작·소리를 다시 만듦 (PIXELLAB_API_TOKEN)
   python -m stairs_agents serve --port 8765         # n8n 워크플로(tools/n8n)가 부르는 에이전트 HTTP 서버 (사람 검토 화면 포함)
-  python -m stairs_agents graph [--auto-approve]    # 같은 그래프(graph.py)를 n8n 없이: 디자인 루프의 사람 검토는 명령줄에서
+  python -m stairs_agents graph [--auto-approve] [--answers 답.json] [--request "..."]
+                                                    # 같은 그래프(graph.py)를 n8n 없이: 계획 · 디자인 루프의 사람 검토는 명령줄(또는 답 파일)에서
 """
 from __future__ import annotations
 
@@ -428,7 +430,7 @@ def make_llm(args):
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="stairs_agents", description="승급의 계단 에이전트 PoC")
-    ap.add_argument("command", choices=["serve", "graph", "run", "planner", "mechanics", "designer", "developer", "publisher", "qa", "qa-designer", "qa-developer", "qa-screens", "qa-sprite", "qa-animation", "qa-sound"])
+    ap.add_argument("command", choices=["serve", "graph", "run", "planner", "qa-planner", "mechanics", "designer", "developer", "publisher", "qa", "qa-designer", "qa-developer", "qa-screens", "qa-sprite", "qa-animation", "qa-sound"])
     ap.add_argument("--model", default=DEFAULT_MODEL, help=f"Claude 모델 (기본 {DEFAULT_MODEL})")
     ap.add_argument("--max-tokens", type=int, default=64000)
     ap.add_argument("--replay", help="저장된 응답 폴더로 실행 (API 호출 없음)")
@@ -445,6 +447,7 @@ def main(argv=None) -> int:
     ap.add_argument("--request", default="", help="planner: 사람의 요청 (얼린 영역을 바꾸라는 요청은 거절된다)")
     ap.add_argument("--port", type=int, default=8765, help="serve: 포트")
     ap.add_argument("--auto-approve", action="store_true", help="graph: 사람 검토를 묻지 않고 승인")
+    ap.add_argument("--answers", help="graph: 사람 검토의 답 JSON 파일 {\"plan_review\": [양식, ...], \"human_review\": [양식, ...]} (차례대로 쓰고, 다 쓰면 묻는다)")
     ap.add_argument("--max-rounds", type=int, default=3, help="graph: 디자인·개발 루프 최대 횟수 (1~11)")
     ap.add_argument("--no-publisher-test", action="store_true", help="graph: Publisher의 Playwright 동작 확인과 화면 대조를 건너뜀")
     args = ap.parse_args(argv)
@@ -475,8 +478,16 @@ def main(argv=None) -> int:
     if args.command == "graph":
         from . import graph
         ctx = graph.Context(llm, paths, make_designer, base_url=f"http://127.0.0.1:{args.port}")
-        st = graph.run(ctx, {"max_rounds": args.max_rounds, "publisher_test": not args.no_publisher_test},
-                       human=None if args.auto_approve else graph.ask_terminal)
+        human, plan_human = (None, None) if args.auto_approve else (graph.ask_terminal, graph.ask_plan_terminal)
+        if args.answers:
+            import json as _j
+            ans = _j.loads(Path(args.answers).read_text(encoding="utf-8"))
+            def from_file(kind, fallback):
+                q = list(ans.get(kind, []))
+                return lambda s: q.pop(0) if q else (fallback(s) if fallback else {"decision": "approve"})
+            human, plan_human = from_file("human_review", human), from_file("plan_review", plan_human)
+        st = graph.run(ctx, {"max_rounds": args.max_rounds, "publisher_test": not args.no_publisher_test, "request": args.request},
+                       human=human, plan_human=plan_human)
         print(f"그래프 끝: {st['result']} (output/graph_runs/{st['run_id']}.json)")
         return 0 if st["result"] == "done" else 1
     if args.command == "planner":
@@ -484,6 +495,9 @@ def main(argv=None) -> int:
         plan = PlannerAgent(llm, paths).run(args.request)
         print(f"계획: 일 {len(plan['tasks'])}개, 거절 {len(plan['rejected'])}개 → docs/PLAN.md, output/plan/figma_plan.js (Figma에 올리기: stairs-planner)")
         return 0
+    if args.command == "qa-planner":
+        from .qa_planner import PlannerQAAgent
+        return 1 if PlannerQAAgent(llm, paths).run()["verdict"] == "fail" else 0
     if args.command == "mechanics":
         result = MechanicsAgent(llm, paths).run()
         return 1 if result["problems"] and not result["skipped"] else 0
@@ -531,10 +545,14 @@ if __name__ == "__main__":
 LangGraph처럼:
   - 상태(state): 노드 사이를 오가는 JSON 하나. 노드는 state를 받아 새 state를 돌려준다 (node(ctx, state) -> state).
   - 간선(EDGES): 다음 노드. 조건 간선(CONDITIONAL): 라우터 함수가 고른 이름으로 간다 (QA 판정·사람의 결정).
-  - 끼어들기(INTERRUPTS): 사람이 검토할 때까지 멈추는 노드 — Designer QA 뒤의 human_review (Human in the loop).
+  - 끼어들기(INTERRUPTS): 사람이 검토할 때까지 멈추는 노드 — Planner QA 뒤의 plan_review, Designer QA 뒤의 human_review (Human in the loop).
   - 갈래(fan-out)와 합류(JOIN): mechanics 뒤에 디자인 갈래와 개발 갈래가 동시에, 둘 다 끝나면 publisher.
 
-맨 앞: init → plan(Planner: 계획 → plan.json · docs/PLAN.md · Figma '에이전트 계획') → mechanics
+계획 루프 (사람이 들어감):
+  plan(Planner: 계획 → plan.json · docs/PLAN.md · Figma '에이전트 계획') → plan_qa(Planner QA) → plan_review(사람)
+    ├ 승인 (뺄 일은 바로 뺌) → mechanics
+    ├ 고쳐서 다시 짜기 → plan (사람의 고칠 점 + Planner QA 고칠 점, 규칙이 사람의 요청보다 앞섬)
+    └ 중단 → finish
 
 디자인 루프 (사람이 들어감):
   design(Sprite ∥ Sounds → Animation) → design_qa(Designer QA + Sprite·Animation·Sounds QA) → human_review(사람)
@@ -560,6 +578,9 @@ TAGS = {"sprite": "[스프라이트]", "animation": "[애니메이션]", "sound"
 # 사람 검토 양식의 칸 이름 (n8n Wait 노드 양식과 같다)
 FORM = {"decision": "결정", "sprite": "스프라이트 고칠 점", "animation": "애니메이션 고칠 점", "sound": "사운드 고칠 점", "use_qa": "QA 고칠 점도 함께 보내기"}
 DECISIONS = {"승인": "approve", "고쳐서 다시 만들기": "revise", "중단": "stop"}
+# 계획 사람 검토 양식 (Planner QA 뒤, n8n Wait 노드 양식과 같다)
+PLAN_FORM = {"decision": "계획 결정", "notes": "계획 고칠 점", "drop": "뺄 일 (id, 쉼표로)", "use_qa": "Planner QA 고칠 점도 함께 보내기"}
+PLAN_DECISIONS = {"승인": "approve", "고쳐서 다시 짜기": "revise", "중단": "stop"}
 
 
 class Context:
@@ -583,9 +604,82 @@ def node_init(ctx, s):
 def node_plan(ctx, s):
     """Planner: 이번 계획 (얼린 영역 — 게임플레이 메카닉 · 캐릭터 디자인 · 스토리보드 — 을 바꾸는 일은 거절)"""
     from .planner import PlannerAgent
-    p = PlannerAgent(ctx.llm, ctx.paths).run(s.get("request", ""))
-    s["plan"] = {"tasks": len(p["tasks"]), "rejected": [r.get("title") for r in p["rejected"]], "figma": p["figma"]}
-    return _log(s, "plan", tasks=len(p["tasks"]), rejected=len(p["rejected"]))
+    pl = s.setdefault("planning", {}); pl.setdefault("round", 1)
+    p = PlannerAgent(ctx.llm, ctx.paths).run(s.get("request", ""), feedback=pl.get("next_feedback") or None,
+                                             round_no=pl["round"], drop=pl.get("drop") or None)
+    s["plan"] = {"tasks": len(p["tasks"]), "rejected": [r.get("title") for r in p["rejected"]], "figma": p["figma"],
+                 "list": [f"{t['id']} [{t['agent']}] {t['title']}" for t in p["tasks"]]}
+    return _log(s, "plan", round=pl["round"], tasks=len(p["tasks"]), rejected=len(p["rejected"]))
+
+
+def node_plan_qa(ctx, s):
+    """Planner QA: 규칙(얼린 영역) · 짜임 · 순서 · 끝나는 조건 · 지난 QA 문제가 들어갔는지. 판정 뒤에 사람 검토"""
+    from .qa import feedback_text
+    from .qa_planner import PlannerQAAgent
+    pl = s.setdefault("planning", {}); pl.setdefault("round", 1)
+    rep = PlannerQAAgent(ctx.llm, ctx.paths).run(round_no=pl["round"])
+    pl["verdict"] = rep["verdict"]
+    pl["issues"] = [{k: i.get(k, "") for k in ("severity", "asset", "problem", "fix")} for i in rep.get("issues", [])][:40]
+    pl["qa_feedback"] = feedback_text(rep, pl["round"] + 1)
+    pl["review_html"] = plan_form_html(ctx.paths, pl)
+    return _log(s, "plan_qa", verdict=pl["verdict"], issues=len(pl["issues"]))
+
+
+def plan_form_html(paths, pl: dict) -> str:
+    """n8n 계획 검토 양식에 넣을 요약 (할 일 표 + Planner QA 문제)"""
+    import html, json as _j
+    f = paths.out / "plan" / "plan.json"
+    plan = _j.loads(f.read_text(encoding="utf-8")) if f.exists() else {"tasks": []}
+    rows = "".join(f"<tr><td>{html.escape(t['id'])}</td><td>{html.escape(t['agent'])}</td><td>{html.escape(t['title'])}</td>"
+                   f"<td>{html.escape(t.get('done_when', ''))}</td><td>{html.escape(', '.join(t.get('depends_on', [])) or '-')}</td></tr>" for t in plan["tasks"])
+    iss = "".join(f"<li>[{html.escape(i['severity'])}] {html.escape(str(i['asset']))}: {html.escape(str(i['problem']))}</li>" for i in pl.get("issues", [])[:12])
+    return (f"<p><b>목표</b>: {html.escape(plan.get('goal', ''))}</p><p style='color:#A13D3D'><b>규칙</b>: 게임플레이 메카닉 · 캐릭터 디자인 · 스토리보드는 바꿀 수 없다 "
+            f"(사람의 고칠 점도 이 규칙으로 다시 검사한다)</p><table border=1 cellpadding=4><tr><th>ID</th><th>에이전트</th><th>할 일</th><th>끝</th><th>먼저</th></tr>{rows}</table>"
+            f"<p><b>Planner QA {html.escape(pl.get('verdict', ''))}</b></p><ul>{iss or '<li>문제 없음</li>'}</ul>")
+
+
+def plan_feedback(pl: dict, form: dict) -> tuple[str, str, list]:
+    """계획 검토 양식 → (route, Planner에게 줄 고칠 점, 뺄 일 id)"""
+    raw = str(form.get(PLAN_FORM["decision"]) or form.get("decision") or "").strip()
+    dec = PLAN_DECISIONS.get(raw) or (raw if raw in PLAN_DECISIONS.values() else None)
+    if dec is None:   # 읽지 못한 결정을 승인으로 치지 않는다
+        raise ValueError(f"계획 검토의 결정을 읽지 못함: {raw!r} (승인 / 고쳐서 다시 짜기 / 중단)")
+    notes = str(form.get(PLAN_FORM["notes"]) or form.get("notes") or "").strip()
+    drop = [x.strip() for x in str(form.get(PLAN_FORM["drop"]) or form.get("drop") or "").replace("，", ",").split(",") if x.strip()]
+    use_qa = form.get(PLAN_FORM["use_qa"], form.get("use_qa", True)) not in (False, "false", "아니오", [], "")
+    fb = [f"# 사람 검토가 돌려준 계획 고칠 점 ({pl.get('round', 1) + 1}번째 계획)",
+          "아래를 반영해 계획 전체를 다시 쓴다. 사람이 적은 것이 가장 먼저다. 규칙(게임플레이 메카닉 · 캐릭터 디자인 · 스토리보드는 바꿀 수 없음)은 사람의 요청보다 앞선다."]
+    fb += [f"- [high] [사람] {ln.strip().lstrip('-').strip()}" for ln in notes.splitlines() if ln.strip()]
+    if drop:
+        fb.append(f"- [high] [사람] 이 일은 빼라: {', '.join(drop)}")
+    if use_qa and pl.get("qa_feedback"):
+        fb += [ln for ln in pl["qa_feedback"].splitlines() if ln.startswith("- ")]
+    return dec, "\n".join(fb), drop
+
+
+def node_plan_review(ctx, s, form: dict | None = None):
+    """끼어들기 노드 (계획): 사람이 Planner QA 뒤의 계획을 보고 승인 · 고쳐서 다시 짜기 · 중단. 승인 때 뺄 일은 바로 뺀다"""
+    import json as _j
+    from .planner import drop_tasks, save_plan
+    pl = s.setdefault("planning", {}); pl.setdefault("round", 1)
+    route, fb, drop = plan_feedback(pl, form or {})
+    notes = str((form or {}).get(PLAN_FORM["notes"]) or (form or {}).get("notes") or "")
+    pl.setdefault("history", []).append({"round": pl["round"], "verdict": pl.get("verdict"), "decision": route, "notes": notes, "drop": drop})
+    if route == "revise" and pl["round"] >= s.get("max_rounds", 3):
+        route = "stop"; pl["stop_reason"] = f"최대 {s['max_rounds']}번을 다 씀"
+    f = ctx.paths.out / "plan" / "plan.json"
+    if f.exists():
+        plan = _j.loads(f.read_text(encoding="utf-8"))
+        if route == "approve" and drop:
+            plan = drop_tasks(plan, drop)
+        plan["review"] = {"qa_verdict": pl.get("verdict"), "decision": route, "round": pl["round"], "notes": notes}
+        save_plan(ctx.paths, plan)
+        s["plan"] = {**s.get("plan", {}), "tasks": len(plan["tasks"]), "list": [f"{t['id']} [{t['agent']}] {t['title']}" for t in plan["tasks"]]}
+    if route == "revise":
+        pl["next_feedback"] = fb; pl["drop"] = sorted(set(pl.get("drop", [])) | set(drop)); pl["round"] += 1
+    pl["route"] = route
+    pl.pop("review_html", None)
+    return _log(s, "plan_review", decision=route, drop=len(drop))
 
 
 def node_mechanics(ctx, s):
@@ -697,8 +791,10 @@ def node_screens_qa(ctx, s):
 
 def node_finish(ctx, s):
     s["finished"] = time.strftime("%Y-%m-%d %H:%M:%S")
-    s["result"] = "stopped" if s.get("design", {}).get("route") == "stop" else "done"
-    out = {k: v for k, v in s.items() if k != "design"} | {"design": {k: v for k, v in s.get("design", {}).items() if k != "review_html"}}
+    s["result"] = "stopped" if "stop" in (s.get("design", {}).get("route"), s.get("planning", {}).get("route")) else "done"
+    out = {k: v for k, v in s.items() if k not in ("design", "planning")} | {
+        "design": {k: v for k, v in s.get("design", {}).items() if k != "review_html"},
+        "planning": {k: v for k, v in s.get("planning", {}).items() if k != "review_html"}}
     write_json(ctx.paths.out / "graph_runs" / f"{s['run_id']}.json", out)
     return _log(s, "finish", result=s["result"])
 
@@ -709,22 +805,33 @@ def _log(s, node, **kw):
     return s
 
 
-NODES = {"init": node_init, "plan": node_plan, "mechanics": node_mechanics, "design": node_design, "design_qa": node_design_qa,
+NODES = {"init": node_init, "plan": node_plan, "plan_qa": node_plan_qa, "plan_review": node_plan_review, "mechanics": node_mechanics, "design": node_design, "design_qa": node_design_qa,
          "human_review": node_human_review, "developer": node_developer, "developer_qa": node_developer_qa,
          "publisher": node_publisher, "screens_qa": node_screens_qa, "finish": node_finish}
-INTERRUPTS = {"human_review"}
-EDGES = [(START, "init"), ("init", "plan"), ("plan", "mechanics"), ("mechanics", "design"), ("mechanics", "developer"),   # 갈래 둘
+INTERRUPTS = {"plan_review", "human_review"}
+EDGES = [(START, "init"), ("init", "plan"), ("plan", "plan_qa"), ("plan_qa", "plan_review"), ("mechanics", "design"), ("mechanics", "developer"),   # 갈래 둘
          ("design", "design_qa"), ("design_qa", "human_review"), ("developer", "developer_qa"),
          (JOIN, "publisher"), ("publisher", "screens_qa"), ("screens_qa", "finish"), ("finish", END)]
-CONDITIONAL = {"human_review": (lambda s: s["design"]["route"], {"approve": JOIN, "revise": "design", "stop": "finish"}),
+CONDITIONAL = {"plan_review": (lambda s: s["planning"]["route"], {"approve": "mechanics", "revise": "plan", "stop": "finish"}),
+               "human_review": (lambda s: s["design"]["route"], {"approve": JOIN, "revise": "design", "stop": "finish"}),
                "developer_qa": (lambda s: s["dev"]["route"], {"pass": JOIN, "revise": "developer"})}
 BRANCHES = {"design": ["design", "design_qa", "human_review"], "dev": ["developer", "developer_qa"]}   # JOIN이 기다리는 두 갈래
 
 
-def run(ctx: Context, state: dict | None = None, human=None) -> dict:
-    """n8n 없이 그래프를 돈다. human(state) -> 양식 답(dict): 끼어들기 노드에서 사람에게 묻는 함수 (명령줄 입력, 시험의 자동 답)"""
+def run(ctx: Context, state: dict | None = None, human=None, plan_human=None) -> dict:
+    """n8n 없이 그래프를 돈다. human(state) -> 양식 답(dict): 디자인 사람 검토에서 묻는 함수, plan_human(state): 계획 사람 검토에서 묻는 함수
+    (명령줄 입력, 답 파일, 시험의 자동 답). 없으면 승인"""
     s = node_init(ctx, state or {})
-    s = node_mechanics(ctx, node_plan(ctx, s))
+    # 계획 루프 (사람이 들어감): plan → plan_qa → plan_review
+    while True:
+        s = node_plan_qa(ctx, node_plan(ctx, s))
+        s = node_plan_review(ctx, s, plan_human(s) if plan_human else {"decision": "approve"})
+        nxt = CONDITIONAL["plan_review"][1][CONDITIONAL["plan_review"][0](s)]
+        if nxt != "plan":
+            break
+    if nxt == "finish":
+        return node_finish(ctx, s)
+    s = node_mechanics(ctx, s)
     # 갈래 1: 디자인 루프 (사람이 들어감)
     while True:
         s = node_design_qa(ctx, node_design(ctx, s))
@@ -741,6 +848,22 @@ def run(ctx: Context, state: dict | None = None, human=None) -> dict:
             break
     s = node_screens_qa(ctx, node_publisher(ctx, s))
     return node_finish(ctx, s)
+
+
+def ask_plan_terminal(s: dict) -> dict:
+    """명령줄 계획 검토: 할 일 목록과 Planner QA 문제를 보여 주고 결정 · 고칠 점 · 뺄 일을 묻는다"""
+    pl = s["planning"]
+    print(f"\n=== 계획 사람 검토 ({pl['round']}번째) — Planner QA 판정 {pl.get('verdict')}, 문제 {len(pl.get('issues', []))}개 (docs/PLAN.md)")
+    for ln in s.get("plan", {}).get("list", []):
+        print("  " + ln)
+    for i in pl.get("issues", [])[:15]:
+        print(f"  ! [{i['severity']}] {i['asset']}: {i['problem']}")
+    dec = input("결정 (1 승인 / 2 고쳐서 다시 짜기 / 3 중단) > ").strip()
+    form = {PLAN_FORM["decision"]: {"1": "승인", "2": "고쳐서 다시 짜기", "3": "중단"}.get(dec, "승인")}
+    form[PLAN_FORM["drop"]] = input("뺄 일 id (쉼표로, 없으면 Enter) > ")
+    if form[PLAN_FORM["decision"]] == "고쳐서 다시 짜기":
+        form[PLAN_FORM["notes"]] = input("계획 고칠 점 (없으면 Enter) > ")
+    return form
 
 
 def ask_terminal(s: dict) -> dict:
@@ -767,6 +890,8 @@ def ask_terminal(s: dict) -> dict:
 
   POST /node/<이름>   본문 = state(JSON) → 그 노드를 돌린 새 state. 이름: init, plan, mechanics, design, design_qa, developer,
                       developer_qa, publisher, screens_qa, finish
+  POST /node/plan_review   본문 = {"run_id" 또는 "state", "form": n8n 계획 사람 검토 양식의 답} → route가 정해진 state
+  GET  /plan               계획 사람 검토 화면 (할 일 표 · Planner QA 문제 · 결정 양식 열기)
   POST /node/human_review  본문 = {"state": Designer QA 뒤의 state, "form": n8n 사람 검토 양식의 답} → route가 정해진 state
   POST /notify        본문 = {"run_id", "form_url"} — n8n이 사람 검토 양식의 주소($execution.resumeFormUrl, 서명 포함)를 알린다.
                       검토 화면에 "결정 양식 열기" 단추로 나오고 로그에 찍힌다. 돌려줌: 모아 둔 state (Wait 노드 양식이 쓴다)
@@ -835,6 +960,11 @@ def make_handler(ctx: graph.Context):
             if u.path == "/graph":
                 return self._send(200, {"nodes": list(graph.NODES), "edges": graph.EDGES, "interrupts": sorted(graph.INTERRUPTS),
                                         "conditional": {k: v[1] for k, v in graph.CONDITIONAL.items()}})
+            if u.path == "/plan":
+                pl = LAST.get("planning") or {}
+                link = f"<p><a href='{pl['form_url']}'>결정 양식 열기</a></p>" if pl.get("form_url") else "<p>n8n 계획 검토 양식이 아직 없음</p>"
+                body = graph.plan_form_html(ctx.paths, pl) if pl else "<p>아직 계획 없음</p>"
+                return self._send(200, f"<!doctype html><meta charset=utf-8><title>계획 사람 검토</title><h1>계획 사람 검토</h1>{body}{link}", "text/html; charset=utf-8")
             if u.path == "/review":
                 d = LAST.get("design")
                 if d and q.get("round") and str(d.get("round")) != q["round"][0]:
@@ -856,8 +986,12 @@ def make_handler(ctx: graph.Context):
             if u.path == "/notify":
                 body = json.loads(self.rfile.read(int(self.headers.get("Content-Length") or 0)) or b"{}")
                 st = dict(_stored(ctx.paths, body.get("run_id")))
-                d = dict(st.get("design", {})); d["form_url"] = body.get("form_url"); st["design"] = d
-                _remember(ctx.paths, st); LAST["design"] = d
+                key = "planning" if body.get("kind") == "plan" else "design"
+                d = dict(st.get(key, {})); d["form_url"] = body.get("form_url"); st[key] = d
+                _remember(ctx.paths, st); LAST[key] = d
+                if key == "planning":
+                    log.info("[서버] 계획 사람 검토를 기다림 (%s번째): 검토 화면 %s/plan · 결정 양식 %s", d.get("round"), ctx.base_url, d.get("form_url"))
+                    return self._send(200, st)
                 log.info("[서버] 사람 검토를 기다림 (%s번째): 검토 화면 %s · 결정 양식 %s", d.get("round"), d.get("review_url"), d.get("form_url"))
                 return self._send(200, st)
             if not u.path.startswith("/node/"):
@@ -869,14 +1003,15 @@ def make_handler(ctx: graph.Context):
                 body = json.loads(self.rfile.read(int(self.headers.get("Content-Length") or 0)) or b"{}")
                 rid = body.get("run_id") or (body.get("state") or {}).get("run_id")
                 with LOCKS[LOCK_OF.get(name, "main")]:
-                    if name == "human_review":
+                    if name in ("human_review", "plan_review"):
                         state = {**_stored(ctx.paths, rid), **(body.get("state") or {})} if rid else (body.get("state") or {})
-                        st = graph.node_human_review(ctx, state, body.get("form") or {})
+                        st = graph.NODES[name](ctx, state, body.get("form") or {})
                     else:
                         st = graph.NODES[name](ctx, {**_stored(ctx.paths, rid), **body} if rid else body)
                 _remember(ctx.paths, st)
-                if "design" in st:
-                    LAST["design"] = st["design"]
+                for key in ("design", "planning"):
+                    if key in st:
+                        LAST[key] = st[key]
                 self._send(200, st)
             except Exception as e:   # n8n에 오류를 그대로 보여 준다
                 log.error("[서버] %s 실패: %s", name, e)
@@ -1034,6 +1169,7 @@ n8n 노드와 그래프의 대응:
   조건 간선            → Switch (state.design.route · state.dev.route)
   끼어들기 human_review → HTTP POST /notify(서명된 양식 주소를 알림) → Wait (양식 제출로 다시 시작: 사람 검토 양식)
                          → HTTP POST /node/human_review
+  끼어들기 plan_review  → HTTP POST /notify(kind=plan) → Wait (계획 사람 검토 양식) → HTTP POST /node/plan_review → Switch (state.planning.route)
   JOIN                 → Merge (두 갈래가 다 올 때까지 기다림)
 개발 갈래가 위에 있어 n8n이 먼저 돌고(v1 실행 순서), 디자인 갈래는 사람 검토에서 멈췄다가 양식을 내면 이어 간다.
 --check: 저장된 JSON이 지금 그래프로 만든 것과 같은지 (다르면 종료 코드 1)
@@ -1051,6 +1187,8 @@ from stairs_agents import graph  # noqa: E402
 
 OUT = Path(__file__).resolve().parent / "stairs_design_loop.json"
 F = graph.FORM
+PF = graph.PLAN_FORM
+SHIFT = 900   # 계획 루프 자리만큼 Mechanics부터 오른쪽으로
 
 
 def http(name, node, url, body, pos, note=""):
@@ -1075,7 +1213,7 @@ def switch(name, key, routes, pos):
 def build(url: str) -> dict:
     n = []
     n.append({"parameters": {"formTitle": "승급의 계단 — 에이전트 파이프라인 시작",
-                             "formDescription": "Planner → Mechanics → (Designer 디자인 루프 + 사람 검토) ∥ (Developer 개발 루프) → Publisher. 에이전트 서버: " + url,
+                             "formDescription": "Planner → Planner QA → 계획 사람 검토 → Mechanics → (Designer 디자인 루프 + 사람 검토) ∥ (Developer 개발 루프) → Publisher. 에이전트 서버: " + url,
                              "formFields": {"values": [{"fieldLabel": "최대 반복", "fieldType": "number", "placeholder": "3 (1~11)"},
                                                        {"fieldLabel": "요청", "fieldType": "textarea", "placeholder": "Planner에게: 이번에 할 일 (게임플레이 메카닉 · 캐릭터 디자인 · 스토리보드는 바꿀 수 없음)"},
                                                        {"fieldLabel": "Publisher 동작 확인", "fieldType": "dropdown",
@@ -1090,7 +1228,7 @@ def build(url: str) -> dict:
                  f"request: $json.body?.request ?? $json['요청'] ?? '', agent_url: '{url}' }}) }}}}")
     n.append(http("준비 (init)", "init", url, init_body, [240, 400], "state를 만든다: run_id, max_rounds"))
     n.append(http("Planner", "plan", url, STATE, [420, 400], "이번 계획 → plan.json · docs/PLAN.md · Figma '에이전트 계획'. 게임플레이 메카닉 · 캐릭터 디자인 · 스토리보드를 바꾸는 일은 거절"))
-    n.append(http("Mechanics", "mechanics", url, STATE, [600, 400], "기획서 04 → mechanics.json"))
+    n.append(http("Mechanics", "mechanics", url, STATE, [600, 400], "기획서 04 → mechanics.json (계획이 승인된 뒤)"))
     # 개발 갈래 (위, 자동 루프)
     n.append(http("Developer", "developer", url, STATE, [760, 160], "index.html · game.js · sprite_definition.json"))
     n.append(http("Developer QA", "developer_qa", url, STATE, [1000, 160], "판정이 pass가 아니면 고칠 점과 함께 Developer로"))
@@ -1132,13 +1270,46 @@ def build(url: str) -> dict:
     n.append(http("끝 (finish)", "finish", url, STATE, [2700, 400], "output/graph_runs/<run_id>.json"))
     n.append(http("중단 (finish)", "finish", url, "={{ JSON.stringify({ run_id: $json.run_id }) }}", [1980, 820], "사람이 중단을 골랐거나 최대 반복을 다 씀"))
 
+    for x in n:   # 계획 루프 자리를 비운다
+        if x["position"][0] >= 600:
+            x["position"] = [x["position"][0] + SHIFT, x["position"][1]]
+    # 계획 루프 (사람이 들어감): Planner → Planner QA → 알림 → 계획 사람 검토(Wait) → 반영 → 계획 결정
+    n.append(http("Planner QA", "plan_qa", url, STATE, [600, 400], "규칙(얼린 셋) · 짜임 · 순서 · 끝나는 조건 · 지난 QA 문제. 계획 검토 양식 요약(planning.review_html)"))
+    n.append({"parameters": {"method": "POST", "url": f"{url}/notify", "sendBody": True, "specifyBody": "json",
+                             "jsonBody": "={{ JSON.stringify({ run_id: $json.run_id, kind: 'plan', form_url: $execution.resumeFormUrl }) }}", "options": {"timeout": 60000}},
+              "name": "계획 검토 알림", "type": "n8n-nodes-base.httpRequest", "typeVersion": 4.2, "position": [780, 560], "id": "stairs-notify-plan",
+              "notes": "서명된 계획 검토 양식 주소를 에이전트 서버에 알린다 → GET /plan 의 '결정 양식 열기'"})
+    n.append({"parameters": {"resume": "form", "formTitle": "계획 사람 검토",
+                             "formDescription": "={{ '<b>' + $json.planning.round + '번째</b> 계획. Planner QA 판정: <b>' + $json.planning.verdict + '</b>. "
+                                                "게임플레이 메카닉 · 캐릭터 디자인 · 스토리보드는 바꿀 수 없다 (사람의 고칠 점도 다시 검사한다)' }}",
+                             "formFields": {"values": [
+                                 {"fieldLabel": "계획", "fieldType": "html", "html": "={{ $json.planning.review_html }}"},
+                                 {"fieldLabel": PF["decision"], "fieldType": "dropdown", "requiredField": True,
+                                  "fieldOptions": {"values": [{"option": k} for k in graph.PLAN_DECISIONS]}},
+                                 {"fieldLabel": PF["notes"], "fieldType": "textarea", "placeholder": "T2: 막기 프레임만이 아니라 걷기 프레임도"},
+                                 {"fieldLabel": PF["drop"], "fieldType": "text", "placeholder": "T4, T6"},
+                                 {"fieldLabel": PF["use_qa"], "fieldType": "dropdown", "fieldOptions": {"values": [{"option": "예"}, {"option": "아니오"}]}}]},
+                             "options": {}},
+              "name": "계획 사람 검토 (Human in the loop)", "type": "n8n-nodes-base.wait", "typeVersion": 1.1, "position": [960, 560],
+              "webhookId": "stairs-plan-review", "id": "stairs-plan-review",
+              "notes": "여기서 멈춘다. 승인 → Mechanics (뺄 일은 바로 뺌), 고쳐서 다시 짜기 → Planner, 중단 → 끝"})
+    n.append(http("계획 검토 반영", "plan_review", url,
+                  "={{ JSON.stringify({ run_id: $('준비 (init)').first().json.run_id, form: $json }) }}", [1140, 560],
+                  "사람의 고칠 점 · 뺄 일 + Planner QA 고칠 점을 다음 계획에"))
+    n.append(switch("계획 결정", "planning.route", [("approve", "승인"), ("revise", "고쳐서 다시"), ("stop", "중단")], [1320, 400]))
+
     def to(*names):
         return [{"node": x, "type": "main", "index": i} for x, i in names]
     c = {
         "시작 양식": {"main": [to(("준비 (init)", 0))]},
         "시작 웹훅": {"main": [to(("준비 (init)", 0))]},
         "준비 (init)": {"main": [to(("Planner", 0))]},
-        "Planner": {"main": [to(("Mechanics", 0))]},
+        "Planner": {"main": [to(("Planner QA", 0))]},
+        "Planner QA": {"main": [to(("계획 검토 알림", 0))]},
+        "계획 검토 알림": {"main": [to(("계획 사람 검토 (Human in the loop)", 0))]},
+        "계획 사람 검토 (Human in the loop)": {"main": [to(("계획 검토 반영", 0))]},
+        "계획 검토 반영": {"main": [to(("계획 결정", 0))]},
+        "계획 결정": {"main": [to(("Mechanics", 0)), to(("Planner", 0)), to(("중단 (finish)", 0))]},
         "Mechanics": {"main": [to(("Developer", 0), ("Designer (Sprite ∥ Sounds → Animation)", 0))]},
         "Developer": {"main": [to(("Developer QA", 0))]},
         "Developer QA": {"main": [to(("개발 판정", 0))]},
@@ -1153,7 +1324,7 @@ def build(url: str) -> dict:
         "Publisher": {"main": [to(("화면 대조 QA", 0))]},
         "화면 대조 QA": {"main": [to(("끝 (finish)", 0))]},
     }
-    return {"name": "승급의 계단 — 에이전트 그래프 (디자인 루프 Human in the loop)", "nodes": n, "connections": c,
+    return {"name": "승급의 계단 — 에이전트 그래프 (계획 · 디자인 루프 Human in the loop)", "nodes": n, "connections": c,
             "settings": {"executionOrder": "v1"}, "pinData": {}, "active": False, "id": "stairsDesignLoop01",
             "meta": {"source": "tools/n8n/build_workflow.py ← stairs_agents/graph.py", "graph_nodes": list(graph.NODES),
                      "interrupts": sorted(graph.INTERRUPTS)}}

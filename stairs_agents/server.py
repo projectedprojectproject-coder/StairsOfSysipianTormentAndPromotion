@@ -4,6 +4,8 @@
 
   POST /node/<이름>   본문 = state(JSON) → 그 노드를 돌린 새 state. 이름: init, plan, mechanics, design, design_qa, developer,
                       developer_qa, publisher, screens_qa, finish
+  POST /node/plan_review   본문 = {"run_id" 또는 "state", "form": n8n 계획 사람 검토 양식의 답} → route가 정해진 state
+  GET  /plan               계획 사람 검토 화면 (할 일 표 · Planner QA 문제 · 결정 양식 열기)
   POST /node/human_review  본문 = {"state": Designer QA 뒤의 state, "form": n8n 사람 검토 양식의 답} → route가 정해진 state
   POST /notify        본문 = {"run_id", "form_url"} — n8n이 사람 검토 양식의 주소($execution.resumeFormUrl, 서명 포함)를 알린다.
                       검토 화면에 "결정 양식 열기" 단추로 나오고 로그에 찍힌다. 돌려줌: 모아 둔 state (Wait 노드 양식이 쓴다)
@@ -72,6 +74,11 @@ def make_handler(ctx: graph.Context):
             if u.path == "/graph":
                 return self._send(200, {"nodes": list(graph.NODES), "edges": graph.EDGES, "interrupts": sorted(graph.INTERRUPTS),
                                         "conditional": {k: v[1] for k, v in graph.CONDITIONAL.items()}})
+            if u.path == "/plan":
+                pl = LAST.get("planning") or {}
+                link = f"<p><a href='{pl['form_url']}'>결정 양식 열기</a></p>" if pl.get("form_url") else "<p>n8n 계획 검토 양식이 아직 없음</p>"
+                body = graph.plan_form_html(ctx.paths, pl) if pl else "<p>아직 계획 없음</p>"
+                return self._send(200, f"<!doctype html><meta charset=utf-8><title>계획 사람 검토</title><h1>계획 사람 검토</h1>{body}{link}", "text/html; charset=utf-8")
             if u.path == "/review":
                 d = LAST.get("design")
                 if d and q.get("round") and str(d.get("round")) != q["round"][0]:
@@ -93,8 +100,12 @@ def make_handler(ctx: graph.Context):
             if u.path == "/notify":
                 body = json.loads(self.rfile.read(int(self.headers.get("Content-Length") or 0)) or b"{}")
                 st = dict(_stored(ctx.paths, body.get("run_id")))
-                d = dict(st.get("design", {})); d["form_url"] = body.get("form_url"); st["design"] = d
-                _remember(ctx.paths, st); LAST["design"] = d
+                key = "planning" if body.get("kind") == "plan" else "design"
+                d = dict(st.get(key, {})); d["form_url"] = body.get("form_url"); st[key] = d
+                _remember(ctx.paths, st); LAST[key] = d
+                if key == "planning":
+                    log.info("[서버] 계획 사람 검토를 기다림 (%s번째): 검토 화면 %s/plan · 결정 양식 %s", d.get("round"), ctx.base_url, d.get("form_url"))
+                    return self._send(200, st)
                 log.info("[서버] 사람 검토를 기다림 (%s번째): 검토 화면 %s · 결정 양식 %s", d.get("round"), d.get("review_url"), d.get("form_url"))
                 return self._send(200, st)
             if not u.path.startswith("/node/"):
@@ -106,14 +117,15 @@ def make_handler(ctx: graph.Context):
                 body = json.loads(self.rfile.read(int(self.headers.get("Content-Length") or 0)) or b"{}")
                 rid = body.get("run_id") or (body.get("state") or {}).get("run_id")
                 with LOCKS[LOCK_OF.get(name, "main")]:
-                    if name == "human_review":
+                    if name in ("human_review", "plan_review"):
                         state = {**_stored(ctx.paths, rid), **(body.get("state") or {})} if rid else (body.get("state") or {})
-                        st = graph.node_human_review(ctx, state, body.get("form") or {})
+                        st = graph.NODES[name](ctx, state, body.get("form") or {})
                     else:
                         st = graph.NODES[name](ctx, {**_stored(ctx.paths, rid), **body} if rid else body)
                 _remember(ctx.paths, st)
-                if "design" in st:
-                    LAST["design"] = st["design"]
+                for key in ("design", "planning"):
+                    if key in st:
+                        LAST[key] = st[key]
                 self._send(200, st)
             except Exception as e:   # n8n에 오류를 그대로 보여 준다
                 log.error("[서버] %s 실패: %s", name, e)

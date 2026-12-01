@@ -1,10 +1,10 @@
 {
- "name": "승급의 계단 — 에이전트 그래프 (디자인 루프 Human in the loop)",
+ "name": "승급의 계단 — 에이전트 그래프 (계획 · 디자인 루프 Human in the loop)",
  "nodes": [
   {
    "parameters": {
     "formTitle": "승급의 계단 — 에이전트 파이프라인 시작",
-    "formDescription": "Planner → Mechanics → (Designer 디자인 루프 + 사람 검토) ∥ (Developer 개발 루프) → Publisher. 에이전트 서버: http://127.0.0.1:8765",
+    "formDescription": "Planner → Planner QA → 계획 사람 검토 → Mechanics → (Designer 디자인 루프 + 사람 검토) ∥ (Developer 개발 루프) → Publisher. 에이전트 서버: http://127.0.0.1:8765",
     "formFields": {
      "values": [
       {
@@ -118,10 +118,10 @@
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
    "position": [
-    600,
+    1500,
     400
    ],
-   "notes": "기획서 04 → mechanics.json",
+   "notes": "기획서 04 → mechanics.json (계획이 승인된 뒤)",
    "id": "stairs-mechanics-600-400"
   },
   {
@@ -139,7 +139,7 @@
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
    "position": [
-    760,
+    1660,
     160
    ],
    "notes": "index.html · game.js · sprite_definition.json",
@@ -160,7 +160,7 @@
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
    "position": [
-    1000,
+    1900,
     160
    ],
    "notes": "판정이 pass가 아니면 고칠 점과 함께 Developer로",
@@ -226,7 +226,7 @@
    "type": "n8n-nodes-base.switch",
    "typeVersion": 3.2,
    "position": [
-    1240,
+    2140,
     160
    ],
    "id": "stairs-switch-dev.route"
@@ -246,7 +246,7 @@
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
    "position": [
-    760,
+    1660,
     640
    ],
    "notes": "Designer 조율자: 하위 에이전트 Sprite · Sounds 동시, 그다음 Animation. --art pixellab이면 PixelLab으로",
@@ -267,7 +267,7 @@
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
    "position": [
-    1000,
+    1900,
     640
    ],
    "notes": "공통 규칙 + 하위 QA 셋. 사람 검토 양식에 넣을 요약(review_html)과 검토 화면 주소(review_url)를 만든다",
@@ -288,7 +288,7 @@
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
    "position": [
-    1120,
+    2020,
     820
    ],
    "id": "stairs-notify",
@@ -361,7 +361,7 @@
    "type": "n8n-nodes-base.wait",
    "typeVersion": 1.1,
    "position": [
-    1240,
+    2140,
     640
    ],
    "webhookId": "stairs-human-review",
@@ -383,7 +383,7 @@
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
    "position": [
-    1480,
+    2380,
     640
    ],
    "notes": "사람의 고칠 점을 [스프라이트]·[애니메이션]·[사운드] 표시로 바꿔 QA 고칠 점과 함께 다음 차례에",
@@ -473,7 +473,7 @@
    "type": "n8n-nodes-base.switch",
    "typeVersion": 3.2,
    "position": [
-    1720,
+    2620,
     640
    ],
    "id": "stairs-switch-design.route"
@@ -490,7 +490,7 @@
    "type": "n8n-nodes-base.merge",
    "typeVersion": 3.2,
    "position": [
-    1980,
+    2880,
     400
    ],
    "id": "stairs-join"
@@ -510,7 +510,7 @@
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
    "position": [
-    2220,
+    3120,
     400
    ],
    "notes": "변환 · 연결 · Playwright 동작 확인 · zip",
@@ -531,7 +531,7 @@
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
    "position": [
-    2460,
+    3360,
     400
    ],
    "notes": "Publisher 화면 ↔ 컨셉 05",
@@ -552,7 +552,7 @@
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
    "position": [
-    2700,
+    3600,
     400
    ],
    "notes": "output/graph_runs/<run_id>.json",
@@ -573,11 +573,232 @@
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
    "position": [
-    1980,
+    2880,
     820
    ],
    "notes": "사람이 중단을 골랐거나 최대 반복을 다 씀",
    "id": "stairs-finish-1980-820"
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8765/node/plan_qa",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify($json) }}",
+    "options": {
+     "timeout": 3600000
+    }
+   },
+   "name": "Planner QA",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    600,
+    400
+   ],
+   "notes": "규칙(얼린 셋) · 짜임 · 순서 · 끝나는 조건 · 지난 QA 문제. 계획 검토 양식 요약(planning.review_html)",
+   "id": "stairs-plan_qa-600-400"
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8765/notify",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ run_id: $json.run_id, kind: 'plan', form_url: $execution.resumeFormUrl }) }}",
+    "options": {
+     "timeout": 60000
+    }
+   },
+   "name": "계획 검토 알림",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    780,
+    560
+   ],
+   "id": "stairs-notify-plan",
+   "notes": "서명된 계획 검토 양식 주소를 에이전트 서버에 알린다 → GET /plan 의 '결정 양식 열기'"
+  },
+  {
+   "parameters": {
+    "resume": "form",
+    "formTitle": "계획 사람 검토",
+    "formDescription": "={{ '<b>' + $json.planning.round + '번째</b> 계획. Planner QA 판정: <b>' + $json.planning.verdict + '</b>. 게임플레이 메카닉 · 캐릭터 디자인 · 스토리보드는 바꿀 수 없다 (사람의 고칠 점도 다시 검사한다)' }}",
+    "formFields": {
+     "values": [
+      {
+       "fieldLabel": "계획",
+       "fieldType": "html",
+       "html": "={{ $json.planning.review_html }}"
+      },
+      {
+       "fieldLabel": "계획 결정",
+       "fieldType": "dropdown",
+       "requiredField": true,
+       "fieldOptions": {
+        "values": [
+         {
+          "option": "승인"
+         },
+         {
+          "option": "고쳐서 다시 짜기"
+         },
+         {
+          "option": "중단"
+         }
+        ]
+       }
+      },
+      {
+       "fieldLabel": "계획 고칠 점",
+       "fieldType": "textarea",
+       "placeholder": "T2: 막기 프레임만이 아니라 걷기 프레임도"
+      },
+      {
+       "fieldLabel": "뺄 일 (id, 쉼표로)",
+       "fieldType": "text",
+       "placeholder": "T4, T6"
+      },
+      {
+       "fieldLabel": "Planner QA 고칠 점도 함께 보내기",
+       "fieldType": "dropdown",
+       "fieldOptions": {
+        "values": [
+         {
+          "option": "예"
+         },
+         {
+          "option": "아니오"
+         }
+        ]
+       }
+      }
+     ]
+    },
+    "options": {}
+   },
+   "name": "계획 사람 검토 (Human in the loop)",
+   "type": "n8n-nodes-base.wait",
+   "typeVersion": 1.1,
+   "position": [
+    960,
+    560
+   ],
+   "webhookId": "stairs-plan-review",
+   "id": "stairs-plan-review",
+   "notes": "여기서 멈춘다. 승인 → Mechanics (뺄 일은 바로 뺌), 고쳐서 다시 짜기 → Planner, 중단 → 끝"
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8765/node/plan_review",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ run_id: $('준비 (init)').first().json.run_id, form: $json }) }}",
+    "options": {
+     "timeout": 3600000
+    }
+   },
+   "name": "계획 검토 반영",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    1140,
+    560
+   ],
+   "notes": "사람의 고칠 점 · 뺄 일 + Planner QA 고칠 점을 다음 계획에",
+   "id": "stairs-plan_review-1140-560"
+  },
+  {
+   "parameters": {
+    "rules": {
+     "values": [
+      {
+       "conditions": {
+        "options": {
+         "caseSensitive": true,
+         "leftValue": "",
+         "typeValidation": "strict",
+         "version": 2
+        },
+        "conditions": [
+         {
+          "id": "계획 결정-approve",
+          "leftValue": "={{ $json.planning.route }}",
+          "rightValue": "approve",
+          "operator": {
+           "type": "string",
+           "operation": "equals"
+          }
+         }
+        ],
+        "combinator": "and"
+       },
+       "renameOutput": true,
+       "outputKey": "승인"
+      },
+      {
+       "conditions": {
+        "options": {
+         "caseSensitive": true,
+         "leftValue": "",
+         "typeValidation": "strict",
+         "version": 2
+        },
+        "conditions": [
+         {
+          "id": "계획 결정-revise",
+          "leftValue": "={{ $json.planning.route }}",
+          "rightValue": "revise",
+          "operator": {
+           "type": "string",
+           "operation": "equals"
+          }
+         }
+        ],
+        "combinator": "and"
+       },
+       "renameOutput": true,
+       "outputKey": "고쳐서 다시"
+      },
+      {
+       "conditions": {
+        "options": {
+         "caseSensitive": true,
+         "leftValue": "",
+         "typeValidation": "strict",
+         "version": 2
+        },
+        "conditions": [
+         {
+          "id": "계획 결정-stop",
+          "leftValue": "={{ $json.planning.route }}",
+          "rightValue": "stop",
+          "operator": {
+           "type": "string",
+           "operation": "equals"
+          }
+         }
+        ],
+        "combinator": "and"
+       },
+       "renameOutput": true,
+       "outputKey": "중단"
+      }
+     ]
+    },
+    "options": {}
+   },
+   "name": "계획 결정",
+   "type": "n8n-nodes-base.switch",
+   "typeVersion": 3.2,
+   "position": [
+    1320,
+    400
+   ],
+   "id": "stairs-switch-planning.route"
   }
  ],
  "connections": {
@@ -618,7 +839,76 @@
    "main": [
     [
      {
+      "node": "Planner QA",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Planner QA": {
+   "main": [
+    [
+     {
+      "node": "계획 검토 알림",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "계획 검토 알림": {
+   "main": [
+    [
+     {
+      "node": "계획 사람 검토 (Human in the loop)",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "계획 사람 검토 (Human in the loop)": {
+   "main": [
+    [
+     {
+      "node": "계획 검토 반영",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "계획 검토 반영": {
+   "main": [
+    [
+     {
+      "node": "계획 결정",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "계획 결정": {
+   "main": [
+    [
+     {
       "node": "Mechanics",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Planner",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "중단 (finish)",
       "type": "main",
       "index": 0
      }
@@ -806,6 +1096,8 @@
   "graph_nodes": [
    "init",
    "plan",
+   "plan_qa",
+   "plan_review",
    "mechanics",
    "design",
    "design_qa",
@@ -817,7 +1109,8 @@
    "finish"
   ],
   "interrupts": [
-   "human_review"
+   "human_review",
+   "plan_review"
   ]
  }
 }

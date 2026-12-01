@@ -8,6 +8,7 @@ n8n 노드와 그래프의 대응:
   조건 간선            → Switch (state.design.route · state.dev.route)
   끼어들기 human_review → HTTP POST /notify(서명된 양식 주소를 알림) → Wait (양식 제출로 다시 시작: 사람 검토 양식)
                          → HTTP POST /node/human_review
+  끼어들기 plan_review  → HTTP POST /notify(kind=plan) → Wait (계획 사람 검토 양식) → HTTP POST /node/plan_review → Switch (state.planning.route)
   JOIN                 → Merge (두 갈래가 다 올 때까지 기다림)
 개발 갈래가 위에 있어 n8n이 먼저 돌고(v1 실행 순서), 디자인 갈래는 사람 검토에서 멈췄다가 양식을 내면 이어 간다.
 --check: 저장된 JSON이 지금 그래프로 만든 것과 같은지 (다르면 종료 코드 1)
@@ -25,6 +26,8 @@ from stairs_agents import graph  # noqa: E402
 
 OUT = Path(__file__).resolve().parent / "stairs_design_loop.json"
 F = graph.FORM
+PF = graph.PLAN_FORM
+SHIFT = 900   # 계획 루프 자리만큼 Mechanics부터 오른쪽으로
 
 
 def http(name, node, url, body, pos, note=""):
@@ -49,7 +52,7 @@ def switch(name, key, routes, pos):
 def build(url: str) -> dict:
     n = []
     n.append({"parameters": {"formTitle": "승급의 계단 — 에이전트 파이프라인 시작",
-                             "formDescription": "Planner → Mechanics → (Designer 디자인 루프 + 사람 검토) ∥ (Developer 개발 루프) → Publisher. 에이전트 서버: " + url,
+                             "formDescription": "Planner → Planner QA → 계획 사람 검토 → Mechanics → (Designer 디자인 루프 + 사람 검토) ∥ (Developer 개발 루프) → Publisher. 에이전트 서버: " + url,
                              "formFields": {"values": [{"fieldLabel": "최대 반복", "fieldType": "number", "placeholder": "3 (1~11)"},
                                                        {"fieldLabel": "요청", "fieldType": "textarea", "placeholder": "Planner에게: 이번에 할 일 (게임플레이 메카닉 · 캐릭터 디자인 · 스토리보드는 바꿀 수 없음)"},
                                                        {"fieldLabel": "Publisher 동작 확인", "fieldType": "dropdown",
@@ -64,7 +67,7 @@ def build(url: str) -> dict:
                  f"request: $json.body?.request ?? $json['요청'] ?? '', agent_url: '{url}' }}) }}}}")
     n.append(http("준비 (init)", "init", url, init_body, [240, 400], "state를 만든다: run_id, max_rounds"))
     n.append(http("Planner", "plan", url, STATE, [420, 400], "이번 계획 → plan.json · docs/PLAN.md · Figma '에이전트 계획'. 게임플레이 메카닉 · 캐릭터 디자인 · 스토리보드를 바꾸는 일은 거절"))
-    n.append(http("Mechanics", "mechanics", url, STATE, [600, 400], "기획서 04 → mechanics.json"))
+    n.append(http("Mechanics", "mechanics", url, STATE, [600, 400], "기획서 04 → mechanics.json (계획이 승인된 뒤)"))
     # 개발 갈래 (위, 자동 루프)
     n.append(http("Developer", "developer", url, STATE, [760, 160], "index.html · game.js · sprite_definition.json"))
     n.append(http("Developer QA", "developer_qa", url, STATE, [1000, 160], "판정이 pass가 아니면 고칠 점과 함께 Developer로"))
@@ -106,13 +109,46 @@ def build(url: str) -> dict:
     n.append(http("끝 (finish)", "finish", url, STATE, [2700, 400], "output/graph_runs/<run_id>.json"))
     n.append(http("중단 (finish)", "finish", url, "={{ JSON.stringify({ run_id: $json.run_id }) }}", [1980, 820], "사람이 중단을 골랐거나 최대 반복을 다 씀"))
 
+    for x in n:   # 계획 루프 자리를 비운다
+        if x["position"][0] >= 600:
+            x["position"] = [x["position"][0] + SHIFT, x["position"][1]]
+    # 계획 루프 (사람이 들어감): Planner → Planner QA → 알림 → 계획 사람 검토(Wait) → 반영 → 계획 결정
+    n.append(http("Planner QA", "plan_qa", url, STATE, [600, 400], "규칙(얼린 셋) · 짜임 · 순서 · 끝나는 조건 · 지난 QA 문제. 계획 검토 양식 요약(planning.review_html)"))
+    n.append({"parameters": {"method": "POST", "url": f"{url}/notify", "sendBody": True, "specifyBody": "json",
+                             "jsonBody": "={{ JSON.stringify({ run_id: $json.run_id, kind: 'plan', form_url: $execution.resumeFormUrl }) }}", "options": {"timeout": 60000}},
+              "name": "계획 검토 알림", "type": "n8n-nodes-base.httpRequest", "typeVersion": 4.2, "position": [780, 560], "id": "stairs-notify-plan",
+              "notes": "서명된 계획 검토 양식 주소를 에이전트 서버에 알린다 → GET /plan 의 '결정 양식 열기'"})
+    n.append({"parameters": {"resume": "form", "formTitle": "계획 사람 검토",
+                             "formDescription": "={{ '<b>' + $json.planning.round + '번째</b> 계획. Planner QA 판정: <b>' + $json.planning.verdict + '</b>. "
+                                                "게임플레이 메카닉 · 캐릭터 디자인 · 스토리보드는 바꿀 수 없다 (사람의 고칠 점도 다시 검사한다)' }}",
+                             "formFields": {"values": [
+                                 {"fieldLabel": "계획", "fieldType": "html", "html": "={{ $json.planning.review_html }}"},
+                                 {"fieldLabel": PF["decision"], "fieldType": "dropdown", "requiredField": True,
+                                  "fieldOptions": {"values": [{"option": k} for k in graph.PLAN_DECISIONS]}},
+                                 {"fieldLabel": PF["notes"], "fieldType": "textarea", "placeholder": "T2: 막기 프레임만이 아니라 걷기 프레임도"},
+                                 {"fieldLabel": PF["drop"], "fieldType": "text", "placeholder": "T4, T6"},
+                                 {"fieldLabel": PF["use_qa"], "fieldType": "dropdown", "fieldOptions": {"values": [{"option": "예"}, {"option": "아니오"}]}}]},
+                             "options": {}},
+              "name": "계획 사람 검토 (Human in the loop)", "type": "n8n-nodes-base.wait", "typeVersion": 1.1, "position": [960, 560],
+              "webhookId": "stairs-plan-review", "id": "stairs-plan-review",
+              "notes": "여기서 멈춘다. 승인 → Mechanics (뺄 일은 바로 뺌), 고쳐서 다시 짜기 → Planner, 중단 → 끝"})
+    n.append(http("계획 검토 반영", "plan_review", url,
+                  "={{ JSON.stringify({ run_id: $('준비 (init)').first().json.run_id, form: $json }) }}", [1140, 560],
+                  "사람의 고칠 점 · 뺄 일 + Planner QA 고칠 점을 다음 계획에"))
+    n.append(switch("계획 결정", "planning.route", [("approve", "승인"), ("revise", "고쳐서 다시"), ("stop", "중단")], [1320, 400]))
+
     def to(*names):
         return [{"node": x, "type": "main", "index": i} for x, i in names]
     c = {
         "시작 양식": {"main": [to(("준비 (init)", 0))]},
         "시작 웹훅": {"main": [to(("준비 (init)", 0))]},
         "준비 (init)": {"main": [to(("Planner", 0))]},
-        "Planner": {"main": [to(("Mechanics", 0))]},
+        "Planner": {"main": [to(("Planner QA", 0))]},
+        "Planner QA": {"main": [to(("계획 검토 알림", 0))]},
+        "계획 검토 알림": {"main": [to(("계획 사람 검토 (Human in the loop)", 0))]},
+        "계획 사람 검토 (Human in the loop)": {"main": [to(("계획 검토 반영", 0))]},
+        "계획 검토 반영": {"main": [to(("계획 결정", 0))]},
+        "계획 결정": {"main": [to(("Mechanics", 0)), to(("Planner", 0)), to(("중단 (finish)", 0))]},
         "Mechanics": {"main": [to(("Developer", 0), ("Designer (Sprite ∥ Sounds → Animation)", 0))]},
         "Developer": {"main": [to(("Developer QA", 0))]},
         "Developer QA": {"main": [to(("개발 판정", 0))]},
@@ -127,7 +163,7 @@ def build(url: str) -> dict:
         "Publisher": {"main": [to(("화면 대조 QA", 0))]},
         "화면 대조 QA": {"main": [to(("끝 (finish)", 0))]},
     }
-    return {"name": "승급의 계단 — 에이전트 그래프 (디자인 루프 Human in the loop)", "nodes": n, "connections": c,
+    return {"name": "승급의 계단 — 에이전트 그래프 (계획 · 디자인 루프 Human in the loop)", "nodes": n, "connections": c,
             "settings": {"executionOrder": "v1"}, "pinData": {}, "active": False, "id": "stairsDesignLoop01",
             "meta": {"source": "tools/n8n/build_workflow.py ← stairs_agents/graph.py", "graph_nodes": list(graph.NODES),
                      "interrupts": sorted(graph.INTERRUPTS)}}

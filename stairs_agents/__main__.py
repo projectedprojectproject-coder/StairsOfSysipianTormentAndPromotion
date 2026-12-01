@@ -5,6 +5,7 @@
   python -m stairs_agents run --replay replay       # 저장된 응답으로 실행 (API 키 불필요)
   python -m stairs_agents planner [--request "..."]  # 이번 계획 → output/plan/plan.json · docs/PLAN.md · Figma '에이전트 계획' 페이지 스크립트
                                                      #   (게임플레이 메카닉 · 캐릭터 디자인 · 스토리보드를 바꾸는 일은 거절)
+  python -m stairs_agents qa-planner --replay replay # Planner QA: 계획의 규칙 · 짜임 · 순서 · 끝나는 조건
   python -m stairs_agents mechanics|designer|developer|publisher [...]   # 에이전트 하나만 실행
   python -m stairs_agents qa --replay replay        # 이미 만든 결과물에 Designer QA, Developer QA만 실행
   python -m stairs_agents qa-designer|qa-developer  # QA 하나만
@@ -12,7 +13,8 @@
   python -m stairs_agents qa-screens --replay replay # Publisher가 찍은 화면을 컨셉 화면과 대조
   python -m stairs_agents designer --art pixellab   # Designer 하위 에이전트가 PixelLab으로 그림·동작·소리를 다시 만듦 (PIXELLAB_API_TOKEN)
   python -m stairs_agents serve --port 8765         # n8n 워크플로(tools/n8n)가 부르는 에이전트 HTTP 서버 (사람 검토 화면 포함)
-  python -m stairs_agents graph [--auto-approve]    # 같은 그래프(graph.py)를 n8n 없이: 디자인 루프의 사람 검토는 명령줄에서
+  python -m stairs_agents graph [--auto-approve] [--answers 답.json] [--request "..."]
+                                                    # 같은 그래프(graph.py)를 n8n 없이: 계획 · 디자인 루프의 사람 검토는 명령줄(또는 답 파일)에서
 """
 from __future__ import annotations
 
@@ -43,7 +45,7 @@ def make_llm(args):
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="stairs_agents", description="승급의 계단 에이전트 PoC")
-    ap.add_argument("command", choices=["serve", "graph", "run", "planner", "mechanics", "designer", "developer", "publisher", "qa", "qa-designer", "qa-developer", "qa-screens", "qa-sprite", "qa-animation", "qa-sound"])
+    ap.add_argument("command", choices=["serve", "graph", "run", "planner", "qa-planner", "mechanics", "designer", "developer", "publisher", "qa", "qa-designer", "qa-developer", "qa-screens", "qa-sprite", "qa-animation", "qa-sound"])
     ap.add_argument("--model", default=DEFAULT_MODEL, help=f"Claude 모델 (기본 {DEFAULT_MODEL})")
     ap.add_argument("--max-tokens", type=int, default=64000)
     ap.add_argument("--replay", help="저장된 응답 폴더로 실행 (API 호출 없음)")
@@ -60,6 +62,7 @@ def main(argv=None) -> int:
     ap.add_argument("--request", default="", help="planner: 사람의 요청 (얼린 영역을 바꾸라는 요청은 거절된다)")
     ap.add_argument("--port", type=int, default=8765, help="serve: 포트")
     ap.add_argument("--auto-approve", action="store_true", help="graph: 사람 검토를 묻지 않고 승인")
+    ap.add_argument("--answers", help="graph: 사람 검토의 답 JSON 파일 {\"plan_review\": [양식, ...], \"human_review\": [양식, ...]} (차례대로 쓰고, 다 쓰면 묻는다)")
     ap.add_argument("--max-rounds", type=int, default=3, help="graph: 디자인·개발 루프 최대 횟수 (1~11)")
     ap.add_argument("--no-publisher-test", action="store_true", help="graph: Publisher의 Playwright 동작 확인과 화면 대조를 건너뜀")
     args = ap.parse_args(argv)
@@ -90,8 +93,16 @@ def main(argv=None) -> int:
     if args.command == "graph":
         from . import graph
         ctx = graph.Context(llm, paths, make_designer, base_url=f"http://127.0.0.1:{args.port}")
-        st = graph.run(ctx, {"max_rounds": args.max_rounds, "publisher_test": not args.no_publisher_test},
-                       human=None if args.auto_approve else graph.ask_terminal)
+        human, plan_human = (None, None) if args.auto_approve else (graph.ask_terminal, graph.ask_plan_terminal)
+        if args.answers:
+            import json as _j
+            ans = _j.loads(Path(args.answers).read_text(encoding="utf-8"))
+            def from_file(kind, fallback):
+                q = list(ans.get(kind, []))
+                return lambda s: q.pop(0) if q else (fallback(s) if fallback else {"decision": "approve"})
+            human, plan_human = from_file("human_review", human), from_file("plan_review", plan_human)
+        st = graph.run(ctx, {"max_rounds": args.max_rounds, "publisher_test": not args.no_publisher_test, "request": args.request},
+                       human=human, plan_human=plan_human)
         print(f"그래프 끝: {st['result']} (output/graph_runs/{st['run_id']}.json)")
         return 0 if st["result"] == "done" else 1
     if args.command == "planner":
@@ -99,6 +110,9 @@ def main(argv=None) -> int:
         plan = PlannerAgent(llm, paths).run(args.request)
         print(f"계획: 일 {len(plan['tasks'])}개, 거절 {len(plan['rejected'])}개 → docs/PLAN.md, output/plan/figma_plan.js (Figma에 올리기: stairs-planner)")
         return 0
+    if args.command == "qa-planner":
+        from .qa_planner import PlannerQAAgent
+        return 1 if PlannerQAAgent(llm, paths).run()["verdict"] == "fail" else 0
     if args.command == "mechanics":
         result = MechanicsAgent(llm, paths).run()
         return 1 if result["problems"] and not result["skipped"] else 0

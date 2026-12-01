@@ -42,7 +42,8 @@ AGENTS = [
 2. Figma에 올린다: `figma-use` 스킬을 읽은 뒤 `use_figma`(파일 `oL362BLnqxu3MMFoKvalBw`)에 `output/plan/figma_plan.js` 내용을 그대로 넘긴다.
    '에이전트 계획' 페이지를 비우고 규칙 상자 · 에이전트별 열(할 일 카드: 제목·내용·끝나는 조건·먼저·영역) · 거절 목록을 다시 그린다. 돌려받은 `root` 노드를 `get_screenshot`으로 확인한다.
    Figma Starter 요금제는 MCP 호출 수가 적으므로 한 번에 올리고, 한도에 걸리면 `docs/PLAN.md`만으로 진행한다.
-3. 다른 에이전트는 `planner.plan_context()`로 자기 일과 규칙을 요청에 붙여 읽는다 (Mechanics · Designer · Developer). n8n 그래프에서는 `init → plan → mechanics` 순서.
+3. 계획은 **Planner QA**(`stairs-planner-qa`)가 확인하고, 그 뒤 사람이 승인 · 고쳐서 다시 짜기 · 중단을 고른다.
+4. 다른 에이전트는 `planner.plan_context()`로 자기 일과 규칙을 요청에 붙여 읽는다 (Mechanics · Designer · Developer). n8n 그래프에서는 `init → plan → plan_qa → plan_review(사람) → mechanics` 순서.
 
 ## 계획의 꼴
 
@@ -56,6 +57,43 @@ touches: art_quality · animation_quality · sound_quality · bugfix · performa
 """,
         "prompts": ["prompts/planner.md"],
         "sources": ["stairs_agents/planner.py", "stairs_agents/plan_rules.py", "tests/test_planner.py"],
+    },
+    {
+        "file": "stairs-planner-qa.md",
+        "name": "stairs-planner-qa",
+        "description": "승급의 계단 Planner QA 에이전트. Planner의 계획(output/plan/plan.json)이 규칙(게임플레이 메카닉 · 캐릭터 디자인 · 스토리보드는 바꿀 수 없음)을 지키는지, 짜임(id · depends_on · 순환)과 순서(Sprite → Animation, Designer·Developer → Publisher → 전체 QA)가 맞는지, 끝나는 조건이 검사로 확인되는지, 지난 QA의 high 문제가 들어갔는지 본다. 판정 뒤에 사람이 끼어들어 승인 · 고쳐서 다시 짜기 · 중단을 고른다. 계획을 확인하거나 사람 검토를 받을 때 사용한다.",
+        "tools": "Read, Grep, Glob, Bash",
+        "body": """# Planner QA 에이전트 (사람이 끼어들 수 있다)
+
+에이전트 맵의 **Planner QA**입니다. Planner 바로 뒤에서 계획을 확인하고, 그 뒤에 **사람 검토**가 옵니다.
+
+## 확인하는 것 (`qa_planner.py` 규칙 검사 → Claude 검토 `prompts/qa_planner.md`)
+
+| 항목 | 심각도 |
+|---|---|
+| 규칙: 일마다 `plan_rules.check_task` — 얼린 세 영역을 건드리거나 바꾸는 일 (사람이 고친 계획도 다시) | high |
+| 짜임: id 겹침, 없는 일을 가리키는 depends_on, 순환, 알 수 없는 에이전트, 할 일 없음 | high |
+| 순서: Animation은 Sprite 뒤, Publisher는 Designer·Developer 뒤, 전체 QA는 Publisher 뒤 | mid |
+| 끝나는 조건(done_when)이 검사 이름으로 확인되는지 | mid |
+| 지난 QA 보고서(output/qa_out)의 high 문제가 계획에 들어갔는지 | mid |
+
+판정: high가 있으면 fail, mid가 있으면 revise, 아니면 pass. 보고서 `output/qa_out/planner_qa.md`.
+
+## 사람 검토 (Human in the loop)
+
+- 그래프 `plan → plan_qa → plan_review(끼어들기)`. 결정: **승인**(→ Mechanics, '뺄 일'은 바로 뺌) · **고쳐서 다시 짜기**(→ Planner, 사람의 고칠 점 + Planner QA 고칠 점) · **중단**(→ 끝).
+- 사람의 고칠 점도 규칙보다 앞서지 않는다: 다시 짠 계획은 다시 `plan_rules`와 Planner QA를 거친다.
+- n8n: Planner QA → 계획 검토 알림(`/notify`, kind=plan) → **계획 사람 검토** Wait 양식(할 일 표 · QA 문제 · 계획 결정 · 계획 고칠 점 · 뺄 일) → 계획 검토 반영 → 계획 결정.
+- n8n 없이: `python -m stairs_agents graph` (명령줄에서 묻는다) 또는 `--answers 답.json` (`{"plan_review": [{"계획 결정": "승인", "뺄 일 (id, 쉼표로)": "T4"}]}`).
+
+## 실행
+
+```bash
+python -m stairs_agents qa-planner --replay replay
+```
+""",
+        "prompts": ["prompts/qa_planner.md"],
+        "sources": ["stairs_agents/qa_planner.py"],
     },
     {
         # 본문은 담당자(JH)가 쓴 기존 파일을 그대로 두고, 지시문과 코드 사본만 붙인다
