@@ -688,7 +688,15 @@ def write_rules(paths) -> list[Path]:
     out = [d / "RULES.txt"]
     for name, fn in (("RULES.docx", _docx), ("RULES.xlsx", _xlsx)):
         try:
-            fn(d / name); out.append(d / name)
+            f = d / name
+            if f.exists():   # 내용이 원본과 같으면 다시 쓰지 않는다 (docx · xlsx는 쓸 때마다 시각이 바뀌어 git에 차이가 생김)
+                try:
+                    got = read_rules(f)
+                    if got["taboos"] == TABOOS and got["allowed"] == ALLOWED:
+                        out.append(f); continue
+                except Exception:
+                    pass
+            fn(f); out.append(f)
         except ImportError:   # python-docx · openpyxl이 없으면 txt만 (requirements.txt에 있다)
             pass
     return out

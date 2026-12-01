@@ -37,10 +37,25 @@ python tools/n8n/build_workflow.py --check    # JSON이 지금 그래프와 같�
    ```
 2. n8n (2.x, Node.js 24): `npx n8n` → http://localhost:5678 에서 워크플로 가져오기(`stairs_design_loop.json`) → 게시(Publish).
    명령줄: `n8n import:workflow --input=tools/n8n/stairs_design_loop.json` 다음 `n8n publish:workflow --id=stairsDesignLoop01`.
-3. 시작: n8n의 **시작 양식**(최대 반복, Publisher 동작 확인) 또는
+   그래프를 고친 뒤에는 `build_workflow.py` → 다시 가져오기 → 다시 게시 (가져오면 게시가 풀린다). 게시 직후 몇 초는 웹훅이 404일 수 있다.
+3. 시작: n8n의 **시작 양식**(최대 반복, 요청, Publisher 동작 확인) 또는
    ```powershell
-   Invoke-RestMethod -Method Post -Uri http://localhost:5678/webhook/stairs-start -ContentType 'application/json' -Body '{"max_rounds":3,"publisher_test":false}'
+   Invoke-RestMethod -Method Post -Uri http://localhost:5678/webhook/stairs-start -ContentType 'application/json; charset=utf-8' -Body '{"max_rounds":3,"publisher_test":false,"request":"이번에 할 일"}'
    ```
-4. 에이전트 서버 로그의 "사람 검토를 기다림"이나 검토 화면에서 양식을 열어 결정한다. 결과: `output/graph_runs/<run_id>.json`.
+   `request`는 Planner에게 주는 사람의 요청이다. 금기를 바꾸라는 요청은 거절된다.
+4. **계획 사람 검토** (첫 번째 멈춤): 에이전트 서버 로그에 "계획 사람 검토를 기다림"과 양식 주소가 찍힌다. 검토 화면 http://127.0.0.1:8765/plan (할 일 표 · Planner QA · **결정 양식 열기**).
+   - 승인 → Mechanics로. '뺄 일'에 id를 적으면(`T4, T6`) 그 일을 빼고 간다.
+   - 고쳐서 다시 짜기 → Planner가 '계획 고칠 점'(+ Planner QA 고칠 점)으로 다시 짜고, Planner QA를 거쳐 **다시 이 양식에서 멈춘다** (계획 루프). 최대 반복을 다 쓰면 끝.
+   - 중단 → 끝 (아무것도 만들지 않는다).
+5. **디자인 사람 검토** (두 번째 멈춤): "사람 검토를 기다림", 검토 화면 http://127.0.0.1:8765/review. 승인 → 합류 → Publisher, 고쳐서 다시 만들기 → Designer (디자인 루프), 중단 → 끝.
+6. 결과: `output/graph_runs/<run_id>.json` (`planning.history`에 계획 검토의 결정과 고칠 점), n8n의 Executions 목록.
+
+양식을 브라우저 없이 내기 (시험 · 서버):
+```powershell
+python tools/n8n/submit_form.py <에이전트 서버 로그> plan "고쳐서 다시 짜기" --notes "T2에 걷기 프레임도"
+python tools/n8n/submit_form.py <에이전트 서버 로그> plan 승인 --drop "T4"
+python tools/n8n/submit_form.py <에이전트 서버 로그> design 승인
+```
+에이전트 서버 로그는 `python -m stairs_agents serve ... *> agent_server.log` 로 남긴다. 한국어 값은 UTF-8로 보내야 한다 (Git Bash의 curl은 한국어 인자가 깨진다 — 이 도구를 쓴다).
 
 n8n 없이 같은 그래프: `python -m stairs_agents graph --replay replay_api` (사람 검토는 명령줄에서 묻는다, `--auto-approve`면 승인).
