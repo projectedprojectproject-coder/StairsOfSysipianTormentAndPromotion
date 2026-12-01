@@ -28,6 +28,8 @@ AGENTS = [
 
 ## 규칙 — 바꿀 수 없는 것 (어떤 요청이 와도)
 
+구체적인 금기 목록은 `plan_rules.TABOOS`(docs/PLAN.md · Figma 금기 상자와 같다).
+
 1. **게임플레이 메카닉** — 조작·판정·수치(남은 일수·하트·점수·콤보·속도·타이밍)·위협 종류와 나오는 층·레벨 진행·승급 조건·모드 규칙 (기획서 04, `mechanics.json`, `game.js` CONFIG)
 2. **캐릭터 디자인** — 사람의 생김새·체형(4~5등신)·민얼굴·머리 모양·정장 색과 직급 색·옷차림 (기획서 03)
 3. **스토리보드** — 이야기·줄거리·컷신 대본(장면 순서·자막·카메라·인트로/시작/엔딩 흐름) (기획서 02, `game.js` CUTSCENES)
@@ -40,8 +42,10 @@ AGENTS = [
 1. `python -m stairs_agents planner [--request "사람의 요청"]` — Claude가 계획 JSON을 쓰고(재생 모드에 응답이 없으면 기본 계획), 규칙 검사를 거쳐
    `output/plan/plan.json`(원본), `docs/PLAN.md`(사본), `output/plan/figma_plan.js`(Figma 스크립트)를 만든다.
 2. Figma에 올린다: `figma-use` 스킬을 읽은 뒤 `use_figma`(파일 `oL362BLnqxu3MMFoKvalBw`)에 `output/plan/figma_plan.js` 내용을 그대로 넘긴다.
-   '에이전트 계획' 페이지를 비우고 규칙 상자 · 에이전트별 열(할 일 카드: 제목·내용·끝나는 조건·먼저·영역) · 거절 목록을 다시 그린다. 돌려받은 `root` 노드를 `get_screenshot`으로 확인한다.
+   '에이전트 계획' 페이지를 비우고 머리말(목표 · 상태) · **금기 상자** · 해도 되는 것 · 흐름 · 실행 순서 · 에이전트별 할 일 카드 · 거절/뺀 일 · 계획 데이터(plan.json, 금기 포함)를 다시 그린다.
+   틀은 모두 자동 배치(높이는 내용만큼)라 찌그러지지 않는다. 돌려받은 `root` 노드를 `get_screenshot`으로 확인한다 (`flat`이 비어 있어야 한다).
    Figma Starter 요금제는 MCP 호출 수가 적으므로 한 번에 올리고, 한도에 걸리면 `docs/PLAN.md`만으로 진행한다.
+   **Figma에서 읽을 때는 금기도 함께 읽는다**: `output/plan/figma_read.js`를 `use_figma`로 돌려 계획 데이터와 금기 상자의 줄을 함께 받고, `planner.from_figma(결과)`로 계획을 만든다. from_figma는 코드의 금기(`plan_rules.TABOOS`)를 늘 붙이고 금기 검사를 다시 한다 — 페이지에서 금기를 지우거나 금기를 어기는 일을 넣어도 그대로 쓰이지 않는다.
 3. 계획은 **Planner QA**(`stairs-planner-qa`)가 확인하고, 그 뒤 사람이 승인 · 고쳐서 다시 짜기 · 중단을 고른다.
 4. 다른 에이전트는 `planner.plan_context()`로 자기 일과 규칙을 요청에 붙여 읽는다 (Mechanics · Designer · Developer). n8n 그래프에서는 `init → plan → plan_qa → plan_review(사람) → mechanics` 순서.
 

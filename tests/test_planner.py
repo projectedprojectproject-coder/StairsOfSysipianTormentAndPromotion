@@ -74,8 +74,26 @@ class PlannerRun(unittest.TestCase):
             self.assertIn("깨진 프레임 고침", ctx); self.assertNotIn("하트를", ctx)
             self.assertIn("게임플레이 메카닉", ctx)
 
-    def test_figma_script_has_rule_box(self):
-        self.assertIn("규칙 — 바꿀 수 없는 것", figma_script(enforce(json.loads(json.dumps(DEFAULT_PLAN)))))
+    def test_figma_script_has_taboo_box_and_machine_data(self):
+        js = figma_script(enforce(json.loads(json.dumps(DEFAULT_PLAN))))
+        self.assertIn("금기 — 바꿀 수 없는 것", js); self.assertIn("금기 (Taboos)", js)
+        self.assertIn("plan.json (에이전트가 읽는 것)", js)
+        self.assertIn("패링 판정 0.20초", js); self.assertIn("민얼굴", js); self.assertIn("CUTSCENES", js)
+        self.assertNotIn(".resize(w, 10)", js)   # 높이를 고정해 찌그러뜨리던 것
+
+    def test_reading_from_figma_always_carries_taboos(self):
+        from stairs_agents.plan_rules import TABOOS
+        from stairs_agents.planner import from_figma, with_taboos
+        plan = enforce(json.loads(json.dumps(DEFAULT_PLAN)))
+        # 페이지의 계획 데이터에서 금기를 지워도, 사람이 금기를 어기는 일을 넣어도
+        data = {k: v for k, v in plan.items() if k not in ("taboos", "allowed", "rules")}
+        data["tasks"] = data["tasks"] + [task("하트를 5개로 늘린다", id="T9", done_when="pytest 통과")]
+        got = from_figma({"data": json.dumps(data, ensure_ascii=False), "taboos": []})
+        self.assertEqual(got["taboos"], TABOOS)
+        self.assertNotIn("T9", [t["id"] for t in got["tasks"]]); self.assertIn("T9", [t["id"] for t in got["rejected"]])
+        self.assertFalse(got["source"]["taboos_on_page"])
+        self.assertTrue(from_figma({"data": json.dumps(data), "taboos": ["x"]})["source"]["taboos_on_page"])
+        self.assertEqual(with_taboos({"taboos": {"x": []}})["taboos"], TABOOS)   # 계획에 적힌 금기보다 코드의 금기가 이긴다
 
     def test_graph_runs_plan_first(self):
         self.assertIn("plan", graph.NODES)
@@ -111,8 +129,15 @@ class PlannerQA(unittest.TestCase):
         self.assertTrue(any("D" == i["asset"] and "먼저 돌 수" in i["problem"] for i in rep.issues))
 
     def test_last_qa_high_problem_must_be_planned(self):
-        last = {"designer": {"issues": [{"severity": "high", "asset": "[스프라이트] rival", "problem": "머리가 둘"}]}}
-        self.assertTrue(any("rival" in i["problem"] for i in self.report(enforce(json.loads(json.dumps(DEFAULT_PLAN))), last).issues))
+        plan = enforce(json.loads(json.dumps(DEFAULT_PLAN)))
+        # 그 하위 에이전트의 일이 있으면 들어간 것 ([사운드] → T4)
+        covered = {"sound": {"issues": [{"severity": "high", "asset": "[사운드] sfx_step (0.08초)", "problem": "묻힘"}]}}
+        self.assertEqual(self.report(plan, covered).verdict, "pass")
+        # 맡을 일이 없는 문제는 빠진 것
+        last = {"screens": {"issues": [{"severity": "high", "asset": "cs_hero", "problem": "컷신 주인공이 잘림"}]}}
+        self.assertTrue(any("cs_hero" in i["problem"] for i in self.report(plan, last).issues))
+        no_sound = {**plan, "tasks": [t for t in plan["tasks"] if t["id"] != "T4"]}
+        self.assertTrue(any("sfx_step" in i["problem"] for i in self.report(no_sound, covered).issues))
 
 
 class PlanReview(unittest.TestCase):

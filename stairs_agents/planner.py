@@ -13,7 +13,7 @@ import shutil
 import time
 
 from .llm import LLMError, ReplayClient
-from .plan_rules import AGENTS, AREAS, FROZEN, enforce
+from .plan_rules import AGENTS, ALLOWED, AREAS, FROZEN, TABOOS, enforce, taboo_lines
 from .util import Paths, extract_json, load_prompt, log, read
 
 FIGMA_FILE = "oL362BLnqxu3MMFoKvalBw"   # 기획서 Figma 파일 (페이지: 게임 기획서 · 에이전트 맵 · 에이전트 계획)
@@ -47,28 +47,73 @@ def plan_path(paths: Paths):
     return paths.out / "plan" / "plan.json"
 
 
+def run_order(plan: dict) -> list[list[str]]:
+    """depends_on으로 정한 실행 단계: 같은 단계의 일은 동시에 돌 수 있다"""
+    tasks = {t["id"]: t for t in plan.get("tasks", [])}
+    done, steps = set(), []
+    while len(done) < len(tasks):
+        ready = [i for i, t in tasks.items() if i not in done and all(d in done or d not in tasks for d in t.get("depends_on", []))]
+        if not ready:   # 순환 (Planner QA가 잡는다): 남은 것을 한 단계로
+            steps.append(sorted(set(tasks) - done)); break
+        steps.append(ready); done |= set(ready)
+    return steps
+
+
 def plan_context(paths: Paths, agent: str | None = None) -> str:
-    """다른 에이전트가 요청에 붙여 읽는 계획 (자기 일 + 얼린 규칙). 계획이 없으면 빈 문자열."""
+    """다른 에이전트가 요청에 붙여 읽는 계획 (자기 일 + 금기). 계획이 없으면 빈 문자열."""
     src = plan_path(paths)
     if not src.exists():
         src = paths.docs / "PLAN.md"
         if not src.exists():
             return ""
-        return "# 이번 계획 (Planner, docs/PLAN.md)\n" + read(src)
-    plan = json.loads(read(src))
+        text = read(src)
+        if "## 금기" not in text:   # 금기 없이 읽은 계획은 쓰지 않는다
+            text = "## 금기 (바꿀 수 없는 것)\n" + "\n".join(f"- {t}" for t in taboo_lines()) + "\n\n" + text
+        return "# 이번 계획 (Planner, docs/PLAN.md)\n" + text
+    plan = with_taboos(json.loads(read(src)))
     mine = [t for t in plan.get("tasks", []) if agent is None or t["agent"] == agent or (agent == "designer" and t["agent"].startswith("designer"))]
     lines = ["# 이번 계획 (Planner, Figma '에이전트 계획' 페이지와 같다)", f"목표: {plan.get('goal', '')}",
-             "## 바꿀 수 없는 것 (규칙)"] + [f"- {v}" for v in FROZEN.values()] + ["## 네 일"]
-    lines += [f"- [{t['id']}] {t['title']} — {t.get('detail', '')} (끝: {t.get('done_when', '')})" for t in mine] or ["- 없음"]
+             "## 금기 — 바꿀 수 없는 것 (어기는 결과물은 QA와 사람 검토에서 되돌린다)"] + [f"- {t}" for t in taboo_lines()] + ["## 네 일"]
+    lines += [f"- [{t['id']}] {t['title']} — {t.get('detail', '')} (끝: {t.get('done_when', '')}, 먼저: {', '.join(t.get('depends_on', [])) or '-'})" for t in mine] or ["- 없음"]
     return "\n".join(lines)
 
 
+def with_taboos(plan: dict) -> dict:
+    """계획에 금기를 늘 붙인다 (Figma · 파일 어디서 읽었든). 계획에 적힌 금기가 달라도 코드의 금기(plan_rules.TABOOS)가 이긴다"""
+    return {**plan, "taboos": TABOOS, "allowed": ALLOWED}
+
+
+def from_figma(read_result: dict | str) -> dict:
+    """Figma '에이전트 계획' 페이지에서 읽은 것(FIGMA_READ_JS의 결과) → 계획. 금기를 붙이고 규칙 검사를 다시 한다.
+    페이지의 금기 상자가 없거나 비어 있으면 그 사실을 남긴다 (taboos_on_page False) — 계획은 금기와 함께가 아니면 쓰지 않는다"""
+    r = json.loads(read_result) if isinstance(read_result, str) else read_result
+    data = r.get("data")
+    plan = json.loads(data) if isinstance(data, str) else (data or {})
+    plan = enforce({**plan, "tasks": plan.get("tasks", []), "rejected": plan.get("rejected", [])})
+    plan = with_taboos(plan)
+    plan["source"] = {"figma": r.get("file", FIGMA_FILE), "page": FIGMA_PAGE, "taboos_on_page": bool(r.get("taboos")),
+                      "taboo_lines_on_page": len(r.get("taboos") or [])}
+    return plan
+
+
 def to_markdown(plan: dict) -> str:
+    plan = with_taboos(plan)
+    rv = plan.get("review") or {}
     out = ["# 에이전트 계획 (Planner)", "",
-           f"> `python -m stairs_agents planner`가 만든다. 원본은 `output/plan/plan.json`, Figma 파일 `{FIGMA_FILE}`의 '{FIGMA_PAGE}' 페이지에 같은 내용이 있다.", "",
-           f"**목표**: {plan.get('goal', '')}", "", "## 바꿀 수 없는 것 (규칙)", ""]
-    out += [f"- **{k}** — {v}" for k, v in FROZEN.items()]
-    out += ["", "이것을 건드리는 일은 계획에 넣지 않는다 (아래 '거절한 일'). 기획서·mechanics.json·CUTSCENES를 그대로 따르는 일은 괜찮다.", ""]
+           f"> `python -m stairs_agents planner`가 만들고 Planner QA와 사람 검토를 거친다. 원본은 `output/plan/plan.json`, "
+           f"Figma 파일 `{FIGMA_FILE}`의 '{FIGMA_PAGE}' 페이지에 같은 내용이 있다. 이 계획을 읽는 에이전트는 **금기를 함께 읽고 따른다**.", "",
+           f"**목표**: {plan.get('goal', '')}", "",
+           f"**상태**: {plan.get('round', 1)}번째 계획 · Planner QA {rv.get('qa_verdict', '아직')} · 사람의 결정 {DECISION_KO.get(rv.get('decision'), '아직')} · {plan.get('created', '')}", "",
+           "## 금기 — 바꿀 수 없는 것", ""]
+    for a, ts in TABOOS.items():
+        out += [f"**{FROZEN[a].split(' — ')[0]}**", ""] + [f"- {t}" for t in ts] + [""]
+    out += ["이것을 바꾸는 일은 계획에 넣지 않는다 (`plan_rules.py`가 빼고 '거절한 일'에 남긴다). 사람의 고칠 점도 금기를 넘지 못한다.", "",
+            "## 해도 되는 것", ""] + [f"- {t}" for t in ALLOWED] + ["", "## 흐름", "", "Planner → Planner QA → **사람 검토**(승인 · 고쳐서 다시 짜기 · 중단) → Mechanics → "
+            "(Designer: Sprite ∥ Sounds → Animation → Designer QA → **사람 검토**) ∥ (Developer → Developer QA) → Publisher → 화면 대조 QA", "",
+            "## 실행 순서", ""]
+    by = {t["id"]: t for t in plan["tasks"]}
+    out += [f"{i}. " + " · ".join(f"{x} {by[x]['title']}" for x in step) + (" (동시)" if len(step) > 1 else "") for i, step in enumerate(run_order(plan), 1)]
+    out.append("")
     for a in AGENTS:
         ts = [t for t in plan["tasks"] if t["agent"] == a]
         if not ts:
@@ -77,29 +122,54 @@ def to_markdown(plan: dict) -> str:
         out += [f"| {t['id']} | {t['title']} | {t.get('detail', '')} | {t.get('done_when', '')} | {', '.join(t.get('depends_on', [])) or '-'} | {', '.join(t['touches'])} |" for t in ts]
         out.append("")
     if plan.get("rejected"):
-        out += ["## 거절한 일 (규칙 위반)", ""]
+        out += ["## 거절한 일 (금기 위반)", ""]
         out += [f"- {t.get('title', '')} ({t.get('agent', '?')}): " + " / ".join(t["why"]) for t in plan["rejected"]]
         out.append("")
     if plan.get("dropped"):
         out += ["## 사람이 뺀 일", ""]
         out += [f"- {t.get('id', '')} {t.get('title', '')} ({t.get('agent', '?')})" for t in plan["dropped"]]
         out.append("")
-    if plan.get("review"):
-        r = plan["review"]
-        out += ["## 검토", "", f"- Planner QA 판정: {r.get('qa_verdict', '-')} · 사람의 결정: {r.get('decision', '-')} ({r.get('round', 1)}번째 계획)"]
-        if r.get("notes"):
-            out.append(f"- 사람의 고칠 점: {r['notes']}")
+    if rv:
+        out += ["## 검토", "", f"- Planner QA 판정: {rv.get('qa_verdict', '-')} · 사람의 결정: {DECISION_KO.get(rv.get('decision'), rv.get('decision', '-'))} ({rv.get('round', 1)}번째 계획)"]
+        if rv.get("notes"):
+            out.append(f"- 사람의 고칠 점: {rv['notes']}")
         out.append("")
     return "\n".join(out)
 
 
+DECISION_KO = {"approve": "승인", "revise": "고쳐서 다시 짜기", "stop": "중단"}
+
+
 def figma_script(plan: dict) -> str:
-    """use_figma에 그대로 넘기는 스크립트: '에이전트 계획' 페이지를 비우고 규칙 상자 + 에이전트별 열 + 거절 목록을 그린다"""
-    data = json.dumps({"page": FIGMA_PAGE, "goal": plan.get("goal", ""), "frozen": list(FROZEN.values()),
-                       "cols": [{"agent": AGENT_LABEL[a], "tasks": [t for t in plan["tasks"] if t["agent"] == a]} for a in AGENTS],
-                       "rejected": [{"title": t.get("title", ""), "agent": t.get("agent", ""), "why": t["why"]} for t in plan.get("rejected", [])],
-                       "stamp": plan.get("created", "")}, ensure_ascii=False)
-    return FIGMA_JS.replace("__DATA__", data)
+    """use_figma에 그대로 넘기는 스크립트: '에이전트 계획' 페이지를 비우고 상태 · 금기 · 해도 되는 것 · 흐름 · 실행 순서 · 에이전트별 할 일 ·
+    검토 기록 · 계획 데이터(JSON, 금기 포함 — 에이전트가 Figma에서 읽는 것)를 다시 그린다"""
+    plan = with_taboos(plan)
+    rv = plan.get("review") or {}
+    by = {t["id"]: t for t in plan["tasks"]}
+    names = {a: FROZEN[a].split(" — ")[0] for a in FROZEN}
+    data = {"page": FIGMA_PAGE, "goal": plan.get("goal", ""), "stamp": plan.get("created", ""),
+            "status": f"{plan.get('round', 1)}번째 계획 · Planner QA {rv.get('qa_verdict', '아직')} · 사람의 결정 {DECISION_KO.get(rv.get('decision'), '아직')}"
+                      + (f" · 사람의 고칠 점: {rv['notes']}" if rv.get("notes") else ""),
+            "taboos": [{"area": names[a], "lines": ts} for a, ts in TABOOS.items()], "allowed": ALLOWED,
+            "flow": ["Planner", "Planner QA", "사람 검토", "Mechanics", "Designer ∥ Developer", "Designer QA · 사람 검토 ∥ Developer QA", "Publisher", "화면 대조 QA"],
+            "order": [" · ".join(f"{x} {by[x]['title']}" for x in step) + ("  (동시)" if len(step) > 1 else "") for step in run_order(plan)],
+            "cols": [{"agent": AGENT_LABEL[a], "tasks": [t for t in plan["tasks"] if t["agent"] == a]} for a in AGENTS],
+            "rejected": [f"{t.get('title', '')} ({t.get('agent', '')}): " + " / ".join(t["why"]) for t in plan.get("rejected", [])],
+            "dropped": [f"{t.get('id', '')} {t.get('title', '')} ({t.get('agent', '')})" for t in plan.get("dropped", [])],
+            "machine": json.dumps({k: plan[k] for k in ("goal", "tasks", "rejected", "dropped", "review", "round", "created", "taboos", "allowed") if k in plan},
+                                  ensure_ascii=False)}
+    return FIGMA_JS.replace("__DATA__", json.dumps(data, ensure_ascii=False))
+
+
+# Figma에서 계획을 읽는 스크립트 (use_figma): 계획 데이터와 금기 상자를 함께 돌려준다 → from_figma()
+FIGMA_READ_JS = r"""const page = figma.root.children.find(p => p.name === "__PAGE__");
+if (!page) return { error: "페이지 없음" };
+await figma.setCurrentPageAsync(page);
+const data = page.findOne(n => n.type === "TEXT" && n.name === "plan.json (에이전트가 읽는 것)");
+const tab = page.findOne(n => n.type === "FRAME" && n.name === "금기 (Taboos)");
+const taboos = tab ? tab.findAll(n => n.type === "TEXT" && n.name === "금기 줄").map(n => n.characters) : [];
+return { file: figma.fileKey, data: data ? data.characters : null, taboos };
+""".replace("__PAGE__", FIGMA_PAGE)
 
 
 FIGMA_JS = r"""const D = __DATA__;
@@ -110,46 +180,95 @@ if (!page) { page = figma.createPage(); page.name = D.page; }
 await figma.setCurrentPageAsync(page);
 for (const n of [...page.children]) n.remove();
 const rgb = h => ({ r: parseInt(h.slice(1, 3), 16) / 255, g: parseInt(h.slice(3, 5), 16) / 255, b: parseInt(h.slice(5, 7), 16) / 255 });
-function txt(parent, s, size, style, color, w) {
-  const t = figma.createText(); t.fontName = F(style); t.fontSize = size; t.characters = s; t.fills = [{ type: "SOLID", color: rgb(color) }];
-  if (w) { t.textAutoResize = "HEIGHT"; t.resize(w, t.height); }
-  parent.appendChild(t); return t;
+const W = 1880;
+// 자동 배치 틀: 너비는 고정 또는 부모를 채움, 높이는 내용만큼 (resize를 먼저 하고 크기 방식을 뒤에 — resize가 높이를 고정해 버린다)
+function frame(parent, name, dir, opt = {}) {
+  const f = figma.createFrame(); f.name = name; f.layoutMode = dir;
+  f.itemSpacing = opt.gap ?? 10; const p = opt.pad ?? 20; f.paddingTop = f.paddingBottom = f.paddingLeft = f.paddingRight = p;
+  f.fills = opt.fill ? [{ type: "SOLID", color: rgb(opt.fill) }] : [];
+  if (opt.stroke) { f.strokes = [{ type: "SOLID", color: rgb(opt.stroke) }]; f.strokeWeight = opt.sw ?? 2; }
+  f.cornerRadius = opt.r ?? 10;
+  if (parent) parent.appendChild(f);
+  if (opt.w) { f.resize(opt.w, 100); f.layoutSizingHorizontal = "FIXED"; }
+  else if (parent && parent.layoutMode) f.layoutSizingHorizontal = opt.hug ? "HUG" : "FILL";
+  f.layoutSizingVertical = "HUG";
+  return f;
 }
-function box(parent, name, fill, stroke, w) {
-  const f = figma.createFrame(); f.name = name; f.layoutMode = "VERTICAL"; f.itemSpacing = 8; f.paddingTop = f.paddingBottom = f.paddingLeft = f.paddingRight = 16;
-  f.resize(w, 10); f.counterAxisSizingMode = "FIXED"; f.primaryAxisSizingMode = "AUTO"; f.cornerRadius = 8;   // resize 뒤에 AUTO (resize가 높이를 고정해 버림)
-  f.fills = [{ type: "SOLID", color: rgb(fill) }]; if (stroke) { f.strokes = [{ type: "SOLID", color: rgb(stroke) }]; f.strokeWeight = 2; }
-  parent.appendChild(f); return f;
+function txt(parent, s, size, style, color, opt = {}) {
+  const t = figma.createText(); t.fontName = F(style); t.fontSize = size; t.characters = String(s);
+  t.fills = [{ type: "SOLID", color: rgb(color) }]; if (opt.name) t.name = opt.name;
+  t.lineHeight = { value: Math.round(size * 1.45), unit: "PIXELS" };
+  parent.appendChild(t);
+  if (opt.hug) t.textAutoResize = "WIDTH_AND_HEIGHT"; else { t.layoutSizingHorizontal = "FILL"; t.textAutoResize = "HEIGHT"; }
+  return t;
 }
-const root = figma.createFrame(); root.name = "에이전트 계획 (Planner)"; root.x = 0; root.y = 0;
-root.layoutMode = "VERTICAL"; root.itemSpacing = 24; root.paddingTop = root.paddingBottom = root.paddingLeft = root.paddingRight = 40;
-root.primaryAxisSizingMode = "AUTO"; root.counterAxisSizingMode = "AUTO"; root.fills = [{ type: "SOLID", color: rgb("#E8E6DF") }];
+const INK = "#1E1F22", MUTED = "#5A5F66", RED = "#A13D3D", OLIVE = "#8A9A5B", CREAM = "#E8E6DF";
+const root = frame(null, "에이전트 계획 (Planner)", "VERTICAL", { fill: CREAM, pad: 40, gap: 24, r: 0 });
+root.resize(W + 80, 100); root.layoutSizingHorizontal = "FIXED"; root.layoutSizingVertical = "HUG"; root.x = 0; root.y = 0;
 page.appendChild(root);
-txt(root, "에이전트 계획 — Planner", 36, "Black", "#1E1F22");
-txt(root, "목표: " + D.goal + (D.stamp ? "   (" + D.stamp + ")" : ""), 18, "Regular", "#1E1F22", 2196);
-const rule = box(root, "규칙: 바꿀 수 없는 것", "#F6E3E3", "#A13D3D", 2196);
-txt(rule, "규칙 — 바꿀 수 없는 것 (이것을 바꾸는 일은 계획에 넣지 않는다)", 20, "Bold", "#A13D3D");
-for (const s of D.frozen) txt(rule, "■ " + s, 15, "Regular", "#1E1F22", 2156);
-const row = figma.createFrame(); row.name = "에이전트별 할 일"; row.layoutMode = "HORIZONTAL"; row.itemSpacing = 16; row.fills = [];
-row.primaryAxisSizingMode = "AUTO"; row.counterAxisSizingMode = "AUTO"; root.appendChild(row);
+// 머리말
+const head = frame(root, "머리말", "VERTICAL", { pad: 0, gap: 6 });
+txt(head, "에이전트 계획 — Planner", 40, "Black", INK);
+txt(head, "목표: " + D.goal, 20, "Bold", INK);
+txt(head, D.status + "   ·   " + D.stamp, 16, "Regular", MUTED);
+txt(head, "이 페이지를 읽는 에이전트는 아래 '금기'를 계획과 함께 읽고 따른다. 계획 데이터(맨 아래 plan.json)에도 금기가 들어 있다.", 16, "Regular", RED);
+// 금기
+const tab = frame(root, "금기 (Taboos)", "VERTICAL", { fill: "#F6E3E3", stroke: RED, sw: 3, pad: 24, gap: 14 });
+txt(tab, "금기 — 바꿀 수 없는 것 (이것을 바꾸는 일은 계획에 넣지 않고, 사람의 고칠 점도 넘지 못한다)", 22, "Black", RED);
+const tcols = frame(tab, "금기 세 영역", "HORIZONTAL", { pad: 0, gap: 16 });
+for (const a of D.taboos) {
+  const c = frame(tcols, a.area, "VERTICAL", { fill: "#FFFFFF", stroke: RED, pad: 16, gap: 8 }); c.layoutSizingHorizontal = "FILL";
+  txt(c, "✕ " + a.area, 18, "Bold", RED);
+  for (const l of a.lines) txt(c, "· " + l, 14, "Regular", INK, { name: "금기 줄" });
+}
+// 해도 되는 것 + 흐름
+const row1 = frame(root, "해도 되는 것 · 흐름", "HORIZONTAL", { pad: 0, gap: 16 });
+const ok = frame(row1, "해도 되는 것", "VERTICAL", { fill: "#EEF1E6", stroke: OLIVE, pad: 20, gap: 8 }); ok.layoutSizingHorizontal = "FILL";
+txt(ok, "○ 해도 되는 것 (기획서를 그대로 따르는 일)", 18, "Bold", "#4F5B2E");
+for (const l of D.allowed) txt(ok, "· " + l, 14, "Regular", INK);
+const fl = frame(row1, "흐름", "VERTICAL", { fill: "#FFFFFF", stroke: MUTED, pad: 20, gap: 10 }); fl.layoutSizingHorizontal = "FILL";
+txt(fl, "흐름 (사람이 두 번 끼어든다)", 18, "Bold", INK);
+const chips = frame(fl, "흐름 단계", "HORIZONTAL", { pad: 0, gap: 6 }); chips.layoutWrap = "WRAP"; chips.counterAxisSpacing = 6;
+D.flow.forEach((s, i) => {
+  const human = s.includes("사람");
+  const ch = frame(chips, s, "HORIZONTAL", { fill: human ? "#F6E3E3" : CREAM, stroke: human ? RED : MUTED, pad: 8, r: 14, hug: true });
+  txt(ch, s, 13, human ? "Bold" : "Regular", human ? RED : INK, { hug: true });
+  if (i < D.flow.length - 1) txt(chips, "→", 14, "Bold", MUTED, { hug: true });
+});
+txt(fl, "사람 검토: 승인 → 다음으로 · 고쳐서 다시 짜기 → Planner(사람의 고칠 점 + Planner QA 고칠 점) · 중단 → 끝. 뺄 일은 승인 때 바로 뺀다.", 13, "Regular", MUTED);
+// 실행 순서
+const ord = frame(root, "실행 순서", "VERTICAL", { fill: "#FFFFFF", stroke: MUTED, pad: 20, gap: 6 });
+txt(ord, "실행 순서 (depends_on대로 — 같은 줄은 동시에)", 18, "Bold", INK);
+D.order.forEach((s, i) => txt(ord, (i + 1) + ".  " + s, 14, "Regular", INK));
+// 에이전트별 할 일
+txt(root, "에이전트별 할 일", 22, "Black", INK);
+const cols = frame(root, "에이전트별 할 일", "HORIZONTAL", { pad: 0, gap: 12 });
 for (const c of D.cols) {
-  const col = box(row, c.agent, "#FFFFFF", "#5A5F66", 300);
-  txt(col, c.agent, 18, "Bold", "#1E1F22");
-  if (!c.tasks.length) txt(col, "이번엔 할 일 없음", 13, "Regular", "#5A5F66", 268);
+  const col = frame(cols, c.agent, "VERTICAL", { fill: "#FFFFFF", stroke: MUTED, pad: 12, gap: 10 }); col.layoutSizingHorizontal = "FILL";
+  txt(col, c.agent, 16, "Bold", INK);
+  if (!c.tasks.length) txt(col, "이번엔 할 일 없음", 12, "Regular", MUTED);
   for (const t of c.tasks) {
-    const card = box(col, t.id + " " + t.title, "#EEF1E6", "#8A9A5B", 268); card.paddingTop = card.paddingBottom = card.paddingLeft = card.paddingRight = 10; card.itemSpacing = 4;
-    txt(card, t.id + "  " + t.title, 14, "Bold", "#1E1F22", 248);
-    if (t.detail) txt(card, t.detail, 12, "Regular", "#1E1F22", 248);
-    txt(card, "끝: " + (t.done_when || "-"), 12, "Regular", "#5A5F66", 248);
-    txt(card, "먼저: " + ((t.depends_on || []).join(", ") || "-") + "   영역: " + t.touches.join(", "), 11, "Regular", "#5A5F66", 248);
+    const card = frame(col, t.id + " " + t.title, "VERTICAL", { fill: "#EEF1E6", stroke: OLIVE, pad: 10, gap: 4, r: 8 });
+    txt(card, t.id + "  " + t.title, 14, "Bold", INK);
+    if (t.detail) txt(card, t.detail, 12, "Regular", INK);
+    txt(card, "끝: " + (t.done_when || "-"), 12, "Bold", "#4F5B2E");
+    txt(card, "먼저: " + ((t.depends_on || []).join(", ") || "-"), 11, "Regular", MUTED);
+    txt(card, "영역: " + t.touches.join(", "), 11, "Regular", MUTED);
   }
 }
-if (D.rejected.length) {
-  const rj = box(root, "거절한 일 (규칙 위반)", "#FFFFFF", "#A13D3D", 2196);
-  txt(rj, "거절한 일 (규칙 위반)", 18, "Bold", "#A13D3D");
-  for (const r of D.rejected) txt(rj, "✕ " + r.title + " (" + r.agent + "): " + r.why.join(" / "), 13, "Regular", "#1E1F22", 2156);
+// 거절 · 뺀 일 · 계획 데이터
+if (D.rejected.length || D.dropped.length) {
+  const rj = frame(root, "거절 · 뺀 일", "VERTICAL", { fill: "#FFFFFF", stroke: RED, pad: 20, gap: 6 });
+  txt(rj, "거절한 일 (금기 위반) · 사람이 뺀 일", 18, "Bold", RED);
+  for (const r of D.rejected) txt(rj, "✕ " + r, 13, "Regular", INK);
+  for (const r of D.dropped) txt(rj, "− " + r, 13, "Regular", INK);
 }
-return { page: page.id, root: root.id, columns: D.cols.length, rejected: D.rejected.length, w: Math.round(root.width), h: Math.round(root.height) };
+const mc = frame(root, "계획 데이터", "VERTICAL", { fill: "#FFFFFF", stroke: MUTED, pad: 16, gap: 6 });
+txt(mc, "계획 데이터 — 에이전트가 Figma에서 읽는 것 (금기 포함, stairs_agents.planner.from_figma)", 14, "Bold", MUTED);
+txt(mc, D.machine, 9, "Regular", MUTED, { name: "plan.json (에이전트가 읽는 것)" });
+const all = root.findAll(() => true);
+return { page: page.id, root: root.id, w: Math.round(root.width), h: Math.round(root.height), nodes: all.length,
+         flat: all.filter(n => n.type === "FRAME" && n.height < 24).map(n => n.name).slice(0, 10) };
 """
 
 
@@ -158,8 +277,10 @@ def save_plan(paths: Paths, plan: dict) -> dict:
     out = paths.out / "plan"; out.mkdir(parents=True, exist_ok=True)
     plan["created"] = time.strftime("%Y-%m-%d %H:%M")
     plan["figma"] = {"file": FIGMA_FILE, "page": FIGMA_PAGE}
+    plan = with_taboos(plan)   # plan.json에도 금기를 (어디서 읽든 계획과 금기가 함께)
     (out / "plan.json").write_text(json.dumps(plan, ensure_ascii=False, indent=1), encoding="utf-8")
     (out / "figma_plan.js").write_text(figma_script(plan), encoding="utf-8")
+    (out / "figma_read.js").write_text(FIGMA_READ_JS, encoding="utf-8")   # Figma에서 읽기 (결과 → from_figma: 금기가 늘 붙는다)
     md = to_markdown(plan)
     (out / "PLAN.md").write_text(md, encoding="utf-8")
     if paths.out.resolve() == (paths.root / "output").resolve():   # 기본 출력 폴더일 때만 저장소의 docs/PLAN.md를 (시험·다른 출력은 건드리지 않음)
@@ -190,6 +311,8 @@ class PlannerAgent:
         if qa.exists():
             for f in [f for f in sorted(qa.glob("*_qa.json")) if f.name != "planner_qa.json"][:8]:
                 parts.append(f"# 지난 QA 보고서 ({f.name})\n" + read(f)[:6000])
+        parts.append("# 금기 — 바꿀 수 없는 것 (이것을 바꾸는 일은 계획에 넣지 않는다)\n" + "\n".join(f"- {t}" for t in taboo_lines()))
+        parts.append("# 해도 되는 것\n" + "\n".join(f"- {t}" for t in ALLOWED))
         parts.append("# 영역 (touches에 쓰는 이름)\n" + "\n".join(f"- {k}: {v}" for k, v in AREAS.items()))
         parts.append("# 에이전트 (agent에 쓰는 이름)\n" + ", ".join(AGENTS))
         if request:

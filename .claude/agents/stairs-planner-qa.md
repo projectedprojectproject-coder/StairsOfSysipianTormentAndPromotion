@@ -80,6 +80,7 @@ python -m stairs_agents qa-planner --replay replay
 from __future__ import annotations
 
 import json
+import re
 import time
 
 from .plan_rules import AGENTS, check_task
@@ -147,9 +148,18 @@ def check_plan(plan: dict, rep: QAReport, last_qa: dict | None = None) -> None:
     rep.check("에이전트", not unk, f"알 수 없는 에이전트: {unk}" if unk else "", "high", "agent")
     # 지난 QA의 high 문제가 계획에 들어갔는지 (대상 이름이 계획 글에 나오는지)
     text = json.dumps(tasks, ensure_ascii=False)
+    agents = {t.get("agent") for t in tasks}
+    tag_agent = {"[스프라이트]": "designer_sprite", "[애니메이션]": "designer_animation", "[사운드]": "designer_sound"}
+
+    def covered(i):   # 그 하위 에이전트의 일이 있거나, 문제의 에셋 이름(sfx_step, rival.attack …)이 계획에 나오면 들어간 것
+        a = str(i.get("asset", ""))
+        if any(tag in a and ag in agents for tag, ag in tag_agent.items()):
+            return True
+        names = re.findall(r"[a-z][a-z0-9_]*(?:\.[a-z0-9_]+)?", a)
+        return any(n in text for n in names if len(n) > 2)
     for name, r in (last_qa or {}).items():
         highs = [i for i in r.get("issues", []) if i.get("severity") == "high"]
-        left = [i for i in highs if str(i.get("asset", "")).split(" ")[-1] not in text]
+        left = [i for i in highs if not covered(i)]
         rep.check(f"지난 {name} QA", not left, f"계획에 없는 high 문제 {len(left)}개: " + "; ".join(f"{i['asset']}: {i['problem']}" for i in left[:3]) if left else "",
                   "mid", f"{name}_qa", "이 문제를 고치는 일을 계획에 넣는다 (얼린 영역은 그대로 두고)")
     rep.metrics.update({"할 일": len(tasks), "거절": len(plan.get("rejected", [])),
