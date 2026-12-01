@@ -117,6 +117,10 @@ class PlannerQAAgent:
             if f.exists():
                 last[n] = json.loads(read(f))
         check_plan(plan, rep, last)
+        from .rules_files import check_rules
+        probs = check_rules(self.paths)
+        rep.check("금기 백업 파일", not probs, "; ".join(probs), "mid", "docs/rules/RULES.*",
+                  "python -m stairs_agents rules 로 원본(plan_rules.py)에서 다시 만든다 — 파일을 손으로 고치지 않는다")
         user = ("# 계획 (plan.json)\n" + json.dumps(plan, ensure_ascii=False, indent=1) +
                 "\n\n# 규칙 검사 결과\n" + json.dumps(rep.to_dict(), ensure_ascii=False, indent=1) + "\n\n위 출력 형식으로 검토하라.")
         ask_review(self.llm, self.paths, rep, self.name, user, round_no=round_no)

@@ -5,6 +5,7 @@
   python -m stairs_agents run --replay replay       # 저장된 응답으로 실행 (API 키 불필요)
   python -m stairs_agents planner [--request "..."]  # 이번 계획 → output/plan/plan.json · docs/PLAN.md · Figma '에이전트 계획' 페이지 스크립트
                                                      #   (게임플레이 메카닉 · 캐릭터 디자인 · 스토리보드를 바꾸는 일은 거절)
+  python -m stairs_agents rules [--check]           # 금기와 규칙 백업 docs/rules/RULES.txt · .docx · .xlsx (Figma를 못 읽을 때)
   python -m stairs_agents qa-planner --replay replay # Planner QA: 계획의 규칙 · 짜임 · 순서 · 끝나는 조건
   python -m stairs_agents mechanics|designer|developer|publisher [...]   # 에이전트 하나만 실행
   python -m stairs_agents qa --replay replay        # 이미 만든 결과물에 Designer QA, Developer QA만 실행
@@ -45,7 +46,7 @@ def make_llm(args):
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="stairs_agents", description="승급의 계단 에이전트 PoC")
-    ap.add_argument("command", choices=["serve", "graph", "run", "planner", "qa-planner", "mechanics", "designer", "developer", "publisher", "qa", "qa-designer", "qa-developer", "qa-screens", "qa-sprite", "qa-animation", "qa-sound"])
+    ap.add_argument("command", choices=["serve", "graph", "run", "planner", "qa-planner", "rules", "mechanics", "designer", "developer", "publisher", "qa", "qa-designer", "qa-developer", "qa-screens", "qa-sprite", "qa-animation", "qa-sound"])
     ap.add_argument("--model", default=DEFAULT_MODEL, help=f"Claude 모델 (기본 {DEFAULT_MODEL})")
     ap.add_argument("--max-tokens", type=int, default=64000)
     ap.add_argument("--replay", help="저장된 응답 폴더로 실행 (API 호출 없음)")
@@ -59,6 +60,7 @@ def main(argv=None) -> int:
     ap.add_argument("--art", choices=["spec", "pixellab"], default="spec", help="그림·소리 만드는 방법: spec(Claude 명세 → 그림) · pixellab(PixelLab 생성)")
     ap.add_argument("--pixellab-cache", default=str(ROOT / "replay_pixellab"), help="PixelLab 결과 저장 폴더 (같은 요청은 다시 보내지 않음)")
     ap.add_argument("--pixellab-max-jobs", type=int, default=None, help="한 번 실행에서 보낼 PixelLab 생성 요청 수 상한 (기본 200)")
+    ap.add_argument("--check", action="store_true", help="rules: 백업 파일이 원본과 같은지만 검사")
     ap.add_argument("--request", default="", help="planner: 사람의 요청 (얼린 영역을 바꾸라는 요청은 거절된다)")
     ap.add_argument("--port", type=int, default=8765, help="serve: 포트")
     ap.add_argument("--auto-approve", action="store_true", help="graph: 사람 검토를 묻지 않고 승인")
@@ -70,6 +72,14 @@ def main(argv=None) -> int:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s", datefmt="%H:%M:%S")
     paths = Paths(out=Path(args.out).resolve())
 
+    if args.command == "rules":   # 금기와 규칙 백업 (LLM 없이)
+        from .rules_files import check_rules, write_rules
+        if not args.check:
+            for f in write_rules(paths):
+                print("작성:", f)
+        probs = check_rules(paths)
+        print("\n".join(probs) if probs else "금기 백업 파일 3개가 원본(plan_rules.py)과 같습니다.")
+        return 1 if probs else 0
     if args.command == "publisher":
         result = PublisherAgent(paths).run()
         return 0 if result["passed"] else 1

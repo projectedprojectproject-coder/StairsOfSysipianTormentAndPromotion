@@ -61,14 +61,15 @@ def run_order(plan: dict) -> list[list[str]]:
 
 def plan_context(paths: Paths, agent: str | None = None) -> str:
     """다른 에이전트가 요청에 붙여 읽는 계획 (자기 일 + 금기). 계획이 없으면 빈 문자열."""
+    from .rules_files import backup_text
     src = plan_path(paths)
     if not src.exists():
         src = paths.docs / "PLAN.md"
-        if not src.exists():
-            return ""
+        if not src.exists():   # 계획이 없어도 금기는 (백업 파일 docs/rules/RULES.*에서)
+            return backup_text(paths)
         text = read(src)
         if "## 금기" not in text:   # 금기 없이 읽은 계획은 쓰지 않는다
-            text = "## 금기 (바꿀 수 없는 것)\n" + "\n".join(f"- {t}" for t in taboo_lines()) + "\n\n" + text
+            text = backup_text(paths) + "\n\n" + text
         return "# 이번 계획 (Planner, docs/PLAN.md)\n" + text
     plan = with_taboos(json.loads(read(src)))
     mine = [t for t in plan.get("tasks", []) if agent is None or t["agent"] == agent or (agent == "designer" and t["agent"].startswith("designer"))]
@@ -280,7 +281,9 @@ def save_plan(paths: Paths, plan: dict) -> dict:
     plan = with_taboos(plan)   # plan.json에도 금기를 (어디서 읽든 계획과 금기가 함께)
     (out / "plan.json").write_text(json.dumps(plan, ensure_ascii=False, indent=1), encoding="utf-8")
     (out / "figma_plan.js").write_text(figma_script(plan), encoding="utf-8")
-    (out / "figma_read.js").write_text(FIGMA_READ_JS, encoding="utf-8")   # Figma에서 읽기 (결과 → from_figma: 금기가 늘 붙는다)
+    (out / "figma_read.js").write_text(FIGMA_READ_JS, encoding="utf-8")
+    from .rules_files import write_rules
+    write_rules(paths)   # 금기와 규칙 백업: docs/rules/RULES.txt · .docx · .xlsx (Figma를 못 읽을 때)   # Figma에서 읽기 (결과 → from_figma: 금기가 늘 붙는다)
     md = to_markdown(plan)
     (out / "PLAN.md").write_text(md, encoding="utf-8")
     if paths.out.resolve() == (paths.root / "output").resolve():   # 기본 출력 폴더일 때만 저장소의 docs/PLAN.md를 (시험·다른 출력은 건드리지 않음)

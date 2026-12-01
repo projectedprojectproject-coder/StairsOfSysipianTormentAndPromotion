@@ -45,6 +45,7 @@ AGENTS = [
    '에이전트 계획' 페이지를 비우고 머리말(목표 · 상태) · **금기 상자** · 해도 되는 것 · 흐름 · 실행 순서 · 에이전트별 할 일 카드 · 거절/뺀 일 · 계획 데이터(plan.json, 금기 포함)를 다시 그린다.
    틀은 모두 자동 배치(높이는 내용만큼)라 찌그러지지 않는다. 돌려받은 `root` 노드를 `get_screenshot`으로 확인한다 (`flat`이 비어 있어야 한다).
    Figma Starter 요금제는 MCP 호출 수가 적으므로 한 번에 올리고, 한도에 걸리면 `docs/PLAN.md`만으로 진행한다.
+   **금기 백업**: 계획을 저장할 때마다 `docs/rules/RULES.txt` · `RULES.docx` · `RULES.xlsx`를 원본으로 다시 쓴다 (`rules_files.py`). Figma를 못 읽으면 이것을 읽는다.
    **Figma에서 읽을 때는 금기도 함께 읽는다**: `output/plan/figma_read.js`를 `use_figma`로 돌려 계획 데이터와 금기 상자의 줄을 함께 받고, `planner.from_figma(결과)`로 계획을 만든다. from_figma는 코드의 금기(`plan_rules.TABOOS`)를 늘 붙이고 금기 검사를 다시 한다 — 페이지에서 금기를 지우거나 금기를 어기는 일을 넣어도 그대로 쓰이지 않는다.
 3. 계획은 **Planner QA**(`stairs-planner-qa`)가 확인하고, 그 뒤 사람이 승인 · 고쳐서 다시 짜기 · 중단을 고른다.
 4. 다른 에이전트는 `planner.plan_context()`로 자기 일과 규칙을 요청에 붙여 읽는다 (Mechanics · Designer · Developer). n8n 그래프에서는 `init → plan → plan_qa → plan_review(사람) → mechanics` 순서.
@@ -60,7 +61,7 @@ agent: mechanics · designer_sprite · designer_animation · designer_sound · d
 touches: art_quality · animation_quality · sound_quality · bugfix · performance · ui_polish · qa · docs · build · tooling (얼린 셋은 쓰면 거절).
 """,
         "prompts": ["prompts/planner.md"],
-        "sources": ["stairs_agents/planner.py", "stairs_agents/plan_rules.py", "tests/test_planner.py"],
+        "sources": ["stairs_agents/planner.py", "stairs_agents/plan_rules.py", "stairs_agents/rules_files.py", "tests/test_planner.py"],
     },
     {
         "file": "stairs-planner-qa.md",
@@ -567,7 +568,7 @@ def build(a: dict) -> str:
     """에이전트 하나의 md 전체 내용을 만든다."""
     if a.get("keep_body"):
         head = (OUT / a["file"]).read_text(encoding="utf-8").replace("\r\n", "\n")
-        head = head.split("\n> 아래 지시문과 코드는")[0].rstrip("\n")
+        head = head.split("\n> 아래 지시문과 코드는")[0].split("\n## 금기 (모든 에이전트)")[0].rstrip("\n")
         parts = [head, ""]
     else:
         parts = [
@@ -581,6 +582,12 @@ def build(a: dict) -> str:
             "",
         ]
     parts += [
+        "## 금기 (모든 에이전트)",
+        "",
+        "일하기 전에 금기를 읽고 따른다: 게임플레이 메카닉 · 캐릭터 디자인 · 스토리보드는 바꿀 수 없다.",
+        "읽는 곳 (앞의 것이 없으면 다음): Figma '에이전트 계획' 페이지의 금기 상자 → `docs/PLAN.md` → 백업 `docs/rules/RULES.txt` (`.docx` · `.xlsx`도 같은 내용).",
+        "원본은 `stairs_agents/plan_rules.py`의 `TABOOS`이고, 백업 파일은 Planner가 원본으로 다시 만든다 (`python -m stairs_agents rules`).",
+        "",
         "> 아래 지시문과 코드는 저장소의 원본 파일을 그대로 옮긴 사본입니다. 실제로 실행되는 것은 원본 파일이므로, 고칠 때는 원본을 고치고 이 문서도 함께 갱신합니다.",
         "",
     ]

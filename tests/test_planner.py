@@ -194,5 +194,61 @@ class PlanReview(unittest.TestCase):
         self.assertIn(("plan", "plan_qa"), graph.EDGES); self.assertIn(("plan_qa", "plan_review"), graph.EDGES)
 
 
+class RulesBackup(unittest.TestCase):
+    """금기와 규칙 백업 파일 (Figma를 못 읽을 때): txt · docx · xlsx"""
+
+    def paths(self, d):
+        root = Path(d); (root / "docs").mkdir()
+        return Paths(root=root, out=root / "output")
+
+    def test_three_formats_read_back_the_same_taboos(self):
+        from stairs_agents.plan_rules import ALLOWED, TABOOS
+        from stairs_agents.rules_files import check_rules, read_rules, rules_dir, write_rules
+        with tempfile.TemporaryDirectory() as d:
+            p = self.paths(d)
+            files = write_rules(p)
+            self.assertEqual([f.name for f in files], ["RULES.txt", "RULES.docx", "RULES.xlsx"])
+            self.assertEqual(rules_dir(p), p.docs / "rules")
+            for f in files:
+                got = read_rules(f)
+                self.assertEqual(got["taboos"], TABOOS, f.name); self.assertEqual(got["allowed"], ALLOWED, f.name)
+            self.assertEqual(check_rules(p), [])
+
+    def test_edited_or_missing_backup_is_reported_and_not_trusted(self):
+        from stairs_agents.rules_files import backup_text, check_rules, rules_dir, write_rules
+        with tempfile.TemporaryDirectory() as d:
+            p = self.paths(d); write_rules(p)
+            f = rules_dir(p) / "RULES.txt"
+            f.write_text(f.read_text(encoding="utf-8").replace("패링 판정 0.20초", "패링 판정 0.50초"), encoding="utf-8")
+            (rules_dir(p) / "RULES.xlsx").unlink()
+            probs = check_rules(p)
+            self.assertTrue(any("RULES.txt" in x and "게임플레이 메카닉" in x for x in probs))
+            self.assertTrue(any("RULES.xlsx 없음" in x for x in probs))
+            txt = backup_text(p)   # 고친 txt는 건너뛰고 원본과 같은 docx를 읽는다
+            self.assertIn("RULES.docx", txt); self.assertIn("0.20초", txt); self.assertNotIn("0.50초", txt)
+
+    def test_agents_get_taboos_even_without_plan_or_figma(self):
+        from stairs_agents.rules_files import write_rules
+        with tempfile.TemporaryDirectory() as d:
+            p = self.paths(d)
+            self.assertIn("민얼굴", plan_context(p, "designer"))   # 백업 파일도 없으면 원본에서
+            write_rules(p)
+            ctx = plan_context(p, "developer")
+            self.assertIn("RULES.txt", ctx); self.assertIn("패링 판정 0.20초", ctx); self.assertIn("CUTSCENES", ctx)
+
+    def test_planner_writes_backup_and_planner_qa_checks_it(self):
+        from stairs_agents.qa_planner import PlannerQAAgent
+        from stairs_agents.rules_files import rules_dir
+        with tempfile.TemporaryDirectory() as d:
+            ctx = PlanReview().ctx(d)
+            PlannerAgent(ctx.llm, ctx.paths).run()
+            self.assertTrue((rules_dir(ctx.paths) / "RULES.xlsx").exists())
+            rep = PlannerQAAgent(ctx.llm, ctx.paths).run()
+            self.assertTrue(next(c for c in rep["checks"] if c["id"] == "금기 백업 파일")["ok"])
+            (rules_dir(ctx.paths) / "RULES.docx").unlink()
+            rep = PlannerQAAgent(ctx.llm, ctx.paths).run()
+            self.assertFalse(next(c for c in rep["checks"] if c["id"] == "금기 백업 파일")["ok"])
+
+
 if __name__ == "__main__":
     unittest.main()

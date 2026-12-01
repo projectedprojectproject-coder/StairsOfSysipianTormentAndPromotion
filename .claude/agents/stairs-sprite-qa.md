@@ -23,6 +23,12 @@ python tools/qa/sprite_real_qa.py demo_api/assets
 python -m stairs_agents qa-sprite --replay replay   # 파이프라인 결과물 (output/qa_out/sprite_qa.md)
 ```
 
+## 금기 (모든 에이전트)
+
+일하기 전에 금기를 읽고 따른다: 게임플레이 메카닉 · 캐릭터 디자인 · 스토리보드는 바꿀 수 없다.
+읽는 곳 (앞의 것이 없으면 다음): Figma '에이전트 계획' 페이지의 금기 상자 → `docs/PLAN.md` → 백업 `docs/rules/RULES.txt` (`.docx` · `.xlsx`도 같은 내용).
+원본은 `stairs_agents/plan_rules.py`의 `TABOOS`이고, 백업 파일은 Planner가 원본으로 다시 만든다 (`python -m stairs_agents rules`).
+
 > 아래 지시문과 코드는 저장소의 원본 파일을 그대로 옮긴 사본입니다. 실제로 실행되는 것은 원본 파일이므로, 고칠 때는 원본을 고치고 이 문서도 함께 갱신합니다.
 
 ## Claude에 주는 지시문 (prompts/)

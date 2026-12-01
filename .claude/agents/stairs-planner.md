@@ -28,6 +28,7 @@ tools: Read, Grep, Glob, Bash, Write, mcp__9c07bdd7-1df4-4362-91ef-0019e5e63122_
    '에이전트 계획' 페이지를 비우고 머리말(목표 · 상태) · **금기 상자** · 해도 되는 것 · 흐름 · 실행 순서 · 에이전트별 할 일 카드 · 거절/뺀 일 · 계획 데이터(plan.json, 금기 포함)를 다시 그린다.
    틀은 모두 자동 배치(높이는 내용만큼)라 찌그러지지 않는다. 돌려받은 `root` 노드를 `get_screenshot`으로 확인한다 (`flat`이 비어 있어야 한다).
    Figma Starter 요금제는 MCP 호출 수가 적으므로 한 번에 올리고, 한도에 걸리면 `docs/PLAN.md`만으로 진행한다.
+   **금기 백업**: 계획을 저장할 때마다 `docs/rules/RULES.txt` · `RULES.docx` · `RULES.xlsx`를 원본으로 다시 쓴다 (`rules_files.py`). Figma를 못 읽으면 이것을 읽는다.
    **Figma에서 읽을 때는 금기도 함께 읽는다**: `output/plan/figma_read.js`를 `use_figma`로 돌려 계획 데이터와 금기 상자의 줄을 함께 받고, `planner.from_figma(결과)`로 계획을 만든다. from_figma는 코드의 금기(`plan_rules.TABOOS`)를 늘 붙이고 금기 검사를 다시 한다 — 페이지에서 금기를 지우거나 금기를 어기는 일을 넣어도 그대로 쓰이지 않는다.
 3. 계획은 **Planner QA**(`stairs-planner-qa`)가 확인하고, 그 뒤 사람이 승인 · 고쳐서 다시 짜기 · 중단을 고른다.
 4. 다른 에이전트는 `planner.plan_context()`로 자기 일과 규칙을 요청에 붙여 읽는다 (Mechanics · Designer · Developer). n8n 그래프에서는 `init → plan → plan_qa → plan_review(사람) → mechanics` 순서.
@@ -41,6 +42,12 @@ tools: Read, Grep, Glob, Bash, Write, mcp__9c07bdd7-1df4-4362-91ef-0019e5e63122_
 
 agent: mechanics · designer_sprite · designer_animation · designer_sound · developer · publisher · qa.
 touches: art_quality · animation_quality · sound_quality · bugfix · performance · ui_polish · qa · docs · build · tooling (얼린 셋은 쓰면 거절).
+
+## 금기 (모든 에이전트)
+
+일하기 전에 금기를 읽고 따른다: 게임플레이 메카닉 · 캐릭터 디자인 · 스토리보드는 바꿀 수 없다.
+읽는 곳 (앞의 것이 없으면 다음): Figma '에이전트 계획' 페이지의 금기 상자 → `docs/PLAN.md` → 백업 `docs/rules/RULES.txt` (`.docx` · `.xlsx`도 같은 내용).
+원본은 `stairs_agents/plan_rules.py`의 `TABOOS`이고, 백업 파일은 Planner가 원본으로 다시 만든다 (`python -m stairs_agents rules`).
 
 > 아래 지시문과 코드는 저장소의 원본 파일을 그대로 옮긴 사본입니다. 실제로 실행되는 것은 원본 파일이므로, 고칠 때는 원본을 고치고 이 문서도 함께 갱신합니다.
 
@@ -155,14 +162,15 @@ def run_order(plan: dict) -> list[list[str]]:
 
 def plan_context(paths: Paths, agent: str | None = None) -> str:
     """다른 에이전트가 요청에 붙여 읽는 계획 (자기 일 + 금기). 계획이 없으면 빈 문자열."""
+    from .rules_files import backup_text
     src = plan_path(paths)
     if not src.exists():
         src = paths.docs / "PLAN.md"
-        if not src.exists():
-            return ""
+        if not src.exists():   # 계획이 없어도 금기는 (백업 파일 docs/rules/RULES.*에서)
+            return backup_text(paths)
         text = read(src)
         if "## 금기" not in text:   # 금기 없이 읽은 계획은 쓰지 않는다
-            text = "## 금기 (바꿀 수 없는 것)\n" + "\n".join(f"- {t}" for t in taboo_lines()) + "\n\n" + text
+            text = backup_text(paths) + "\n\n" + text
         return "# 이번 계획 (Planner, docs/PLAN.md)\n" + text
     plan = with_taboos(json.loads(read(src)))
     mine = [t for t in plan.get("tasks", []) if agent is None or t["agent"] == agent or (agent == "designer" and t["agent"].startswith("designer"))]
@@ -374,7 +382,9 @@ def save_plan(paths: Paths, plan: dict) -> dict:
     plan = with_taboos(plan)   # plan.json에도 금기를 (어디서 읽든 계획과 금기가 함께)
     (out / "plan.json").write_text(json.dumps(plan, ensure_ascii=False, indent=1), encoding="utf-8")
     (out / "figma_plan.js").write_text(figma_script(plan), encoding="utf-8")
-    (out / "figma_read.js").write_text(FIGMA_READ_JS, encoding="utf-8")   # Figma에서 읽기 (결과 → from_figma: 금기가 늘 붙는다)
+    (out / "figma_read.js").write_text(FIGMA_READ_JS, encoding="utf-8")
+    from .rules_files import write_rules
+    write_rules(paths)   # 금기와 규칙 백업: docs/rules/RULES.txt · .docx · .xlsx (Figma를 못 읽을 때)   # Figma에서 읽기 (결과 → from_figma: 금기가 늘 붙는다)
     md = to_markdown(plan)
     (out / "PLAN.md").write_text(md, encoding="utf-8")
     if paths.out.resolve() == (paths.root / "output").resolve():   # 기본 출력 폴더일 때만 저장소의 docs/PLAN.md를 (시험·다른 출력은 건드리지 않음)
@@ -556,6 +566,204 @@ def enforce(plan: dict) -> dict:
     for t in ok:
         t["depends_on"] = [d for d in t.get("depends_on", []) if d not in gone]
     return {**plan, "tasks": ok, "rejected": rejected, "rules": {"frozen": FROZEN, "areas": {k: v for k, v in AREAS.items() if k not in FROZEN}}}
+```
+
+### `stairs_agents/rules_files.py`
+
+```python
+"""금기와 규칙의 백업 파일 — Figma를 못 읽을 때(요금제 한도 등)에도 에이전트가 금기를 읽게.
+
+Planner가 계획을 저장할 때마다 plan_rules.py(원본)로 같은 내용을 세 형식으로 쓴다:
+  docs/rules/RULES.txt    사람·에이전트가 바로 읽는 글 (한 줄에 금기 하나: "[영역키] 금기")
+  docs/rules/RULES.docx   Word 문서 (금기 표)
+  docs/rules/RULES.xlsx   Excel (시트: 금기 · 해도 되는 것 · 영역 · 에이전트)
+read_rules(경로)는 어느 형식이든 다시 읽어 {"taboos", "allowed"}로 돌려주고, check_rules()는 세 파일이 원본과 같은지 본다 (Planner QA가 확인).
+원본은 언제나 plan_rules.TABOOS다 — 파일이 고쳐져 있으면 따르지 않고 문제로 보고한다.
+
+  python -m stairs_agents rules          # 세 파일 다시 쓰기
+  python -m stairs_agents rules --check  # 원본과 같은지만
+"""
+from __future__ import annotations
+
+import re
+from pathlib import Path
+
+from .plan_rules import AGENTS, ALLOWED, AREAS, FROZEN, TABOOS
+
+NAMES = {"gameplay_mechanics": "게임플레이 메카닉", "character_design": "캐릭터 디자인", "storyboard": "스토리보드"}
+FILES = ("RULES.txt", "RULES.docx", "RULES.xlsx")
+TITLE = "승급의 계단 — 금기와 규칙 (Planner 백업)"
+INTRO = [
+    "이 파일은 stairs_agents/plan_rules.py(원본)에서 Planner가 만든 백업이다. Figma '에이전트 계획' 페이지를 읽지 못할 때 이 파일을 읽는다.",
+    "모든 에이전트(Planner, Planner QA, Mechanics, Designer › Sprite · Animation · Sounds, Developer, Publisher, QA)는 일하기 전에 금기를 읽고 따른다.",
+    "금기를 바꾸는 일은 계획에 넣지 않는다. 사람 검토의 고칠 점도 금기를 넘지 못한다. 이 파일을 고쳐도 원본이 이긴다 (Planner QA가 다르면 문제로 보고).",
+]
+CHECKS = [
+    "일마다 touches(건드리는 영역)를 적는다. 얼린 영역(gameplay_mechanics · character_design · storyboard)을 적으면 그 일은 거절한다.",
+    "영역을 다르게 적어도, 제목·내용에 '바꾸는 말'(바꾼다 · 늘린다 · 줄인다 · 추가 · 삭제 …)과 '얼린 대상'(판정 · 하트 · 위협 · 머리 모양 · 정장 색 · 컷신 순서 · 자막 …)이 함께 있으면 거절한다.",
+    "Figma나 파일에서 읽은 계획에도 원본 금기를 다시 붙이고 다시 검사한다 (planner.from_figma).",
+]
+
+
+def rules_dir(paths) -> Path:
+    """기본 출력 폴더면 저장소의 docs/rules, 아니면(시험 등) 출력 폴더 안 plan/rules"""
+    default = Path(paths.out).resolve() == (Path(paths.root) / "output").resolve()
+    return (Path(paths.docs) / "rules") if default else (Path(paths.out) / "plan" / "rules")
+
+
+def _txt() -> str:
+    out = [TITLE, "=" * 40, ""] + INTRO + ["", "## 금기 — 바꿀 수 없는 것", ""]
+    for a, ts in TABOOS.items():
+        out += [f"### {NAMES[a]} ({a}) — {FROZEN[a].split(' — ', 1)[1]}"] + [f"[{a}] {t}" for t in ts] + [""]
+    out += ["## 해도 되는 것 (기획서를 그대로 따르는 일)", ""] + [f"[allowed] {t}" for t in ALLOWED]
+    out += ["", "## 검사 방법 (plan_rules.py)", ""] + [f"- {t}" for t in CHECKS]
+    out += ["", "## 영역 (touches에 쓰는 이름)", ""] + [f"- {k}: {v}" + ("  ← 얼린 영역 (쓰면 거절)" if k in FROZEN else "") for k, v in AREAS.items()]
+    out += ["", "## 에이전트 (agent에 쓰는 이름)", "", ", ".join(AGENTS), ""]
+    return "\n".join(out)
+
+
+def _docx(path: Path):
+    from docx import Document
+    from docx.shared import Pt, RGBColor
+    d = Document()
+    st = d.styles["Normal"]; st.font.name = "Malgun Gothic"; st.font.size = Pt(10)
+    st.element.rPr.rFonts.set("{http://schemas.openxmlformats.org/wordprocessingml/2006/main}eastAsia", "Malgun Gothic")
+    d.add_heading(TITLE, 0)
+    for t in INTRO:
+        d.add_paragraph(t)
+    d.add_heading("금기 — 바꿀 수 없는 것", 1)
+    tb = d.add_table(rows=1, cols=3); tb.style = "Table Grid"
+    for c, h in zip(tb.rows[0].cells, ("영역 키", "영역", "금기")):
+        c.text = h; c.paragraphs[0].runs[0].bold = True
+    for a, ts in TABOOS.items():
+        for t in ts:
+            r = tb.add_row().cells; r[0].text = a; r[1].text = NAMES[a]; r[2].text = t
+    d.add_heading("해도 되는 것", 1)
+    for t in ALLOWED:
+        d.add_paragraph(t, style="List Bullet")
+    d.add_heading("검사 방법", 1)
+    for t in CHECKS:
+        d.add_paragraph(t, style="List Bullet")
+    d.add_heading("영역 (touches)", 1)
+    for k, v in AREAS.items():
+        p = d.add_paragraph(f"{k}: {v}", style="List Bullet")
+        if k in FROZEN:
+            p.runs[0].font.color.rgb = RGBColor(0xA1, 0x3D, 0x3D)
+    d.add_heading("에이전트", 1)
+    d.add_paragraph(", ".join(AGENTS))
+    d.core_properties.title = TITLE
+    d.save(path)
+
+
+def _xlsx(path: Path):
+    from openpyxl import Workbook
+    from openpyxl.styles import Alignment, Font, PatternFill
+    wb = Workbook()
+    ws = wb.active; ws.title = "금기"
+    ws.append(["영역 키", "영역", "금기"])
+    for a, ts in TABOOS.items():
+        for t in ts:
+            ws.append([a, NAMES[a], t])
+    ws2 = wb.create_sheet("해도 되는 것"); ws2.append(["해도 되는 것"]); [ws2.append([t]) for t in ALLOWED]
+    ws3 = wb.create_sheet("영역"); ws3.append(["영역 키", "설명", "얼림"])
+    for k, v in AREAS.items():
+        ws3.append([k, v, "얼림 (쓰면 거절)" if k in FROZEN else ""])
+    ws4 = wb.create_sheet("에이전트"); ws4.append(["에이전트"]); [ws4.append([a]) for a in AGENTS]
+    ws5 = wb.create_sheet("읽는 법"); [ws5.append([t]) for t in [TITLE] + INTRO + CHECKS]
+    for s, widths in ((ws, (22, 18, 120)), (ws2, (110,)), (ws3, (22, 90, 18)), (ws4, (24,)), (ws5, (140,))):
+        for i, w in enumerate(widths):
+            s.column_dimensions[chr(65 + i)].width = w
+        for c in s[1]:
+            c.font = Font(bold=True, color="FFFFFF"); c.fill = PatternFill("solid", fgColor="A13D3D" if s is ws else "5A5F66")
+        for row in s.iter_rows(min_row=2):
+            for c in row:
+                c.alignment = Alignment(wrap_text=True, vertical="top")
+    ws.freeze_panes = "A2"
+    wb.save(path)
+
+
+def write_rules(paths) -> list[Path]:
+    d = rules_dir(paths); d.mkdir(parents=True, exist_ok=True)
+    (d / "RULES.txt").write_text(_txt(), encoding="utf-8")
+    out = [d / "RULES.txt"]
+    for name, fn in (("RULES.docx", _docx), ("RULES.xlsx", _xlsx)):
+        try:
+            fn(d / name); out.append(d / name)
+        except ImportError:   # python-docx · openpyxl이 없으면 txt만 (requirements.txt에 있다)
+            pass
+    return out
+
+
+def read_rules(path) -> dict:
+    """백업 파일 하나 → {"taboos": {영역키: [금기...]}, "allowed": [...]}"""
+    path = Path(path); tab, allowed = {a: [] for a in TABOOS}, []
+    if path.suffix == ".txt":
+        for ln in path.read_text(encoding="utf-8").splitlines():
+            m = re.match(r"^\[(\w+)\] (.+)$", ln.strip())
+            if m and m.group(1) in tab:
+                tab[m.group(1)].append(m.group(2))
+            elif m and m.group(1) == "allowed":
+                allowed.append(m.group(2))
+    elif path.suffix == ".xlsx":
+        from openpyxl import load_workbook
+        wb = load_workbook(path, read_only=True)
+        try:
+            for a, _, t in list(wb["금기"].iter_rows(min_row=2, values_only=True)):
+                if a in tab and t:
+                    tab[a].append(str(t))
+            allowed = [str(r[0]) for r in wb["해도 되는 것"].iter_rows(min_row=2, values_only=True) if r[0]]
+        finally:
+            wb.close()   # 읽기 전용은 파일을 열어 둔다 (Windows에서 지우거나 다시 쓰지 못함)
+    elif path.suffix == ".docx":
+        from docx import Document
+        d = Document(path)
+        for row in d.tables[0].rows[1:]:
+            a, _, t = (c.text for c in row.cells)
+            if a in tab:
+                tab[a].append(t)
+        ps = d.paragraphs
+        i = next(i for i, p in enumerate(ps) if p.style.name.startswith("Heading") and p.text == "해도 되는 것")
+        for p in ps[i + 1:]:
+            if p.style.name.startswith("Heading"):
+                break
+            allowed.append(p.text)
+    else:
+        raise ValueError(f"읽을 수 없는 형식: {path}")
+    return {"taboos": tab, "allowed": allowed}
+
+
+def check_rules(paths) -> list[str]:
+    """세 백업 파일이 원본(plan_rules)과 같은지. 다른 점 목록 (빈 목록이면 같음)"""
+    d, probs = rules_dir(paths), []
+    for name in FILES:
+        f = d / name
+        if not f.exists():
+            probs.append(f"{name} 없음 (python -m stairs_agents rules 로 만든다)"); continue
+        try:
+            got = read_rules(f)
+        except Exception as e:   # 깨진 파일
+            probs.append(f"{name} 을 읽지 못함: {e}"); continue
+        for a, ts in TABOOS.items():
+            if got["taboos"].get(a) != ts:
+                probs.append(f"{name} 의 {NAMES[a]} 금기가 원본과 다름 ({len(got['taboos'].get(a) or [])}줄 / 원본 {len(ts)}줄)")
+        if got["allowed"] != ALLOWED:
+            probs.append(f"{name} 의 '해도 되는 것'이 원본과 다름")
+    return probs
+
+
+def backup_text(paths) -> str:
+    """에이전트 요청에 붙일 금기 (백업 파일에서). 파일이 원본과 다르거나 없으면 원본으로"""
+    d = rules_dir(paths)
+    for name in FILES:
+        f = d / name
+        if f.exists():
+            try:
+                got = read_rules(f)
+            except Exception:
+                continue
+            if all(got["taboos"].get(a) == ts for a, ts in TABOOS.items()):
+                return f"# 금기와 규칙 (백업 {f.name})\n" + "\n".join(f"- [{NAMES[a]}] {t}" for a, ts in got["taboos"].items() for t in ts)
+    return "# 금기와 규칙 (plan_rules.py 원본)\n" + "\n".join(f"- [{NAMES[a]}] {t}" for a, ts in TABOOS.items() for t in ts)
 ```
 
 ### `tests/test_planner.py`
@@ -755,6 +963,62 @@ class PlanReview(unittest.TestCase):
     def test_plan_review_is_an_interrupt(self):
         self.assertIn("plan_review", graph.INTERRUPTS)
         self.assertIn(("plan", "plan_qa"), graph.EDGES); self.assertIn(("plan_qa", "plan_review"), graph.EDGES)
+
+
+class RulesBackup(unittest.TestCase):
+    """금기와 규칙 백업 파일 (Figma를 못 읽을 때): txt · docx · xlsx"""
+
+    def paths(self, d):
+        root = Path(d); (root / "docs").mkdir()
+        return Paths(root=root, out=root / "output")
+
+    def test_three_formats_read_back_the_same_taboos(self):
+        from stairs_agents.plan_rules import ALLOWED, TABOOS
+        from stairs_agents.rules_files import check_rules, read_rules, rules_dir, write_rules
+        with tempfile.TemporaryDirectory() as d:
+            p = self.paths(d)
+            files = write_rules(p)
+            self.assertEqual([f.name for f in files], ["RULES.txt", "RULES.docx", "RULES.xlsx"])
+            self.assertEqual(rules_dir(p), p.docs / "rules")
+            for f in files:
+                got = read_rules(f)
+                self.assertEqual(got["taboos"], TABOOS, f.name); self.assertEqual(got["allowed"], ALLOWED, f.name)
+            self.assertEqual(check_rules(p), [])
+
+    def test_edited_or_missing_backup_is_reported_and_not_trusted(self):
+        from stairs_agents.rules_files import backup_text, check_rules, rules_dir, write_rules
+        with tempfile.TemporaryDirectory() as d:
+            p = self.paths(d); write_rules(p)
+            f = rules_dir(p) / "RULES.txt"
+            f.write_text(f.read_text(encoding="utf-8").replace("패링 판정 0.20초", "패링 판정 0.50초"), encoding="utf-8")
+            (rules_dir(p) / "RULES.xlsx").unlink()
+            probs = check_rules(p)
+            self.assertTrue(any("RULES.txt" in x and "게임플레이 메카닉" in x for x in probs))
+            self.assertTrue(any("RULES.xlsx 없음" in x for x in probs))
+            txt = backup_text(p)   # 고친 txt는 건너뛰고 원본과 같은 docx를 읽는다
+            self.assertIn("RULES.docx", txt); self.assertIn("0.20초", txt); self.assertNotIn("0.50초", txt)
+
+    def test_agents_get_taboos_even_without_plan_or_figma(self):
+        from stairs_agents.rules_files import write_rules
+        with tempfile.TemporaryDirectory() as d:
+            p = self.paths(d)
+            self.assertIn("민얼굴", plan_context(p, "designer"))   # 백업 파일도 없으면 원본에서
+            write_rules(p)
+            ctx = plan_context(p, "developer")
+            self.assertIn("RULES.txt", ctx); self.assertIn("패링 판정 0.20초", ctx); self.assertIn("CUTSCENES", ctx)
+
+    def test_planner_writes_backup_and_planner_qa_checks_it(self):
+        from stairs_agents.qa_planner import PlannerQAAgent
+        from stairs_agents.rules_files import rules_dir
+        with tempfile.TemporaryDirectory() as d:
+            ctx = PlanReview().ctx(d)
+            PlannerAgent(ctx.llm, ctx.paths).run()
+            self.assertTrue((rules_dir(ctx.paths) / "RULES.xlsx").exists())
+            rep = PlannerQAAgent(ctx.llm, ctx.paths).run()
+            self.assertTrue(next(c for c in rep["checks"] if c["id"] == "금기 백업 파일")["ok"])
+            (rules_dir(ctx.paths) / "RULES.docx").unlink()
+            rep = PlannerQAAgent(ctx.llm, ctx.paths).run()
+            self.assertFalse(next(c for c in rep["checks"] if c["id"] == "금기 백업 파일")["ok"])
 
 
 if __name__ == "__main__":
