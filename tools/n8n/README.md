@@ -50,6 +50,15 @@ python tools/n8n/build_workflow.py --check    # JSON이 지금 그래프와 같�
 5. **디자인 사람 검토** (두 번째 멈춤): "사람 검토를 기다림", 검토 화면 http://127.0.0.1:8765/review. 승인 → 합류 → Publisher, 고쳐서 다시 만들기 → Designer (디자인 루프), 중단 → 끝.
 6. 결과: `output/graph_runs/<run_id>.json` (`planning.history`에 계획 검토의 결정과 고칠 점), n8n의 Executions 목록.
 
+### n8n에서 워크플로 그림(맵) 보기
+
+1. http://localhost:5678 를 열고 n8n 계정으로 로그인한다 (처음이면 소유자 계정을 만든다).
+2. 왼쪽 **Overview**(또는 Personal)에서 **승급의 계단 — 에이전트 그래프 (계획 · 디자인 루프 Human in the loop)** 를 연다. 바로 가기: http://localhost:5678/workflow/stairsDesignLoop01
+3. 위쪽 **Editor** 탭이 캔버스다. 왼쪽 위 init → Planner → Planner QA → 계획 사람 검토 → 계획 결정 → Mechanics, 그 오른쪽에 개발 갈래(위)와 디자인 갈래(아래), 합류 → Publisher → 화면 대조 QA → 끝. 캔버스 아래 **Fit view**(또는 `Shift+1`)로 전체를 본다.
+4. 노드를 두 번 누르면 설정(부르는 주소 `/node/<이름>`, 양식 칸)과 마지막 실행의 입력·출력 JSON이 보인다. 노드의 메모(notes)에 하는 일이 적혀 있다.
+5. **Executions** 탭: 실행마다 어느 노드까지 갔는지 캔버스에 칠해져 보인다. 기다리는 실행은 "Waiting" — 사람 검토 양식에서 멈춘 것이다.
+6. 오른쪽 위 **Published**가 켜져 있어야 시작 양식 · 웹훅이 동작한다.
+
 양식을 브라우저 없이 내기 (시험 · 서버):
 ```powershell
 python tools/n8n/submit_form.py <에이전트 서버 로그> plan "고쳐서 다시 짜기" --notes "T2에 걷기 프레임도"
