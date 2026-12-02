@@ -1,9 +1,0 @@
-{
- "rule": "사람은 모두 불특정 다수 — 단정지을 수 있는 이목구비(눈·코·입·귀)를 그리지 않는다. 게임 스프라이트의 사람 시트는 아래 faceless에 그린 방법과 함께 적는다 (tools/qa/sprite_real_qa.py가 확인)",
- "faceless": {
-  "player": "PixelLab 민얼굴 사원 시트 (data/approved/files/player.png): 막기 · 맞기 · 걷기 · 상자 프레임은 사원 줄 모양을 직급 색으로, 막기 자세는 그 위에 팔을 그림 (2026-12-03)",
-  "rival": "플레이어 사원 프레임을 빨간 양복으로 다시 칠한 것 (data/approved/files/rival.png, 2026-12-03)",
-  "staff": "PixelLab 민얼굴 캐릭터 (data/approved/files/staff.png)",
-  "commuter": "PixelLab 민얼굴 캐릭터 (data/approved/files/commuter.png)"
- }
-}
