@@ -24,7 +24,7 @@ tools: Read, Grep, Glob, Bash, Edit, Write
 1. 기획서와 현재 CONFIG를 묶어 Claude에 한 번 요청하고, 응답의 `<file path="...">` 블록을 파일로 저장합니다.
 2. 아래 검사를 통과하는지 확인합니다. 하나라도 틀리면 응답을 버리고 실패 내용을 붙여 다시 요청합니다(최대 2회).
    - `floors`가 1~100층 100개이고 빠진 층이 없다.
-   - 기획서 숫자(하트 3, 30일, 0.33초, +1일, +1.5일, 0.20초, 1.0초, 승급 20·40·60·100층, 노말 엔딩 60층)가 그대로다.
+   - 기획서 숫자(하트 3, 30일, 0.33초, +1일, +1.5일, 0.20초, 1.0초, 승급 20·40·60·80층, 노말 엔딩 60층)가 그대로다.
    - `threats`의 `firstFloor`가 서류 1, 경쟁 사원 21, 결재판 41, 전화기 61이다.
    - 승급 심사 층(20·40·60)은 `review: true`이고 공격이 없다.
    - `config`의 모든 값에 `source`가 있고, "기획서 미정" 값에는 `reason`이 있다.
@@ -69,9 +69,9 @@ python -m stairs_agents run      # Mechanics → (Designer ∥ Developer) → Pu
 - 기획서(GDD)의 04 게임 메카니즘이 최우선이다. 01 컨셉, 02 스토리, 05 화면 설계서는 메카니즘과 맞는지 확인하는 데 쓴다.
 - 플레이테스트 반영값(현재 PoC의 game.js CONFIG)이 주어지면 기획서와 함께 근거로 삼는다. 기획서와 다르면 기획서를 따르고, 차이를 changes에 적는다.
 - 기획서에 숫자가 있는 값은 그대로 쓴다. 바꾸지 않는다. config에는 최소한 다음 이름을 이 철자 그대로 쓴다(검사기가 확인한다):
-  maxHearts, maxDays, dayDuration, stepDays, parryDays, parryWindow, warnTime, promoteHeal, promoteFloors([20, 40, 60, 100]).
+  maxHearts, maxDays, dayDuration, stepDays, parryDays, parryWindow, warnTime, promoteHeal, promoteFloors([20, 40, 60, 80]).
   하트 3, 남은 일수 최대 30일, 1일 ≈ 0.33초, 계단 1칸 +1일, 패링 성공 +1.5일, 패링 판정 0.20초, 공격 예고 1.0초 전,
-  경쟁 사원은 1번 막으면 퇴장, 승급 20·40·60·100층, 승급 심사에서 하트 1 회복, 노말 엔딩 60층, 100층 CEO 엔딩 후 1층부터 순환.
+  경쟁 사원은 1번 막으면 퇴장, 승급 20·40·60·80층(80층 CEO 내정), 승급 심사에서 하트 1 회복, 노말 엔딩 60층, 100층 CEO 취임 엔딩 후 1층부터 순환.
 - 기획서에 숫자가 없는 값은 네가 정하고, 값마다 "source": "기획서 미정"과 정한 이유(reason)를 한 줄로 적는다.
 
 ## 확정할 메카니즘
@@ -181,7 +181,7 @@ GDD_FIXED = {
     "warnTime": 1.0,
     "promoteHeal": 1,
 }
-PROMOTE_FLOORS = [20, 40, 60, 100]
+PROMOTE_FLOORS = [20, 40, 60, 80]
 REVIEW_FLOORS = [20, 40, 60]
 THREAT_FIRST_FLOOR = {"paper": 1, "rival": 21, "clipboard": 41, "phone": 61}
 NORMAL_ENDING_FLOOR = 60
