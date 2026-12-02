@@ -465,6 +465,45 @@ python -m stairs_agents qa --replay replay      # Designer QA와 함께
         "sources": ["stairs_agents/qa_developer.py", "stairs_agents/qa_screens.py", "stairs_agents/qa.py"],
     },
     {
+        "file": "stairs-refactor.md",
+        "name": "stairs-refactor",
+        "description": "승급의 계단 Refactor 에이전트(리팩토링 하네스 1회). Developer QA를 통과한 game.js를 코드 생성 기준(docs/rules/CODEGEN.md)으로 재고, 위반이 있으면 동작을 바꾸지 않는 리팩토링 후보를 만든 뒤 기준 점수·문법·동작 동일성(고정 프레임 재생 비교)을 모두 통과할 때만 쓴다. 코드 품질 기준을 재거나 리팩토링할 때 사용한다.",
+        "tools": "Read, Grep, Glob, Bash, Edit, Write",
+        "body": """# Refactor 에이전트 (리팩토링 하네스 1회)
+
+Developer 개발 루프 뒤, 합류(JOIN) 전에 한 번 도는 하네스입니다. 코드 생성 기준은 `docs/rules/CODEGEN.md`에 있습니다.
+
+```
+developer → developer_qa → refactor → refactor_qa → join → publisher
+```
+
+## 입력과 출력
+
+- 입력: `output/dev_out/game.js` (또는 `--target` 폴더), `docs/rules/CODEGEN.md`, `prompts/refactor.md`
+- 출력: `output/refactor/` — `before/game.js`, `candidate/game.js`, `refactor_report.md`·`.json` (전후 측정값, 받아들였는지, 되돌린 이유)
+
+## 하는 일
+
+1. **refactor**: `codegen_metrics.py`가 기준 C1~C7(외부 의존, CONFIG 밖 숫자, 함수 길이, 중첩, 중복, 긴 줄, 시험 훅)을 잰다. mid·high 위반이 있으면 위반 목록만 Claude에 주어 리팩토링 후보를 받는다. 없으면 건너뛴다.
+2. **refactor_qa**: 셋 다 통과해야 후보를 `game.js`에 쓴다. 하나라도 틀리면 리팩토링 전 코드를 그대로 둔다.
+   - 기준 점수: 벌점이 늘지 않고, 새 high 위반이 없고, `window.__stairs` 키가 그대로 (`codegen_metrics.compare`)
+   - 문법: `node --check`
+   - 동작 동일성(C10): `behavior_check.py`가 requestAnimationFrame·performance.now·Date.now·Math.random을 고정해 1/60초씩 돌리고, 시나리오 `bot`·`idle`·`keys`에서 전후 `window.__stairs` 기록이 한 프레임도 다르지 않은지 본다
+3. 금기(게임플레이 메카닉·캐릭터 디자인·스토리보드)는 리팩토링에서도 그대로다. CONFIG 숫자는 바꾸지 않고, 이름 없는 숫자를 같은 값으로 옮기기만 한다.
+
+## 실행
+
+```bash
+python -m stairs_agents refactor --measure-only --target demo_api   # 기준만 재기
+python -m stairs_agents refactor --replay replay --target demo_api  # 재생 응답(replay/refactor_game_demo_api.txt)으로 한 번
+python -m stairs_agents refactor                                    # Claude API, output/dev_out
+python -m stairs_agents.behavior_check 이전폴더 이후폴더             # 동작 동일성만
+```
+""",
+        "prompts": ["prompts/refactor.md"],
+        "sources": ["stairs_agents/refactor.py", "stairs_agents/codegen_metrics.py", "stairs_agents/behavior_check.py", "tests/test_refactor.py"],
+    },
+    {
         "file": "stairs-publisher.md",
         "name": "stairs-publisher",
         "description": "승급의 계단 Publisher 에이전트. Designer 결과물의 확장자를 Developer의 스프라이트 정의에 맞게 변환하고, 코드와 디자인을 연결하고, Playwright로 9개 항목 동작 확인을 한 뒤 zip으로 내보낸다. 빌드, 동작 확인, 배포 패키지를 다룰 때 사용한다.",

@@ -8,6 +8,7 @@
   python -m stairs_agents rules [--check]           # 금기와 규칙 백업 docs/rules/RULES.txt · .docx · .xlsx (Figma를 못 읽을 때)
   python -m stairs_agents qa-planner --replay replay # Planner QA: 계획의 규칙 · 짜임 · 순서 · 끝나는 조건
   python -m stairs_agents mechanics|designer|developer|publisher [...]   # 에이전트 하나만 실행
+  python -m stairs_agents refactor [--target demo_api] [--measure-only]  # 리팩토링 하네스 1회: 코드 생성 기준 → 후보 → 기준·문법·동작 동일성 확인
   python -m stairs_agents qa --replay replay        # 이미 만든 결과물에 Designer QA, Developer QA만 실행
   python -m stairs_agents qa-designer|qa-developer  # QA 하나만
   python -m stairs_agents qa-sprite|qa-animation|qa-sound --replay replay  # Designer 하위 QA 하나만
@@ -46,7 +47,7 @@ def make_llm(args):
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="stairs_agents", description="승급의 계단 에이전트 PoC")
-    ap.add_argument("command", choices=["serve", "graph", "run", "planner", "qa-planner", "rules", "mechanics", "designer", "developer", "publisher", "qa", "qa-designer", "qa-developer", "qa-screens", "qa-sprite", "qa-animation", "qa-sound"])
+    ap.add_argument("command", choices=["serve", "graph", "run", "planner", "qa-planner", "rules", "mechanics", "designer", "developer", "refactor", "publisher", "qa", "qa-designer", "qa-developer", "qa-screens", "qa-sprite", "qa-animation", "qa-sound"])
     ap.add_argument("--model", default=DEFAULT_MODEL, help=f"Claude 모델 (기본 {DEFAULT_MODEL})")
     ap.add_argument("--max-tokens", type=int, default=64000)
     ap.add_argument("--replay", help="저장된 응답 폴더로 실행 (API 호출 없음)")
@@ -54,6 +55,8 @@ def main(argv=None) -> int:
     ap.add_argument("--record-dir", default=str(ROOT / "replay_api"), help="응답 저장 폴더 (기본 replay_api)")
     ap.add_argument("--no-resource-db", action="store_true", help="Designer가 원본 리소스 데이터베이스를 쓰지 않음")
     ap.add_argument("--out", default=str(ROOT / "output"), help="출력 폴더")
+    ap.add_argument("--target", help="refactor: game.js가 있는 폴더 (기본 output/dev_out)")
+    ap.add_argument("--measure-only", action="store_true", help="refactor: 코드 생성 기준만 재고 리팩토링은 하지 않음")
     ap.add_argument("--no-qa", action="store_true", help="QA 에이전트를 돌리지 않음")
     ap.add_argument("--strict-qa", action="store_true", help="QA 판정이 fail이면 Publisher 전에 멈춤")
     ap.add_argument("--qa-rounds", type=int, default=11, help="QA 고침 반복 최대 횟수 (1~11, 기본 11)")
@@ -147,6 +150,16 @@ def main(argv=None) -> int:
     if args.command == "developer":
         DeveloperAgent(llm, paths).run()
         return 0
+    if args.command == "refactor":
+        from .refactor import RefactorAgent, RefactorQAAgent
+        target = (ROOT / args.target) if args.target and not Path(args.target).is_absolute() else (Path(args.target) if args.target else None)
+        if args.measure_only:
+            from . import codegen_metrics as cm
+            r = cm.measure((target or paths.dev_out).joinpath("game.js").read_text(encoding="utf-8"))
+            print(f"벌점 {r['penalty']}", r["metrics"]); [print(f"[{i['severity']}] {i['rule']} {i['target']}: {i['problem']}") for i in r["issues"]]
+            return 0
+        RefactorAgent(llm, paths, target).run()
+        return 0 if RefactorQAAgent(paths, target).run()["verdict"] in ("pass", "skipped", "reverted") else 1
     result = run_pipeline(llm, paths, use_resource_db=not args.no_resource_db, qa=not args.no_qa, strict_qa=args.strict_qa,
                           qa_rounds=args.qa_rounds, designer=make_designer())
     return 0 if result["publisher"]["passed"] else 1

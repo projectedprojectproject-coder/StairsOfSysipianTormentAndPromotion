@@ -4,7 +4,7 @@
   {
    "parameters": {
     "formTitle": "승급의 계단 — 에이전트 파이프라인 시작",
-    "formDescription": "Planner → Planner QA → 계획 사람 검토 → Mechanics → (Designer 디자인 루프 + 사람 검토) ∥ (Developer 개발 루프) → Publisher. 에이전트 서버: http://127.0.0.1:8765",
+    "formDescription": "Planner → Planner QA → 계획 사람 검토 → Mechanics → (Designer 디자인 루프 + 사람 검토) ∥ (Developer 개발 루프 → 리팩토링 하네스 1회) → Publisher. 에이전트 서버: http://127.0.0.1:8765",
     "formFields": {
      "values": [
       {
@@ -230,6 +230,48 @@
     160
    ],
    "id": "stairs-switch-dev.route"
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8765/node/refactor",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify($json) }}",
+    "options": {
+     "timeout": 3600000
+    }
+   },
+   "name": "Refactor (하네스 1회)",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    2380,
+    40
+   ],
+   "notes": "docs/rules/CODEGEN.md 기준으로 game.js를 재고, 위반이 있으면 Claude에 리팩토링 후보를 받는다",
+   "id": "stairs-refactor-1480-40"
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8765/node/refactor_qa",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify($json) }}",
+    "options": {
+     "timeout": 3600000
+    }
+   },
+   "name": "Refactor QA (동작 동일성)",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    2620,
+    40
+   ],
+   "notes": "기준 벌점이 늘지 않고 · 문법이 맞고 · 고정 프레임 재생 결과가 같을 때만 후보를 쓴다. 아니면 되돌림",
+   "id": "stairs-refactor_qa-1720-40"
   },
   {
    "parameters": {
@@ -957,7 +999,7 @@
    "main": [
     [
      {
-      "node": "합류 (JOIN)",
+      "node": "Refactor (하네스 1회)",
       "type": "main",
       "index": 0
      }
@@ -965,6 +1007,28 @@
     [
      {
       "node": "Developer",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Refactor (하네스 1회)": {
+   "main": [
+    [
+     {
+      "node": "Refactor QA (동작 동일성)",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Refactor QA (동작 동일성)": {
+   "main": [
+    [
+     {
+      "node": "합류 (JOIN)",
       "type": "main",
       "index": 0
      }
@@ -1104,6 +1168,8 @@
    "human_review",
    "developer",
    "developer_qa",
+   "refactor",
+   "refactor_qa",
    "publisher",
    "screens_qa",
    "finish"

@@ -17,7 +17,9 @@ LangGraph처럼:
     ├ 승인            → join
     ├ 고쳐서 다시 만들기 → design (QA 고칠 점 + 사람의 고칠 점, [스프라이트]·[애니메이션]·[사운드] 표시로 하위 에이전트에게)
     └ 중단            → finish
-개발 루프 (자동): developer → developer_qa → pass면 join, 아니면 developer (최대 max_rounds)
+개발 루프 (자동): developer → developer_qa → pass면 refactor → refactor_qa → join, 아니면 developer (최대 max_rounds)
+  리팩토링 하네스 (한 번): 코드 생성 기준(docs/rules/CODEGEN.md)으로 재고 리팩토링 후보를 받아,
+  기준 점수 · 문법 · 동작 동일성(고정 프레임 재생)을 모두 통과할 때만 쓴다. 아니면 리팩토링 전 코드를 그대로 둔다
 
 n8n에서는 노드마다 에이전트 서버(python -m stairs_agents serve)의 POST /node/<이름>을 부르고(state를 본문으로),
 human_review는 n8n Wait 노드(양식 제출로 다시 시작)가 맡는다. 이 파일의 run()은 n8n 없이 같은 그래프를 돈다 (시험·명령줄).
@@ -228,6 +230,26 @@ def node_developer_qa(ctx, s):
     return _log(s, "developer_qa", verdict=v["verdict"], route=v["route"])
 
 
+def node_refactor(ctx, s):
+    """리팩토링 하네스 1단계: game.js를 코드 생성 기준(docs/rules/CODEGEN.md)으로 재고, 위반이 있으면 리팩토링 후보를 받는다"""
+    from .refactor import RefactorAgent
+    if not s.get("refactor", True):
+        s["refactor"] = {"status": "off"}; return _log(s, "refactor", status="off")
+    r = RefactorAgent(ctx.llm, ctx.paths).run()
+    s["refactor_result"] = {"status": r["status"], "reason": r["reason"], "penalty": r["before"]["penalty"]}
+    return _log(s, "refactor", status=r["status"], penalty=r["before"]["penalty"])
+
+
+def node_refactor_qa(ctx, s):
+    """리팩토링 하네스 2단계: 기준 점수 · 문법 · 동작 동일성(고정 프레임 재생)을 모두 통과해야 후보를 쓴다. 아니면 되돌림"""
+    from .refactor import RefactorQAAgent
+    if s.get("refactor") is False or (s.get("refactor") or {}) == {"status": "off"}:
+        return _log(s, "refactor_qa", verdict="off")
+    rep = RefactorQAAgent(ctx.paths, behavior=s.get("publisher_test", True)).run()
+    s.setdefault("refactor_result", {}).update(verdict=rep["verdict"], accepted=rep["accepted"], reason=rep.get("reason"))
+    return _log(s, "refactor_qa", verdict=rep["verdict"])
+
+
 def node_publisher(ctx, s):
     from .publisher import PublisherAgent
     p = PublisherAgent(ctx.paths)
@@ -265,15 +287,17 @@ def _log(s, node, **kw):
 
 NODES = {"init": node_init, "plan": node_plan, "plan_qa": node_plan_qa, "plan_review": node_plan_review, "mechanics": node_mechanics, "design": node_design, "design_qa": node_design_qa,
          "human_review": node_human_review, "developer": node_developer, "developer_qa": node_developer_qa,
+         "refactor": node_refactor, "refactor_qa": node_refactor_qa,
          "publisher": node_publisher, "screens_qa": node_screens_qa, "finish": node_finish}
 INTERRUPTS = {"plan_review", "human_review"}
 EDGES = [(START, "init"), ("init", "plan"), ("plan", "plan_qa"), ("plan_qa", "plan_review"), ("mechanics", "design"), ("mechanics", "developer"),   # 갈래 둘
          ("design", "design_qa"), ("design_qa", "human_review"), ("developer", "developer_qa"),
+         ("refactor", "refactor_qa"), ("refactor_qa", JOIN),   # 리팩토링 하네스 한 번 (docs/rules/CODEGEN.md)
          (JOIN, "publisher"), ("publisher", "screens_qa"), ("screens_qa", "finish"), ("finish", END)]
 CONDITIONAL = {"plan_review": (lambda s: s["planning"]["route"], {"approve": "mechanics", "revise": "plan", "stop": "finish"}),
                "human_review": (lambda s: s["design"]["route"], {"approve": JOIN, "revise": "design", "stop": "finish"}),
-               "developer_qa": (lambda s: s["dev"]["route"], {"pass": JOIN, "revise": "developer"})}
-BRANCHES = {"design": ["design", "design_qa", "human_review"], "dev": ["developer", "developer_qa"]}   # JOIN이 기다리는 두 갈래
+               "developer_qa": (lambda s: s["dev"]["route"], {"pass": "refactor", "revise": "developer"})}
+BRANCHES = {"design": ["design", "design_qa", "human_review"], "dev": ["developer", "developer_qa", "refactor", "refactor_qa"]}   # JOIN이 기다리는 두 갈래
 
 
 def run(ctx: Context, state: dict | None = None, human=None, plan_human=None) -> dict:
@@ -302,8 +326,9 @@ def run(ctx: Context, state: dict | None = None, human=None, plan_human=None) ->
     # 갈래 2: 개발 루프 (자동)
     while True:
         s = node_developer_qa(ctx, node_developer(ctx, s))
-        if CONDITIONAL["developer_qa"][1][CONDITIONAL["developer_qa"][0](s)] == JOIN:
+        if CONDITIONAL["developer_qa"][1][CONDITIONAL["developer_qa"][0](s)] == "refactor":
             break
+    s = node_refactor_qa(ctx, node_refactor(ctx, s))   # 리팩토링 하네스 한 번
     s = node_screens_qa(ctx, node_publisher(ctx, s))
     return node_finish(ctx, s)
 

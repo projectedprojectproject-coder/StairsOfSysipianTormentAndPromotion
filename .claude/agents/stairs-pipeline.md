@@ -404,6 +404,7 @@ def check_manifest(contract: dict, manifest: dict) -> list[str]:
   python -m stairs_agents rules [--check]           # 금기와 규칙 백업 docs/rules/RULES.txt · .docx · .xlsx (Figma를 못 읽을 때)
   python -m stairs_agents qa-planner --replay replay # Planner QA: 계획의 규칙 · 짜임 · 순서 · 끝나는 조건
   python -m stairs_agents mechanics|designer|developer|publisher [...]   # 에이전트 하나만 실행
+  python -m stairs_agents refactor [--target demo_api] [--measure-only]  # 리팩토링 하네스 1회: 코드 생성 기준 → 후보 → 기준·문법·동작 동일성 확인
   python -m stairs_agents qa --replay replay        # 이미 만든 결과물에 Designer QA, Developer QA만 실행
   python -m stairs_agents qa-designer|qa-developer  # QA 하나만
   python -m stairs_agents qa-sprite|qa-animation|qa-sound --replay replay  # Designer 하위 QA 하나만
@@ -442,7 +443,7 @@ def make_llm(args):
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="stairs_agents", description="승급의 계단 에이전트 PoC")
-    ap.add_argument("command", choices=["serve", "graph", "run", "planner", "qa-planner", "rules", "mechanics", "designer", "developer", "publisher", "qa", "qa-designer", "qa-developer", "qa-screens", "qa-sprite", "qa-animation", "qa-sound"])
+    ap.add_argument("command", choices=["serve", "graph", "run", "planner", "qa-planner", "rules", "mechanics", "designer", "developer", "refactor", "publisher", "qa", "qa-designer", "qa-developer", "qa-screens", "qa-sprite", "qa-animation", "qa-sound"])
     ap.add_argument("--model", default=DEFAULT_MODEL, help=f"Claude 모델 (기본 {DEFAULT_MODEL})")
     ap.add_argument("--max-tokens", type=int, default=64000)
     ap.add_argument("--replay", help="저장된 응답 폴더로 실행 (API 호출 없음)")
@@ -450,6 +451,8 @@ def main(argv=None) -> int:
     ap.add_argument("--record-dir", default=str(ROOT / "replay_api"), help="응답 저장 폴더 (기본 replay_api)")
     ap.add_argument("--no-resource-db", action="store_true", help="Designer가 원본 리소스 데이터베이스를 쓰지 않음")
     ap.add_argument("--out", default=str(ROOT / "output"), help="출력 폴더")
+    ap.add_argument("--target", help="refactor: game.js가 있는 폴더 (기본 output/dev_out)")
+    ap.add_argument("--measure-only", action="store_true", help="refactor: 코드 생성 기준만 재고 리팩토링은 하지 않음")
     ap.add_argument("--no-qa", action="store_true", help="QA 에이전트를 돌리지 않음")
     ap.add_argument("--strict-qa", action="store_true", help="QA 판정이 fail이면 Publisher 전에 멈춤")
     ap.add_argument("--qa-rounds", type=int, default=11, help="QA 고침 반복 최대 횟수 (1~11, 기본 11)")
@@ -543,6 +546,16 @@ def main(argv=None) -> int:
     if args.command == "developer":
         DeveloperAgent(llm, paths).run()
         return 0
+    if args.command == "refactor":
+        from .refactor import RefactorAgent, RefactorQAAgent
+        target = (ROOT / args.target) if args.target and not Path(args.target).is_absolute() else (Path(args.target) if args.target else None)
+        if args.measure_only:
+            from . import codegen_metrics as cm
+            r = cm.measure((target or paths.dev_out).joinpath("game.js").read_text(encoding="utf-8"))
+            print(f"벌점 {r['penalty']}", r["metrics"]); [print(f"[{i['severity']}] {i['rule']} {i['target']}: {i['problem']}") for i in r["issues"]]
+            return 0
+        RefactorAgent(llm, paths, target).run()
+        return 0 if RefactorQAAgent(paths, target).run()["verdict"] in ("pass", "skipped", "reverted") else 1
     result = run_pipeline(llm, paths, use_resource_db=not args.no_resource_db, qa=not args.no_qa, strict_qa=args.strict_qa,
                           qa_rounds=args.qa_rounds, designer=make_designer())
     return 0 if result["publisher"]["passed"] else 1
@@ -580,7 +593,9 @@ LangGraph처럼:
     ├ 승인            → join
     ├ 고쳐서 다시 만들기 → design (QA 고칠 점 + 사람의 고칠 점, [스프라이트]·[애니메이션]·[사운드] 표시로 하위 에이전트에게)
     └ 중단            → finish
-개발 루프 (자동): developer → developer_qa → pass면 join, 아니면 developer (최대 max_rounds)
+개발 루프 (자동): developer → developer_qa → pass면 refactor → refactor_qa → join, 아니면 developer (최대 max_rounds)
+  리팩토링 하네스 (한 번): 코드 생성 기준(docs/rules/CODEGEN.md)으로 재고 리팩토링 후보를 받아,
+  기준 점수 · 문법 · 동작 동일성(고정 프레임 재생)을 모두 통과할 때만 쓴다. 아니면 리팩토링 전 코드를 그대로 둔다
 
 n8n에서는 노드마다 에이전트 서버(python -m stairs_agents serve)의 POST /node/<이름>을 부르고(state를 본문으로),
 human_review는 n8n Wait 노드(양식 제출로 다시 시작)가 맡는다. 이 파일의 run()은 n8n 없이 같은 그래프를 돈다 (시험·명령줄).
@@ -791,6 +806,26 @@ def node_developer_qa(ctx, s):
     return _log(s, "developer_qa", verdict=v["verdict"], route=v["route"])
 
 
+def node_refactor(ctx, s):
+    """리팩토링 하네스 1단계: game.js를 코드 생성 기준(docs/rules/CODEGEN.md)으로 재고, 위반이 있으면 리팩토링 후보를 받는다"""
+    from .refactor import RefactorAgent
+    if not s.get("refactor", True):
+        s["refactor"] = {"status": "off"}; return _log(s, "refactor", status="off")
+    r = RefactorAgent(ctx.llm, ctx.paths).run()
+    s["refactor_result"] = {"status": r["status"], "reason": r["reason"], "penalty": r["before"]["penalty"]}
+    return _log(s, "refactor", status=r["status"], penalty=r["before"]["penalty"])
+
+
+def node_refactor_qa(ctx, s):
+    """리팩토링 하네스 2단계: 기준 점수 · 문법 · 동작 동일성(고정 프레임 재생)을 모두 통과해야 후보를 쓴다. 아니면 되돌림"""
+    from .refactor import RefactorQAAgent
+    if s.get("refactor") is False or (s.get("refactor") or {}) == {"status": "off"}:
+        return _log(s, "refactor_qa", verdict="off")
+    rep = RefactorQAAgent(ctx.paths, behavior=s.get("publisher_test", True)).run()
+    s.setdefault("refactor_result", {}).update(verdict=rep["verdict"], accepted=rep["accepted"], reason=rep.get("reason"))
+    return _log(s, "refactor_qa", verdict=rep["verdict"])
+
+
 def node_publisher(ctx, s):
     from .publisher import PublisherAgent
     p = PublisherAgent(ctx.paths)
@@ -828,15 +863,17 @@ def _log(s, node, **kw):
 
 NODES = {"init": node_init, "plan": node_plan, "plan_qa": node_plan_qa, "plan_review": node_plan_review, "mechanics": node_mechanics, "design": node_design, "design_qa": node_design_qa,
          "human_review": node_human_review, "developer": node_developer, "developer_qa": node_developer_qa,
+         "refactor": node_refactor, "refactor_qa": node_refactor_qa,
          "publisher": node_publisher, "screens_qa": node_screens_qa, "finish": node_finish}
 INTERRUPTS = {"plan_review", "human_review"}
 EDGES = [(START, "init"), ("init", "plan"), ("plan", "plan_qa"), ("plan_qa", "plan_review"), ("mechanics", "design"), ("mechanics", "developer"),   # 갈래 둘
          ("design", "design_qa"), ("design_qa", "human_review"), ("developer", "developer_qa"),
+         ("refactor", "refactor_qa"), ("refactor_qa", JOIN),   # 리팩토링 하네스 한 번 (docs/rules/CODEGEN.md)
          (JOIN, "publisher"), ("publisher", "screens_qa"), ("screens_qa", "finish"), ("finish", END)]
 CONDITIONAL = {"plan_review": (lambda s: s["planning"]["route"], {"approve": "mechanics", "revise": "plan", "stop": "finish"}),
                "human_review": (lambda s: s["design"]["route"], {"approve": JOIN, "revise": "design", "stop": "finish"}),
-               "developer_qa": (lambda s: s["dev"]["route"], {"pass": JOIN, "revise": "developer"})}
-BRANCHES = {"design": ["design", "design_qa", "human_review"], "dev": ["developer", "developer_qa"]}   # JOIN이 기다리는 두 갈래
+               "developer_qa": (lambda s: s["dev"]["route"], {"pass": "refactor", "revise": "developer"})}
+BRANCHES = {"design": ["design", "design_qa", "human_review"], "dev": ["developer", "developer_qa", "refactor", "refactor_qa"]}   # JOIN이 기다리는 두 갈래
 
 
 def run(ctx: Context, state: dict | None = None, human=None, plan_human=None) -> dict:
@@ -865,8 +902,9 @@ def run(ctx: Context, state: dict | None = None, human=None, plan_human=None) ->
     # 갈래 2: 개발 루프 (자동)
     while True:
         s = node_developer_qa(ctx, node_developer(ctx, s))
-        if CONDITIONAL["developer_qa"][1][CONDITIONAL["developer_qa"][0](s)] == JOIN:
+        if CONDITIONAL["developer_qa"][1][CONDITIONAL["developer_qa"][0](s)] == "refactor":
             break
+    s = node_refactor_qa(ctx, node_refactor(ctx, s))   # 리팩토링 하네스 한 번
     s = node_screens_qa(ctx, node_publisher(ctx, s))
     return node_finish(ctx, s)
 
@@ -1309,7 +1347,7 @@ def switch(name, key, routes, pos):
 def build(url: str) -> dict:
     n = []
     n.append({"parameters": {"formTitle": "승급의 계단 — 에이전트 파이프라인 시작",
-                             "formDescription": "Planner → Planner QA → 계획 사람 검토 → Mechanics → (Designer 디자인 루프 + 사람 검토) ∥ (Developer 개발 루프) → Publisher. 에이전트 서버: " + url,
+                             "formDescription": "Planner → Planner QA → 계획 사람 검토 → Mechanics → (Designer 디자인 루프 + 사람 검토) ∥ (Developer 개발 루프 → 리팩토링 하네스 1회) → Publisher. 에이전트 서버: " + url,
                              "formFields": {"values": [{"fieldLabel": "최대 반복", "fieldType": "number", "placeholder": "3 (1~11)"},
                                                        {"fieldLabel": "요청", "fieldType": "textarea", "placeholder": "Planner에게: 이번에 할 일 (게임플레이 메카닉 · 캐릭터 디자인 · 스토리보드는 바꿀 수 없음)"},
                                                        {"fieldLabel": "Publisher 동작 확인", "fieldType": "dropdown",
@@ -1329,6 +1367,11 @@ def build(url: str) -> dict:
     n.append(http("Developer", "developer", url, STATE, [760, 160], "index.html · game.js · sprite_definition.json"))
     n.append(http("Developer QA", "developer_qa", url, STATE, [1000, 160], "판정이 pass가 아니면 고칠 점과 함께 Developer로"))
     n.append(switch("개발 판정", "dev.route", [("pass", "통과"), ("revise", "다시")], [1240, 160]))
+    # 리팩토링 하네스 (한 번): 코드 생성 기준으로 리팩토링 후보 → 기준 점수 · 문법 · 동작 동일성을 모두 통과할 때만 씀
+    n.append(http("Refactor (하네스 1회)", "refactor", url, STATE, [1480, 40],
+                  "docs/rules/CODEGEN.md 기준으로 game.js를 재고, 위반이 있으면 Claude에 리팩토링 후보를 받는다"))
+    n.append(http("Refactor QA (동작 동일성)", "refactor_qa", url, STATE, [1720, 40],
+                  "기준 벌점이 늘지 않고 · 문법이 맞고 · 고정 프레임 재생 결과가 같을 때만 후보를 쓴다. 아니면 되돌림"))
     # 디자인 갈래 (아래, 사람이 들어간 루프)
     n.append(http("Designer (Sprite ∥ Sounds → Animation)", "design", url, STATE, [760, 640],
                   "Designer 조율자: 하위 에이전트 Sprite · Sounds 동시, 그다음 Animation. --art pixellab이면 PixelLab으로"))
@@ -1409,7 +1452,9 @@ def build(url: str) -> dict:
         "Mechanics": {"main": [to(("Developer", 0), ("Designer (Sprite ∥ Sounds → Animation)", 0))]},
         "Developer": {"main": [to(("Developer QA", 0))]},
         "Developer QA": {"main": [to(("개발 판정", 0))]},
-        "개발 판정": {"main": [to(("합류 (JOIN)", 0)), to(("Developer", 0))]},
+        "개발 판정": {"main": [to(("Refactor (하네스 1회)", 0)), to(("Developer", 0))]},
+        "Refactor (하네스 1회)": {"main": [to(("Refactor QA (동작 동일성)", 0))]},
+        "Refactor QA (동작 동일성)": {"main": [to(("합류 (JOIN)", 0))]},
         "Designer (Sprite ∥ Sounds → Animation)": {"main": [to(("Designer QA (+ Sprite · Animation · Sounds QA)", 0))]},
         "Designer QA (+ Sprite · Animation · Sounds QA)": {"main": [to(("사람에게 알림", 0))]},
         "사람에게 알림": {"main": [to(("사람 검토 (Human in the loop)", 0))]},
