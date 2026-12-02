@@ -46,7 +46,7 @@
 
  demo_api/        게임 (index.html, game.js, assets/)
  tools/qa/        QA 검사기 (python tools/qa/run_all.py)
- tools/sprites/   스프라이트 만들기 (16비트 원본 → 32비트)
+ tools/sprites/   예전 PixelLab 스프라이트 단계 (지금 그림은 stairs_agents · data/approved/files)
  tools/cutscenes/ 컷신 그림·소리 만들기
  stairs_agents/   게임을 만드는 에이전트 파이프라인 (Python)
  docs/            기획서와 에셋 목록

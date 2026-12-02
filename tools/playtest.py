@@ -3,7 +3,7 @@
 게임 폴더를 임시 폴더로 복사하고 game.js에 내부 상태를 읽는 한 줄만 더한 뒤(원본은 그대로),
 Playwright Chromium으로 유형마다 여러 판을 실제 키 입력으로 플레이한다.
 
-  python tools/playtest.py                         # demo, 유형마다 5판
+  python tools/playtest.py                         # demo_api, 유형마다 5판
   python tools/playtest.py --game demo_api         # demo_api
   python tools/playtest.py --game output/build --runs 3
   python tools/playtest.py --game demo --json result.json
@@ -151,7 +151,7 @@ def bot_run(page, engine: dict, url: str) -> dict:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description="승급의 계단 실시간 플레이테스트")
-    ap.add_argument("--game", default="demo", help="index.html과 game.js가 있는 폴더 (기본 demo)")
+    ap.add_argument("--game", default="demo_api", help="index.html과 game.js가 있는 폴더 (기본 demo_api)")
     ap.add_argument("--runs", type=int, default=5, help="유형마다 판 수 (기본 5)")
     ap.add_argument("--profiles", default=",".join(PROFILES), help="쉼표로 구분한 유형 (기본 전부)")
     ap.add_argument("--no-bot", action="store_true", help="내장 봇(?bot=1) 기준선을 건너뜀")
