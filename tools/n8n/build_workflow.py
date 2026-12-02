@@ -52,7 +52,7 @@ def switch(name, key, routes, pos):
 def build(url: str) -> dict:
     n = []
     n.append({"parameters": {"formTitle": "승급의 계단 — 에이전트 파이프라인 시작",
-                             "formDescription": "Planner → Planner QA → 계획 사람 검토 → Mechanics → (Designer 디자인 루프 + 사람 검토) ∥ (Developer 개발 루프) → Publisher. 에이전트 서버: " + url,
+                             "formDescription": "Planner → Planner QA → 계획 사람 검토 → Mechanics → (Designer 디자인 루프 + 사람 검토) ∥ (Developer 개발 루프 → 리팩토링 하네스 1회) → Publisher. 에이전트 서버: " + url,
                              "formFields": {"values": [{"fieldLabel": "최대 반복", "fieldType": "number", "placeholder": "3 (1~11)"},
                                                        {"fieldLabel": "요청", "fieldType": "textarea", "placeholder": "Planner에게: 이번에 할 일 (게임플레이 메카닉 · 캐릭터 디자인 · 스토리보드는 바꿀 수 없음)"},
                                                        {"fieldLabel": "Publisher 동작 확인", "fieldType": "dropdown",
@@ -72,6 +72,11 @@ def build(url: str) -> dict:
     n.append(http("Developer", "developer", url, STATE, [760, 160], "index.html · game.js · sprite_definition.json"))
     n.append(http("Developer QA", "developer_qa", url, STATE, [1000, 160], "판정이 pass가 아니면 고칠 점과 함께 Developer로"))
     n.append(switch("개발 판정", "dev.route", [("pass", "통과"), ("revise", "다시")], [1240, 160]))
+    # 리팩토링 하네스 (한 번): 코드 생성 기준으로 리팩토링 후보 → 기준 점수 · 문법 · 동작 동일성을 모두 통과할 때만 씀
+    n.append(http("Refactor (하네스 1회)", "refactor", url, STATE, [1480, 40],
+                  "docs/rules/CODEGEN.md 기준으로 game.js를 재고, 위반이 있으면 Claude에 리팩토링 후보를 받는다"))
+    n.append(http("Refactor QA (동작 동일성)", "refactor_qa", url, STATE, [1720, 40],
+                  "기준 벌점이 늘지 않고 · 문법이 맞고 · 고정 프레임 재생 결과가 같을 때만 후보를 쓴다. 아니면 되돌림"))
     # 디자인 갈래 (아래, 사람이 들어간 루프)
     n.append(http("Designer (Sprite ∥ Sounds → Animation)", "design", url, STATE, [760, 640],
                   "Designer 조율자: 하위 에이전트 Sprite · Sounds 동시, 그다음 Animation. --art pixellab이면 PixelLab으로"))
@@ -152,7 +157,9 @@ def build(url: str) -> dict:
         "Mechanics": {"main": [to(("Developer", 0), ("Designer (Sprite ∥ Sounds → Animation)", 0))]},
         "Developer": {"main": [to(("Developer QA", 0))]},
         "Developer QA": {"main": [to(("개발 판정", 0))]},
-        "개발 판정": {"main": [to(("합류 (JOIN)", 0)), to(("Developer", 0))]},
+        "개발 판정": {"main": [to(("Refactor (하네스 1회)", 0)), to(("Developer", 0))]},
+        "Refactor (하네스 1회)": {"main": [to(("Refactor QA (동작 동일성)", 0))]},
+        "Refactor QA (동작 동일성)": {"main": [to(("합류 (JOIN)", 0))]},
         "Designer (Sprite ∥ Sounds → Animation)": {"main": [to(("Designer QA (+ Sprite · Animation · Sounds QA)", 0))]},
         "Designer QA (+ Sprite · Animation · Sounds QA)": {"main": [to(("사람에게 알림", 0))]},
         "사람에게 알림": {"main": [to(("사람 검토 (Human in the loop)", 0))]},

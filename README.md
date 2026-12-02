@@ -61,7 +61,7 @@
 | `stairs_agents/`, `prompts/`, `.claude/agents/` | 게임을 만드는 에이전트 파이프라인 (Planner, Mechanics, Designer — 하위 Sprite·Animation·Sounds, Developer, Publisher와 각각의 QA — Sprite QA·Animation QA·Sounds QA 포함). `python -m stairs_agents run --replay replay_api` |
 | `tools/n8n/` | 에이전트 그래프(`stairs_agents/graph.py`, LangGraph 꼴)의 n8n 워크플로 `stairs_design_loop.json` — 디자인 루프에 사람 검토(Human in the loop). 에이전트 서버 `python -m stairs_agents serve` |
 | `.mcp.json` | PixelLab MCP 서버(`pixellab`) — Designer 하위 에이전트(Sprite·Animation·Sounds)가 그림·동작·소리를 PixelLab으로 다시 만든다 (토큰 `PIXELLAB_API_TOKEN`). n8n MCP 서버(`n8n`, `http://localhost:5678/mcp/stairs`) — Claude Code가 n8n 실행을 시작하고 사람 검토를 낸다 (`tools/n8n/stairs_mcp.json`) |
-| `docs/` | 기획서(`GDD.md`), 에셋 목록 등 |
+| `docs/` | 기획서(`GDD.md`), 에셋 목록, 금기 백업(`rules/RULES.*`), 코드 생성 기준(`rules/CODEGEN.md`) 등 |
 | `agent_map/` | 에이전트 맵(지금: `승급의계단_에이전트맵_v8.png`, 그리기 `tools/agent_map_png.py`), 에이전트별 코드·빌드 그림 |
 | `tests/` | 단위 테스트 (`python -m pytest tests`) |
 
@@ -72,6 +72,7 @@
 - **PixelLab으로 다시 만들기**: `python -m stairs_agents designer --art pixellab` — Sprite(사람 캐릭터·물건·배경) ∥ Sounds(효과음·음악) → Animation(동작 프레임, 시트로 묶기). 설계표는 `stairs_agents/pixellab_plan.py`, 결과는 `replay_pixellab/`에 저장해 같은 요청은 다시 보내지 않는다. 생성은 PixelLab 계정의 크레딧을 쓴다 (한꺼번에 다시 만들면 요청 128개). PixelLab 소리를 쓸 수 없는 계정이면 합성으로 만든다.
 - **Claude Code 세션**: `.mcp.json`의 PixelLab MCP 도구(`mcp__pixellab__*`)를 Designer 하위 에이전트가 쓴다.
 - **Planner (맨 앞)**: `python -m stairs_agents planner [--request "..."]` — 이번에 에이전트마다 할 일을 정리해 `output/plan/plan.json`, `docs/PLAN.md`, Figma 기획서 파일의 에이전트 계획 페이지(올리기 스크립트 `output/plan/figma_plan.js`, 서브에이전트 `stairs-planner`)에 둔다. Mechanics·Designer·Developer는 요청에 자기 할 일을 붙여 읽는다. **규칙: 게임플레이 메카닉 · 캐릭터 디자인 · 스토리보드는 바꿀 수 없다** (구체적인 금기 목록 `plan_rules.TABOOS` — docs/PLAN.md와 Figma 페이지의 금기 상자, 그리고 Figma에서 읽은 계획에도 늘 붙는다. Figma를 못 읽을 때의 백업: `docs/rules/RULES.txt` · `.docx` · `.xlsx`, `python -m stairs_agents rules [--check]`) — 이것을 바꾸는 일은 `stairs_agents/plan_rules.py`가 계획에서 빼고 거절 목록에 남긴다. 계획은 **Planner QA**(`python -m stairs_agents qa-planner`: 규칙 · 짜임 · 순서 · 끝나는 조건 · 지난 QA 문제)가 보고, 그 뒤 **사람이 끼어들어** 승인 · 고쳐서 다시 짜기 · 중단을 고른다(뺄 일도 고를 수 있다). 사람의 고칠 점도 규칙을 넘지 못한다. n8n 그래프에서는 init → Planner → Planner QA → 계획 사람 검토 → Mechanics, n8n 없이 `python -m stairs_agents graph [--answers 답.json]`.
+- **리팩토링 하네스 (개발 루프 뒤 한 번)**: developer → developer_qa → **refactor → refactor_qa** → 합류. 코드 생성 기준 `docs/rules/CODEGEN.md`(외부 의존, CONFIG 밖 숫자, 함수 길이·중첩, 중복, 시험 훅, 동작 동일성)으로 game.js를 재고, 위반이 있으면 Claude에 리팩토링 후보를 받아 기준 점수 · 문법 · **동작 동일성**(고정 프레임·고정 난수로 전후를 돌려 `window.__stairs` 기록 비교)을 모두 통과할 때만 쓴다. 아니면 되돌린다. `python -m stairs_agents refactor [--target demo_api] [--measure-only]`, 보고 `output/refactor/refactor_report.md`.
 - **n8n 디자인 루프**: `tools/n8n/README.md` — Designer QA 뒤에 사람이 검토 화면(동작 미리보기·소리·QA 문제)을 보고 승인 / 고쳐서 다시 만들기 / 중단을 고른다. n8n 없이: `python -m stairs_agents graph`.
 
 ## Unity 판
