@@ -17,7 +17,7 @@
 ## 게임
 
 - **보통 모드 (업무 시작)**: 1층에서 100층까지. 판을 시작할 때마다 짧은 시작 컷신, 100층에 오르면 엔딩 컷신 뒤 결과 화면
-- **무한 모드**: 1층부터 모든 장애물, 끝없이 오르며 최고 층을 따로 기록
+- **무한 모드**: 날아오는 장애물·카메라 플래시는 1층, 계단 장애물은 2~6층, 상사의 눈은 61층에서 나온다. 끝없이 오르며 최고 층을 따로 기록
 - **연습 모드**: 계단을 오르지 않고 서서 막기만 연습 (게임 오버 없음, 막은 수·맞은 수를 셈)
 - **결과 화면**: 다시 하기 · 기록 공유(이미지 저장) · 로비로
 - **컷신**: 켤 때 인트로 (야근 → "구조조정까지 D-30" 통보 → 분노 → 창가에서 꼭대기를 노려봄 → 제목), 새 판 시작, 100층 엔딩 (CEO 책상 위 버튼을 누름 → 빌딩 폭발 → 책상에서 깨어남)
@@ -55,14 +55,14 @@
 |---|---|
 | `demo_api/` | 게임 (`index.html`, `game.js`, `assets/`) |
 | `tools/qa/` | QA 검사기 — `python tools/qa/run_all.py` 로 모두: 움직임·상호작용, 스프라이트, 애니메이션, 팔·손 해부학, 컷신 대본, 현실의 사람·물건(`sprite_real_qa.py`), 관절 뒤틀림·분리(`joint_qa.py`), 소리가 잘 들리는지(`sound_qa.py`), README 사실(`doc_factcheck.py`), 단위 테스트, 에이전트 QA(Developer·Designer·Publisher 동작 확인·화면 대조). 장애물 갤러리 `hazard_gallery.py` |
-| `tools/sprites/` | 스프라이트 만들기: 16비트 원본(`src16/`) → 팔·손 고치기(`fix_arms.py`) → 32비트(`upgrade32.py`) → 사람은 PixelLab(`pixellab_people.py`, 결과 `pixellab/`) |
+| `tools/sprites/` | 예전 PixelLab 스프라이트 단계(`pixellab_people.py` · `pixellab_obstacles.py`, 결과 `pixellab/`). 지금 게임 그림은 Designer(`stairs_agents`)와 승인해 얼린 `data/approved/files`가 만든다 |
 | `tools/cutscenes/` | 컷신 그림·소리 만들기, 컷신 갤러리 |
 | `tools/sounds/` | 효과음 마스터링 `master_sfx.py`: 원본(`src/`) → 박 강조·300Hz 위 배음·크기 맞춤·찢어짐 방지 → `demo_api/assets` |
 | `stairs_agents/`, `prompts/`, `.claude/agents/` | 게임을 만드는 에이전트 파이프라인 (Planner, Mechanics, Designer — 하위 Sprite·Animation·Sounds, Developer, Publisher와 각각의 QA — Sprite QA·Animation QA·Sounds QA 포함). `python -m stairs_agents run --replay replay_api` |
 | `tools/n8n/` | 에이전트 그래프(`stairs_agents/graph.py` — n8n이 노드 하나씩 부르는 맨 위 그래프. Planner와 Designer 설계표 사슬은 노드 안에서 LangGraph `langgraph` 그래프로 돈다)의 n8n 워크플로 `stairs_design_loop.json` — 디자인 루프에 사람 검토(Human in the loop). 에이전트 서버 `python -m stairs_agents serve` |
 | `.mcp.json` | PixelLab MCP 서버(`pixellab`) — Designer 하위 에이전트(Sprite·Animation·Sounds)가 그림·동작·소리를 PixelLab으로 다시 만든다 (토큰 `PIXELLAB_API_TOKEN`). n8n MCP 서버(`n8n`, `http://localhost:5678/mcp/stairs`) — Claude Code가 n8n 실행을 시작하고 사람 검토를 낸다 (`tools/n8n/stairs_mcp.json`) |
 | `docs/` | 기획서(`GDD.md`), 에셋 목록 등 |
-| `agent_map/` | 에이전트 맵(지금: `승급의계단_에이전트맵_v9.png`, 그리기 `tools/agent_map_png.py`), 에이전트별 코드·빌드 그림 |
+| `agent_map/` | 에이전트 맵(지금: `승급의계단_에이전트맵_v11.png`, 그리기 `tools/agent_map_png.py`), 에이전트별 코드·빌드 그림 |
 | `tests/` | 단위 테스트 (`python -m pytest tests`) |
 
 준비: Python 3.10 이상, `pip install -r requirements.txt`, `playwright install chromium`, ffmpeg(소리 변환), Node.js(검사기).
