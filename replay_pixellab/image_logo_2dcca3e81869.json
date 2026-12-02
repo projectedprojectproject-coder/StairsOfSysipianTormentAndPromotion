@@ -1,0 +1,13 @@
+{
+ "w": 160,
+ "h": 48,
+ "params": {
+  "description": "pixel game title logo parodying a corporate company logo, a wide horizontal lockup: a small red #A13D3D square emblem on the left containing a rising off-white stair-step icon, next to the Korean title 'Seunggeup-ui Gyedan' written in chunky blocky off-white #E8E6DF Hangul pixel letters with a thick near-black outline and a slate grey #5A5F66 drop edge, flat 2D, transparent background, 16-bit pixel art",
+  "w": 160,
+  "h": 48,
+  "no_background": true,
+  "seed": 1,
+  "view": null,
+  "init": null
+ }
+}

@@ -71,8 +71,11 @@ def check_plan(plan: dict, rep: QAReport, last_qa: dict | None = None) -> None:
     cyc = _cycle(by)
     rep.check("순환", not cyc, f"순환: {cyc[:3]}" if cyc else "", "high", "depends_on", "순환을 끊는다")
     if not cyc:
+        from .planner import is_checker_task
         for t in tasks:
-            need = [o for o in tasks if o.get("agent") in AFTER.get(t.get("agent"), []) and o.get("id") != t.get("id")]
+            if is_checker_task(t):   # 검사기를 고치는 QA 일은 먼저 돈다 (Publisher 뒤일 필요 없음)
+                continue
+            need = [o for o in tasks if o.get("agent") in AFTER.get(t.get("agent"), []) and o.get("id") != t.get("id") and not is_checker_task(o)]
             miss = [o["id"] for o in need if o["id"] not in _ancestors(by, t["id"])]
             rep.check(f"순서 {t.get('id')}", not miss, f"{t.get('agent')} 일이 {miss}보다 먼저 돌 수 있음" if miss else "", "mid",
                       t.get("id", "?"), "depends_on에 " + ", ".join(miss) + " 를 넣는다" if miss else "")

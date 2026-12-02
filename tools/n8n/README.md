@@ -1,6 +1,6 @@
 # n8n 워크플로 — 에이전트 그래프 (디자인 루프에 Human in the loop)
 
-`stairs_design_loop.json`은 `stairs_agents/graph.py`(LangGraph 꼴 상태 그래프)를 n8n으로 옮긴 것이다. 그래프를 고치면 다시 만든다.
+`stairs_design_loop.json`은 `stairs_agents/graph.py`(맨 위 상태 그래프)를 n8n으로 옮긴 것이다. n8n은 노드를 하나씩 부르고, Planner와 Designer 설계표 사슬은 그 노드 안에서 LangGraph 그래프로 돈다. 그래프를 고치면 다시 만든다.
 
 ```powershell
 python tools/n8n/build_workflow.py            # stairs_design_loop.json 다시 만들기 (--agent-url 로 에이전트 서버 주소)

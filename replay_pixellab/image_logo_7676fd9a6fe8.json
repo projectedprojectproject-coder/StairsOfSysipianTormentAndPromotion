@@ -1,0 +1,13 @@
+{
+ "w": 160,
+ "h": 48,
+ "params": {
+  "description": "pixel title logo for the game, a parody of a corporate company logo: a small rounded square emblem with an upward zigzag staircase mark beside four big chunky blocky Korean syllable letters reading Seunggeup-ui Gyedan, off-white #E8E6DF letters on a slate grey #5A5F66 plate with a thin red #A13D3D accent bar underneath, near-black #1E1F22 outline, flat wide horizontal layout, restored in the original look before the AI generation. Flat 2D, X and Y axes only, no depth, no perspective, no 3D shading. 16-bit pixel art, transparent background",
+  "w": 160,
+  "h": 48,
+  "no_background": true,
+  "seed": 1,
+  "view": null,
+  "init": null
+ }
+}

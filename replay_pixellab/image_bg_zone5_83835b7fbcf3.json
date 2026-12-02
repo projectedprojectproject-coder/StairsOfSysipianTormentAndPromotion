@@ -1,0 +1,13 @@
+{
+ "w": 320,
+ "h": 180,
+ "params": {
+  "description": "Floor 100, the CEO office seen from the side: a huge desk with a high-backed leather chair facing a full-height window onto the night city, a bookshelf, a wooden floor. The only warm lighting in the whole game: a warm amber desk lamp and glow washing the room, everything else still dark #1E1F22 and slate grey #5A5F66. Quiet, lonely, a little hollow. 16-bit flat 2D pixel art, single dark outline colour, small clean palette. Full scene background, empty of people, no text",
+  "w": 320,
+  "h": 180,
+  "no_background": false,
+  "seed": 1,
+  "view": null,
+  "init": null
+ }
+}

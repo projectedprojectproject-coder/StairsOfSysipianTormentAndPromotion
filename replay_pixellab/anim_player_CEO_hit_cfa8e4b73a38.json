@@ -1,0 +1,11 @@
+{
+ "frames": 4,
+ "w": 128,
+ "h": 128,
+ "params": {
+  "character_id": "b275d1bb-332f-4447-90d8-cd1371fa57ca",
+  "action": "flinching backwards after being hit: torso bent back, head tilted up and back on the neck, both arms flung out and up from the shoulders, one knee bent backward-only, feet still on the ground line; final flinch pose",
+  "n": 4,
+  "direction": "east"
+ }
+}

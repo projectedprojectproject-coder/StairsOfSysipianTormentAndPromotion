@@ -1,0 +1,13 @@
+{
+ "w": 48,
+ "h": 48,
+ "params": {
+  "description": "the very same black leather briefcase as the closed one, same size, same outline, same two gold clasps and handle, but burst open with the lid popped up on its hinge showing a dark red #A13D3D lining, flat 2D, dark outline. 16-bit pixel art object for an office action game, dark corporate mood, muted cold palette (slate grey #5A5F66, olive #8A9A5B, red accent #A13D3D, near-black #1E1F22, off-white #E8E6DF), single color dark outline, drawn completely flat in 2D from the side, no depth, no volume shading, no text or letters",
+  "w": 48,
+  "h": 48,
+  "no_background": true,
+  "seed": 1,
+  "view": "side",
+  "init": "1f5dbea22268"
+ }
+}

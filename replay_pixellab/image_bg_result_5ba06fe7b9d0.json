@@ -1,0 +1,13 @@
+{
+ "w": 320,
+ "h": 180,
+ "params": {
+  "description": "05-5 결과 배경: a dim, sunken office, two rows of ceiling fluorescent lights, a filing cabinet and a shelf with boxes on the left, an office chair, one lit window and a desk on the right. Keep the centre calm and plain for the personnel evaluation sheet and the left area uncluttered for the big character. Dark #1E1F22 and slate tones with one cold light. 16-bit side-view pixel art for a Korean office action game, dark corporate office mood, muted cold palette (slate grey #5A5F66, olive #8A9A5B, red accent #A13D3D, near-black #1E1F22, off-white #E8E6DF), single color dark outline. full scene background, no people, no characters",
+  "w": 320,
+  "h": 180,
+  "no_background": false,
+  "seed": 1,
+  "view": null,
+  "init": null
+ }
+}

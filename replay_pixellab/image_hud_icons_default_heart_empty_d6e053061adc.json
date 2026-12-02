@@ -1,0 +1,13 @@
+{
+ "w": 48,
+ "h": 48,
+ "params": {
+  "description": "the same heart shape but empty: dark grey fill with a #1E1F22 outline and a faint lighter grey edge. Variant: default. Minimal geometric pixel HUD icons for an office action game, no letters or numbers on any icon. Palette mainly #5A5F66, #E8E6DF and #1E1F22 with few colours, transparent surroundings. 16-bit pixel art, thin single #1E1F22 outline, flat opaque colours. Completely flat 2D front-facing shapes, no depth",
+  "w": 48,
+  "h": 48,
+  "no_background": true,
+  "seed": 1,
+  "view": "side",
+  "init": null
+ }
+}

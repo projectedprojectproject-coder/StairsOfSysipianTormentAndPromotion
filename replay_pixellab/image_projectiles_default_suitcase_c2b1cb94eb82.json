@@ -1,0 +1,13 @@
+{
+ "w": 48,
+ "h": 48,
+ "params": {
+  "description": "suitcase: a closed hard-shell business briefcase seen from the side, wider than tall, dark slate body with a black handle on top and two small metal latches, slightly shaking as if about to burst, a thin red #A13D3D warning strip on the front. 16-bit side-view pixel art game projectiles and hazards, each centred in a 24x24 cell, readable at small size, realistic proportions of the real object. dark corporate office mood, muted cold palette (slate grey #5A5F66, olive #8A9A5B, red accent #A13D3D, near-black #1E1F22, off-white #E8E6DF), single color dark outline, transparent background",
+  "w": 48,
+  "h": 48,
+  "no_background": true,
+  "seed": 1,
+  "view": "side",
+  "init": null
+ }
+}

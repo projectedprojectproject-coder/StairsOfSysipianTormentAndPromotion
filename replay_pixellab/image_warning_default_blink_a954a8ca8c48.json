@@ -1,0 +1,13 @@
+{
+ "w": 32,
+ "h": 48,
+ "params": {
+  "description": "blink: attack warning '!' (05-3 element 4), shown 1.0 s before the hit. attack warning exclamation mark '!' centred in the frame, bold pixel glyph in red accent #A13D3D with a bright off-white #E8E6DF inner highlight and a near-black #1E1F22 outline so it stands out strongly on dark backgrounds; do not reduce its conspicuousness. 16-bit pixel art, dark corporate office mood, palette slate grey #5A5F66, olive #8A9A5B, red accent #A13D3D, near-black #1E1F22, off-white #E8E6DF, transparent background",
+  "w": 32,
+  "h": 48,
+  "no_background": true,
+  "seed": 1,
+  "view": "side",
+  "init": null
+ }
+}

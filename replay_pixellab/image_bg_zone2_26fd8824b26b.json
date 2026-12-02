@@ -1,0 +1,13 @@
+{
+ "w": 320,
+ "h": 180,
+ "params": {
+  "description": "21~40층 개방형 오피스 (03). Floors 21-40 open-plan office: long shared desks in rows, low dividers, many monitors, big windows with a dark night city, hanging ceiling lights, busier and wider than zone 1, cold grey with olive highlights and a few red accent notes. Center kept clear. 16-bit side-view pixel art for a Korean office action game, dark corporate office mood, muted cold palette (slate grey #5A5F66, olive #8A9A5B, red accent #A13D3D, near-black #1E1F22, off-white #E8E6DF), single color dark outline. full scene background, no characters",
+  "w": 320,
+  "h": 180,
+  "no_background": false,
+  "seed": 1,
+  "view": null,
+  "init": null
+ }
+}

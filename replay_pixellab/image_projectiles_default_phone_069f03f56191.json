@@ -1,0 +1,13 @@
+{
+ "w": 48,
+ "h": 48,
+ "params": {
+  "description": "phone: flat 2D office desk telephone as a plain silhouette, wide rectangular base in slate #5A5F66 with a horizontal handset bar across the top in a darker slate, a few off-white button squares on the base, no perspective, no depth, no cord curls, no shading volume. flat 2D side-view pixel art objects for a Korean office action game, X and Y axes only: no depth, no perspective, no 3D volume or bevel shading, flat color fills with one highlight and one shadow step at most, no gradients, no anti-aliasing, hard pixel edges, under 40 colors in the sheet, outline #1E1F22 on the outer silhouette, real-world proportions. Palette: slate grey #5A5F66, olive #8A9A5B, red accent #A13D3D, near-black #1E1F22, off-white #E8E6DF, dark bureaucratic mood. Fix: projectiles.coffee (커피 컵 (세로가 김)): 흰 컵 색이 적음 -> 사람은 머리 하나·목·팔 둘(손은 어깨에서)·다리 둘로, 물건은 현실의 모양 비율·바닥·받침·색으로 다시 그린다. Fix: projectiles.suitcase (서류가방 (가로가 김, 손잡이 포함 약 45x38cm)): 가로/세로 0.96 (현실 물건은 1.05~2.4) -> 사람은 머리 하나·목·팔 둘(손은 어깨에서)·다리 둘로, 물건은 현실의 모양 비율·바닥·받침·색으로 다시 그린다. Fix: projectiles.suitcase: 가로/세로가 0.96으로 세로가 더 길다. 서류가방은 손잡이 포함 약 45x38cm로 가로가 길어야 하는데 거의 정사각형이다. -> 몸통을 가로로 늘리거나 손잡이 높이를 줄여 가로/세로를 1.15~1.3으로 맞춘다. 가방 밑면은 평평하게 하고, 손잡이는 윗면 가운데에 작게 둔다.. Fix: player, rival, projectiles, hud_icons, props / 색 수: player 419색, projectiles 119색, props 83색, hud_icons 76색, rival 69색이다. 16비트 픽셀 느낌에 맞지 않고 player는 안티앨리어싱이나 그라데이션이 섞인 것으로 보인다. 일부러 꽉 채운 타일이 아니라 번짐이 원인이다. -> 03 팔레트 5색과 각 색의 밝은 면, 그늘 한 단계씩만 쓴다. player와 rival은 시트당 약 30색, 나머지는 40색 안을 목표로 한다. 프레임 가장자리의 반투. Fix: projectiles.suitcase: 가로세로 비율이 0.96이라 거의 정사각형이다. 서류가방은 가로가 길어야 한다. -> 몸통 가로를 늘리거나 손잡이 높이를 줄여 가로/세로를 1.15~1.3으로 맞춘다. 밑면은 평평하게 하고 손잡이는 윗면 가운데에 작게 둔다.. Fix: projectiles: 119색 -> 명암 단계를 줄여 16비트 느낌을 지킨다. Fix: projectiles.coffee: 흰 컵 색이 적다. 모양 비율은 통과했지만 컵으로 읽히려면 흰 종이컵 몸통이 보여야 한다. -> 컵 몸통의 대부분을 흰색(밝은 회색 그늘 포함)으로 칠하고, 뚜껑과 슬리브를 갈색 계열로 작게 둔다. 세로가 긴 비율은 유지한다.. Fix: projectiles.coffee: 컵은 읽히지만 흰 컵 몸통 색이 적다고 규칙 검사에서 나왔다. 붉은 슬리브가 컵 대부분을 덮고 있다. -> 컵 몸통 대부분을 #E8E6DF(그늘은 회색 한 단계)로 칠하고, 붉은 슬리브는 가운데에 좁게 둔다. 세로로 긴 비율은 유지한다.. Fix: projectiles/clipboard: 컨셉은 올리브 회색 판에 흰 종이인데 Designer 것은 갈색 테두리다. 위협 3종 구분에는 도움이 되지만 팔레트 밖 색이다. -> 테두리를 #5A5F66이나 #8A9A5B의 어두운 단계로 바꾸고 종이는 #E8E6DF로 둔다. 윗부분 클립은 #1E1F22로 한다. 서류(흰색)와 전화기(청회색)와 구분되는지 절반 크기에서 확인한다.",
+  "w": 48,
+  "h": 48,
+  "no_background": true,
+  "seed": 1,
+  "view": "side",
+  "init": null
+ }
+}

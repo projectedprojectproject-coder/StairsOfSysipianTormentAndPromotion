@@ -1,0 +1,13 @@
+{
+ "w": 320,
+ "h": 180,
+ "params": {
+  "description": "floor 100, the CEO office seen from the side: a huge window over a night skyline, a large desk and a high-backed chair silhouette, a bookshelf, and the only warm lighting in the whole game, a soft warm lamp glow in amber-cream tones across the room, everything else dark. The upper-left corner and upper-right corner are calm and empty, and a wide open space is left in the middle for an olive stair and railings. 16-bit flat 2D pixel art, X and Y axes only, no depth, single dark outline, palette of slate grey #5A5F66, olive #8A9A5B, near-black #1E1F22, off-white #E8E6DF plus a few warm amber shades for the light. Full scene background, no people, no text",
+  "w": 320,
+  "h": 180,
+  "no_background": false,
+  "seed": 1,
+  "view": null,
+  "init": null
+ }
+}

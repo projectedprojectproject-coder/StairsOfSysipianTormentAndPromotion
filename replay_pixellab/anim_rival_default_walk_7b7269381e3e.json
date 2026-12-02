@@ -1,0 +1,11 @@
+{
+ "frames": 4,
+ "w": 128,
+ "h": 128,
+ "params": {
+  "character_id": "befc7456-2835-4cd8-a86f-bd3df8f49b7a",
+  "action": "walking toward the player at a steady pace, shoulders hunched forward, fists loosely clenched, legs alternating with knees bending backward only, arms swinging opposite to legs",
+  "n": 4,
+  "direction": "east"
+ }
+}

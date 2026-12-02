@@ -1,0 +1,13 @@
+{
+ "w": 176,
+ "h": 48,
+ "params": {
+  "description": "the stair tread with jagged dark cracks running across it and a chipped corner, same colours as the normal tread, flat 2D. Variant: partition office floors: grey carpet-topped step with a slate grey body. Office building staircase pieces drawn flat in 2D from the pure side, horizontal slab shapes with no depth and no 3D shading. 16-bit pixel art for a Korean office action game, dark corporate office mood, muted cold palette (slate grey #5A5F66, olive #8A9A5B, red accent #A13D3D, near-black #1E1F22, off-white #E8E6DF), one single dark outline colour, small clean palette with no stray colours",
+  "w": 176,
+  "h": 48,
+  "no_background": true,
+  "seed": 1,
+  "view": "side",
+  "init": null
+ }
+}

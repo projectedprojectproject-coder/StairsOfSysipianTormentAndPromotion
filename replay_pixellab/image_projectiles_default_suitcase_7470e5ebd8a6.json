@@ -1,0 +1,13 @@
+{
+ "w": 48,
+ "h": 48,
+ "params": {
+  "description": "A black rectangular briefcase wider than tall, with a small handle on top, two small gold latches on the front and a thin red band, flat shading. Closed. Two frames: the case spins slightly, tilting left then right. Office obstacles thrown at the player, each a completely flat 2D side-view shape with a dark #1E1F22 outline, no depth, no perspective, no 3D shading, no letters or numbers, few flat shading steps per object, palette slate grey #5A5F66, olive #8A9A5B, red accent #A13D3D, near-black #1E1F22, off-white #E8E6DF. 16-bit pixel art for a Korean office action game, dark corporate mood",
+  "w": 48,
+  "h": 48,
+  "no_background": true,
+  "seed": 1,
+  "view": "side",
+  "init": "f89829d8e11e"
+ }
+}

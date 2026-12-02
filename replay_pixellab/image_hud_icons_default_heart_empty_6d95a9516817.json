@@ -1,0 +1,13 @@
+{
+ "w": 48,
+ "h": 48,
+ "params": {
+  "description": "an empty heart: the same heart shape as the full one, hollow with a slate grey #5A5F66 fill and a near-black outline. 16-bit minimal geometric pixel HUD icon for a dark corporate office game, drawn completely flat in 2D, X and Y axes only, no depth, uniform two-pixel-wide strokes for all icons, single dark outline #1E1F22, flat colour fills, no gradients, no dithering, palette limited to slate grey #5A5F66, olive #8A9A5B, red accent #A13D3D, near-black #1E1F22, off-white #E8E6DF. Icon sits centred in its cell with a small margin, readable at small sizes",
+  "w": 48,
+  "h": 48,
+  "no_background": true,
+  "seed": 1,
+  "view": "side",
+  "init": null
+ }
+}

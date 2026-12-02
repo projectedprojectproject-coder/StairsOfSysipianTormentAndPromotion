@@ -1,0 +1,13 @@
+{
+ "w": 48,
+ "h": 48,
+ "params": {
+  "description": "arrow left: a bold chunky arrow pointing left, off-white with a slate outline, key icon. minimal geometric pixel HUD icon, flat front view, centred in the cell, transparent background, bold readable shape in off-white #E8E6DF or red #A13D3D, no text. 16-bit pixel art for a Korean office action game, dark corporate office mood, muted cold palette (slate grey #5A5F66, olive #8A9A5B, red accent #A13D3D, near-black #1E1F22, off-white #E8E6DF), single color dark outline",
+  "w": 48,
+  "h": 48,
+  "no_background": true,
+  "seed": 1,
+  "view": "side",
+  "init": null
+ }
+}

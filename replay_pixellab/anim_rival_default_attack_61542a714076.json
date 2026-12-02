@@ -1,0 +1,11 @@
+{
+ "frames": 4,
+ "w": 128,
+ "h": 128,
+ "params": {
+  "character_id": "befc7456-2835-4cd8-a86f-bd3df8f49b7a",
+  "action": "four clearly different poses in order: (1) crouched wind-up, weight on the back leg, both arms pulled back at the chest; (2) lunging, front foot stepping forward, torso leaning far forward, hands opening; (3) full shove, both arms fully extended forward at shoulder height, front knee bent, back leg straight; (4) recoil, arms dropping to half-extended, torso straightening, feet planted. No two frames may look the same",
+  "n": 4,
+  "direction": "east"
+ }
+}

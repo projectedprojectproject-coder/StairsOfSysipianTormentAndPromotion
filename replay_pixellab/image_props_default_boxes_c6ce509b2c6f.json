@@ -1,0 +1,13 @@
+{
+ "w": 64,
+ "h": 96,
+ "params": {
+  "description": "Two stacked cardboard document boxes, muted grey-brown, a lid line on each, a small handle slot, wider than tall. Office floor prop drawn as a flat 2D front-on shape with no depth, no perspective, no 3D shading, realistic proportions, a clear flat base that sits on the floor, few shading steps, hard pixel edges, thin near-black #1E1F22 outline, no text. Muted so it never outshines the background. 16-bit pixel art for a Korean office action game, dark corporate mood, muted cold palette (slate grey #5A5F66, olive #8A9A5B, red accent #A13D3D, near-black #1E1F22, off-white #E8E6DF)",
+  "w": 64,
+  "h": 96,
+  "no_background": true,
+  "seed": 1,
+  "view": "side",
+  "init": null
+ }
+}

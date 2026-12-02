@@ -1,0 +1,13 @@
+{
+ "w": 320,
+ "h": 180,
+ "params": {
+  "description": "Lobby background: a partition office seen from the side with flat fluorescent ceiling light panels in rows, a whiteboard on the right wall with an empty blank panel area (no writing, no letters), and in the middle a desk with a glowing desk lamp, a monitor and an anonymous seated office worker seen from behind with a blank head and hair as one dark block. The left side stays calm and empty for an ID card, the bottom stays empty for a button. Dim, cold, lonely. 16-bit flat 2D pixel art for a Korean office action game, dark corporate office mood, muted cold palette (slate grey #5A5F66, olive #8A9A5B, red accent #A13D3D, near-black #1E1F22, off-white #E8E6DF), single color dark outline. No text",
+  "w": 320,
+  "h": 180,
+  "no_background": false,
+  "seed": 1,
+  "view": null,
+  "init": null
+ }
+}

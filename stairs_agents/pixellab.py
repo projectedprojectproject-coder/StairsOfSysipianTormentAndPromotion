@@ -37,6 +37,14 @@ class PixelLabError(RuntimeError):
         self.status = status
 
 
+MAX_DESCRIPTION = 2000   # PixelLab 설명 길이 한도 (넘으면 422 string_too_long)
+
+
+def _clip(description: str) -> str:
+    """설명이 한도를 넘으면 끝을 잘라 보낸다 (앞쪽의 바탕 설명이 남는다). 짧으면 그대로라 저장 이름(해시)도 그대로"""
+    return description if len(description) <= MAX_DESCRIPTION else description[:MAX_DESCRIPTION]
+
+
 def _hash(obj) -> str:
     return hashlib.sha256(json.dumps(obj, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:12]
 
@@ -101,8 +109,11 @@ class PixelLab:
             except urllib.error.HTTPError as e:
                 msg = e.read().decode("utf-8", "replace")[:400]
                 attempt += 1
-                if e.code == 429 and "slot" in msg and time.time() - t0 < slot_wait:   # 동시 작업 칸이 다 참 (체험판은 칸이 적다) — 빌 때까지
+                full = "slot" in msg or "concurrent" in msg.lower()   # 동시 작업 칸이 다 참: "...slot..." 또는 "maximum number of concurrent jobs"
+                if e.code == 429 and full and time.time() - t0 < slot_wait:   # (체험판은 칸이 적다) — 빌 때까지 기다린다
                     log.info("[PixelLab] 동시 작업 칸이 다 차서 기다림: %s", path); time.sleep(15); continue
+                if method == "GET" and e.code >= 500 and attempt < retries:   # 파일 저장소(Cloudflare 52x 등)가 잠깐 안 됨 — 읽기는 다시 해도 돈이 안 든다
+                    log.info("[PixelLab] %s → %s, 다시 (%d/%d)", path[:60], e.code, attempt + 1, retries); time.sleep(5 * attempt); continue
                 if e.code in (429, 503) and attempt < retries:   # 너무 잦은 요청 / 저장소가 바쁨
                     time.sleep(float(e.headers.get("Retry-After") or 5 * attempt)); continue
                 raise PixelLabError(f"PixelLab {method} {path} → {e.code}: {msg}", e.code) from None
@@ -185,17 +196,37 @@ class PixelLab:
 
     # ------------------------------------------------------------------ 그림 (Sprite)
     def image(self, key: str, description: str, w: int, h: int, no_background: bool = True, seed: int = 1,
-              view: str | None = "side", init_image=None):
+              view: str | None = "side", init_image=None, init_strength: int | None = None, guidance: float | None = None):
         """물건·아이콘·배경 한 장 (pixflux, 16~400px). 돌려줌: PIL 그림"""
         w, h = max(16, min(400, w)), max(16, min(400, h))
-        params = {"description": description, "w": w, "h": h, "no_background": no_background, "seed": seed, "view": view,
-                  "init": _hash(_b64(init_image)) if init_image is not None else None}
+        params = {"description": _clip(description), "w": w, "h": h, "no_background": no_background, "seed": seed, "view": view,
+                  "init": _hash(_b64(init_image)) if init_image is not None else None,
+                  **({"init_strength": init_strength} if init_strength else {}), **({"guidance": guidance} if guidance else {})}
 
         def make(stem):
-            body = {"description": description, "image_size": {"width": w, "height": h}, "no_background": no_background, "seed": seed}
-            if view: body["view"] = view
-            if init_image is not None: body["init_image"] = _b64(init_image)
-            r = self._post_job("/create-image-pixflux", body)
+            # PixelLab이 빈 그림(모두 투명, 502 "came back blank")을 돌려주면 씨앗을 바꿔 다시, 마지막엔 시작 그림 없이 (돈은 나가지 않는다)
+            tries = [(seed + i, init_image) for i in range(3)] + ([(seed, None)] if init_image is not None else [])
+            for n, (sd, init) in enumerate(tries):
+                body = {"description": _clip(description), "image_size": {"width": w, "height": h}, "no_background": no_background, "seed": sd}
+                if view: body["view"] = view
+                if init is not None:
+                    body["init_image"] = _b64(init)
+                    if init_strength: body["init_image_strength"] = int(init_strength)   # 1~999, 기본 300 (낮을수록 시작 그림에서 멀어진다)
+                if guidance: body["text_guidance_scale"] = float(guidance)
+                try:
+                    r = self._post_job("/create-image-pixflux", body)
+                    break
+                except PixelLabError as e:
+                    if "blank" not in str(e).lower():
+                        raise
+                    if n == len(tries) - 1:
+                        if init_image is None:
+                            raise
+                        # 끝까지 빈 그림이면 시작 그림(참고 그림)을 그대로 쓴다 — 실행을 멈추지 않는다
+                        log.warning("[PixelLab] %s: %d번 모두 빈 그림 — 참고 그림을 그대로 씀", key, len(tries))
+                        init_image.convert("RGBA").resize((w, h)).save(stem.with_suffix(".png"))
+                        return {"w": w, "h": h, "fallback": "init_image"}
+                    log.info("[PixelLab] %s: 빈 그림이 와서 다시 (%d/%d)", key, n + 2, len(tries))
             imgs = self._images(_find_images(r.get("image") or r))
             if not imgs:
                 raise PixelLabError(f"create-image-pixflux 응답에 그림이 없음: {key}")
@@ -209,7 +240,7 @@ class PixelLab:
         params = {"src": _hash(_b64(img)), "w": w, "h": h, "description": description, "seed": seed}
 
         def make(stem):
-            r = self._post_job("/resize", {"description": description, "reference_image": _b64(img),
+            r = self._post_job("/resize", {"description": _clip(description), "reference_image": _b64(img),
                                            "reference_image_size": {"width": img.width, "height": img.height},
                                            "target_size": {"width": w, "height": h}, "no_background": True, "seed": seed})
             imgs = self._images(_find_images(r.get("image") or r))
@@ -223,10 +254,10 @@ class PixelLab:
     def character(self, key: str, description: str, w: int, h: int, view: str = "side", seed: int = 1):
         """사람 캐릭터 (v3, 옆모습). 돌려줌: (character_id, 오른쪽(east)을 보는 그림)"""
         w, h = max(32, min(256, w)), max(32, min(256, h))
-        params = {"description": description, "w": w, "h": h, "view": view, "seed": seed}
+        params = {"description": _clip(description), "w": w, "h": h, "view": view, "seed": seed}
 
         def make(stem):
-            r = self._post_job("/create-character-v3", {"description": description, "image_size": {"width": w, "height": h},
+            r = self._post_job("/create-character-v3", {"description": _clip(description), "image_size": {"width": w, "height": h},
                                                         "view": view, "template_id": "mannequin", "seed": seed, "no_background": True})
             cid = r["character_id"]
             if r.get("background_job_id"):
@@ -244,10 +275,10 @@ class PixelLab:
     def character_views(self, key: str, description: str, w: int, h: int, dirs=("south", "east"), view: str = "side", seed: int = 1):
         """사람 캐릭터 (v3, 8방향) — 돌려줌: (character_id, {방향: 그림}). 앞모습(south)과 옆모습(east)을 함께 쓸 때"""
         w, h = max(32, min(256, w)), max(32, min(256, h))
-        params = {"description": description, "w": w, "h": h, "view": view, "seed": seed, "dirs": list(dirs)}
+        params = {"description": _clip(description), "w": w, "h": h, "view": view, "seed": seed, "dirs": list(dirs)}
 
         def make(stem):
-            r = self._post_job("/create-character-v3", {"description": description, "image_size": {"width": w, "height": h},
+            r = self._post_job("/create-character-v3", {"description": _clip(description), "image_size": {"width": w, "height": h},
                                                         "view": view, "template_id": "mannequin", "seed": seed, "no_background": True})
             cid = r["character_id"]
             if r.get("background_job_id"):
@@ -371,7 +402,8 @@ def fit_frame(img, fw: int, fh: int):
 
 def fit_frames(frames: list, fw: int, fh: int) -> list:
     """여러 프레임을 같은 배율로 프레임(fw x fh)에 — 모든 프레임을 덮는 상자 하나로 잘라 같은 배율로 줄이고 아래 가운데에 놓는다.
-    (프레임마다 따로 줄이면 팔을 뻗은 프레임만 작아져 몸 크기가 출렁인다)"""
+    (프레임마다 따로 줄이면 팔을 뻗은 프레임만 작아져 몸 크기가 출렁인다)
+    배율은 키(높이)로만 정한다: 팔을 크게 뻗은 동작 때문에 몸 전체가 작아지지 않게, 프레임 밖으로 나가는 팔·물건 끝은 잘린다."""
     from PIL import Image
     boxes = [f.getbbox() for f in frames if f.getbbox()]
     if not boxes:
@@ -379,12 +411,12 @@ def fit_frames(frames: list, fw: int, fh: int) -> list:
     W, H = max(f.width for f in frames), max(f.height for f in frames)
     x0, y0 = min(b[0] for b in boxes), min(b[1] for b in boxes)
     x1, y1 = max(b[2] for b in boxes), max(b[3] for b in boxes)
-    s = min(fw / (x1 - x0), fh / (y1 - y0), 1.0)
+    s = min(fh / (y1 - y0), 1.0)
     out = []
     for f in frames:
         c = Image.new("RGBA", (W, H), (0, 0, 0, 0)); c.paste(f, (0, 0))
         c = c.crop((x0, y0, x1, y1))
         nw, nh = max(1, round(c.width * s)), max(1, round(c.height * s))
         c = c.resize((nw, nh), Image.NEAREST)
-        o = Image.new("RGBA", (fw, fh), (0, 0, 0, 0)); o.paste(c, ((fw - nw) // 2, fh - nh), c); out.append(o)
+        o = Image.new("RGBA", (fw, fh), (0, 0, 0, 0)); o.alpha_composite(c, ((fw - nw) // 2, fh - nh)) if nw <= fw else o.alpha_composite(c.crop(((nw - fw) // 2, 0, (nw - fw) // 2 + fw, nh)), (0, fh - nh)); out.append(o)
     return out

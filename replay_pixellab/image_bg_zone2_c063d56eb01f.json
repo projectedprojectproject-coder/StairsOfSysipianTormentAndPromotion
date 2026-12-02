@@ -1,0 +1,13 @@
+{
+ "w": 320,
+ "h": 180,
+ "params": {
+  "description": "floors 21 to 40, a wide open-plan office seen from the side: long rows of low desks and monitors fading into the distance as flat layers, big night windows with a dim city skyline, cold fluorescent strips. The upper-left corner and upper-right corner are calm, dark and empty, and a wide open space is left in the middle for an olive stair and railings. Mood is busy and cold. 16-bit flat 2D pixel art, X and Y axes only, no depth, single dark outline, restricted palette of slate grey #5A5F66, olive #8A9A5B, red accent #A13D3D, near-black #1E1F22, off-white #E8E6DF. Full scene background, no people, no text",
+  "w": 320,
+  "h": 180,
+  "no_background": false,
+  "seed": 1,
+  "view": null,
+  "init": null
+ }
+}

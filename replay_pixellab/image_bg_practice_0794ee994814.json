@@ -1,0 +1,13 @@
+{
+ "w": 320,
+ "h": 180,
+ "params": {
+  "description": "Practice mode: a flat office without stairs, seen from the side. Back wall with a window, fluorescent ceiling light, a plain wall clock and blank pinned notices, grey partitions and desks with monitors sized to a person about 48 pixels tall, a flat floor line at y 256 of the 640x360 image. Keep the horizontal middle area from x 250 to 390 empty and uncluttered. No people, no characters, no readable text. 16-bit pixel art for a Korean office action game, muted cold palette (slate grey #5A5F66, olive #8A9A5B, red accent #A13D3D, near-black #1E1F22, off-white #E8E6DF), limited colour count, single colour dark outline, full scene background",
+  "w": 320,
+  "h": 180,
+  "no_background": false,
+  "seed": 1,
+  "view": null,
+  "init": null
+ }
+}

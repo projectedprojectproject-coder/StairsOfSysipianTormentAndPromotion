@@ -1,0 +1,13 @@
+{
+ "w": 320,
+ "h": 180,
+ "params": {
+  "description": "Floor 100: the CEO office seen from the side. A huge wall-to-wall window with a night city far below, a large dark wooden desk with an empty leather chair, a warm amber lamp and warm ceiling light as the only warm lighting in the whole game, bookshelf with blank spines, a thick rug. Lonely, quiet and slightly hollow mood. No people, no characters, no readable text. 16-bit pixel art for a Korean office action game, muted palette with warm amber highlights (slate grey #5A5F66, olive #8A9A5B, red accent #A13D3D, near-black #1E1F22, off-white #E8E6DF), limited colour count, single colour dark outline, full scene background",
+  "w": 320,
+  "h": 180,
+  "no_background": false,
+  "seed": 1,
+  "view": null,
+  "init": null
+ }
+}

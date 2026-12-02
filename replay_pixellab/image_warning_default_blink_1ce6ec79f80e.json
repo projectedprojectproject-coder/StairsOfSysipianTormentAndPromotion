@@ -1,0 +1,13 @@
+{
+ "w": 32,
+ "h": 48,
+ "params": {
+  "description": "a bold exclamation mark in muted gold #D9B24A with shade #A5822E and highlight #F0D27A, outlined in #1E1F22, strong contrast against dark backgrounds, the area around it stays transparent; the second frame is a dimmer version of the mark. Variant: default. An attack warning exclamation mark symbol, bold and simple. 16-bit side-view pixel art for a Korean office action game, dark corporate office mood, near-black #1E1F22 outline, flat opaque colours. Completely flat 2D shape, no depth",
+  "w": 32,
+  "h": 48,
+  "no_background": true,
+  "seed": 1,
+  "view": "side",
+  "init": null
+ }
+}

@@ -1,0 +1,11 @@
+{
+ "frames": 4,
+ "w": 128,
+ "h": 128,
+ "params": {
+  "character_id": "20f8ae8b-5fff-410e-9911-03a155404181",
+  "action": "standing upright and relaxed, slow breathing shown only by a tiny one-pixel shoulder shift, body bobs at most one or two pixels, standing feet stay on the same ground line, neighbouring frames visibly different",
+  "n": 4,
+  "direction": "east"
+ }
+}

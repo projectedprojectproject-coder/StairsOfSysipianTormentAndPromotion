@@ -21,8 +21,17 @@ class LLMError(RuntimeError):
     pass
 
 
+def _http_module():
+    """anthropic이 쓰는 HTTP 모듈 (판에 따라 httpx2 또는 httpx)"""
+    try:
+        import httpx2 as m
+    except ImportError:
+        import httpx as m
+    return m
+
+
 class ClaudeClient:
-    def __init__(self, model: str = DEFAULT_MODEL, max_tokens: int = 64000, retries: int = 3):
+    def __init__(self, model: str = DEFAULT_MODEL, max_tokens: int = 128000, retries: int = 3):
         try:
             import anthropic
         except ImportError as e:  # pragma: no cover
@@ -30,6 +39,11 @@ class ClaudeClient:
         if not os.environ.get("ANTHROPIC_API_KEY"):
             raise LLMError("ANTHROPIC_API_KEY 환경 변수가 설정되어 있지 않습니다.")
         self._anthropic = anthropic
+        httpx = _http_module()
+        # 다시 시도할 오류: API 연결 · 속도 제한 · 서버 오류, 그리고 긴 응답을 받다 연결이 끊긴 경우
+        # (스트림 중간에 끊기면 anthropic 오류로 감싸지지 않고 httpx.RemoteProtocolError 등으로 올라온다)
+        self._retry_errors = (anthropic.APIConnectionError, anthropic.RateLimitError, anthropic.InternalServerError,
+                              httpx.TransportError)
         self.client = anthropic.Anthropic()
         self.model = model
         self.max_tokens = max_tokens
@@ -55,10 +69,10 @@ class ClaudeClient:
                     (dbg / f"{agent}_{step}.txt").write_text(text, encoding="utf-8")
                     raise LLMError(f"[{agent}/{step}] 응답이 max_tokens({self.max_tokens})에서 잘렸습니다.")
                 return text
-            except (self._anthropic.APIConnectionError, self._anthropic.RateLimitError,
-                    self._anthropic.InternalServerError) as e:
+            except self._retry_errors as e:
                 last_err = e
-                time.sleep(2 * attempt)
+                print(f"[LLM] {agent}/{step} {attempt}/{self.retries}번째 실패, 다시 시도: {type(e).__name__}: {e}", flush=True)
+                time.sleep(5 * attempt)
         raise LLMError(f"[{agent}/{step}] API 호출 실패: {last_err}")
 
 

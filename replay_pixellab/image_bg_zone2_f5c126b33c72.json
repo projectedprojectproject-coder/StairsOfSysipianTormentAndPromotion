@@ -1,0 +1,13 @@
+{
+ "w": 320,
+ "h": 180,
+ "params": {
+  "description": "Floors 21-40: a wide open-plan office seen from the side. Long rows of low desks with monitors, no tall partitions, big windows on the back wall showing a night city skyline, ceiling light panels in a regular grid, scattered paper piles. Busier and colder than the cubicle floor. No people, no characters, no readable text. 16-bit pixel art for a Korean office action game, muted cold palette (slate grey #5A5F66, olive #8A9A5B, red accent #A13D3D, near-black #1E1F22, off-white #E8E6DF), limited colour count, single colour dark outline, full scene background",
+  "w": 320,
+  "h": 180,
+  "no_background": false,
+  "seed": 1,
+  "view": null,
+  "init": null
+ }
+}

@@ -1,0 +1,11 @@
+{
+ "frames": 4,
+ "w": 128,
+ "h": 128,
+ "params": {
+  "character_id": "746503ac-83f0-48b3-bcf1-4c3998e4933c",
+  "action": "big flinching recoil backwards after being hit, torso and head tilt together as one solid shape joined by the neck, arms thrown back, one leg stepping back, no dark line cutting the body",
+  "n": 4,
+  "direction": "east"
+ }
+}

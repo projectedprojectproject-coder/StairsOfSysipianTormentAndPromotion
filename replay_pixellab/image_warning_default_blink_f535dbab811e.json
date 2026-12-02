@@ -1,0 +1,13 @@
+{
+ "w": 32,
+ "h": 48,
+ "params": {
+  "description": "blink: 공격 예고 \"!\" (05-3 요소 4). Frame 1 bright red #A13D3D with off-white highlight; frame 2 darker, dimmed version of the same shape in slate #5A5F66 and dark red. Same silhouette and position in both frames. an exclamation mark \"!\" attack warning symbol, taller than wide, transparent background, only palette colours: red #A13D3D body with an off-white #E8E6DF highlight, thin near-black #1E1F22 outline. 16-bit side-view pixel art for a Korean office action game, dark corporate office mood, muted cold palette (slate grey #5A5F66, olive #8A9A5B, red accent #A13D3D, near-black #1E1F22, off-white #E8E6DF), single color dark outline",
+  "w": 32,
+  "h": 48,
+  "no_background": true,
+  "seed": 1,
+  "view": "side",
+  "init": null
+ }
+}

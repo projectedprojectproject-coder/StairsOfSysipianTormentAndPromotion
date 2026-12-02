@@ -1,0 +1,13 @@
+{
+ "w": 320,
+ "h": 180,
+ "params": {
+  "description": "Result screen background: a dim, sunken office. Two rows of ceiling fluorescent lights, mostly dark; on the left a tall filing cabinet and a shelf holding cardboard boxes, an empty office chair, on the right one lit window and a desk. The centre is kept empty and plain for a blank evaluation sheet, the left is kept calm for a large character to cover. Dull, heavy mood, near-black and slate tones with a faint cold window glow. Flat 2D side view, no depth, no 3D shading. No people, no text. 16-bit pixel art, muted cold palette (slate grey #5A5F66, olive #8A9A5B, red accent #A13D3D, near-black #1E1F22, off-white #E8E6DF)",
+  "w": 320,
+  "h": 180,
+  "no_background": false,
+  "seed": 1,
+  "view": null,
+  "init": null
+ }
+}

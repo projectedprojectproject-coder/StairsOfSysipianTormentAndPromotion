@@ -1,0 +1,13 @@
+{
+ "w": 32,
+ "h": 48,
+ "params": {
+  "description": "attack warning exclamation mark symbol, bright and readable at small size. a single bold exclamation-mark symbol in red #A13D3D with an off-white #E8E6DF inner highlight and a dark outline, a thick vertical bar above a square dot, flat 2D, no depth, no volume shading, 16-bit pixel art for an office action game, single color dark outline, no other text",
+  "w": 32,
+  "h": 48,
+  "no_background": true,
+  "seed": 1,
+  "view": "side",
+  "init": null
+ }
+}

@@ -1,0 +1,13 @@
+{
+ "w": 48,
+ "h": 48,
+ "params": {
+  "description": "a closed black executive briefcase flying sideways, much wider than tall, silver clasps and a handle on top, ready to burst, slight red glow at the seam. small flying office-object attacks, each one a single object centred in a 24x24 frame, readable at a glance, real-world proportions, no characters. 16-bit side-view pixel art for a Korean office action game, dark corporate office mood, muted cold palette (slate grey #5A5F66, olive #8A9A5B, red accent #A13D3D, near-black #1E1F22, off-white #E8E6DF), single color dark outline, transparent background",
+  "w": 48,
+  "h": 48,
+  "no_background": true,
+  "seed": 1,
+  "view": "side",
+  "init": null
+ }
+}

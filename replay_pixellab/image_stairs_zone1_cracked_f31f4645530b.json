@@ -1,0 +1,13 @@
+{
+ "w": 176,
+ "h": 48,
+ "params": {
+  "description": "cracked: the same tread as tile but with jagged cracks and a chipped edge, darker lines in #1E1F22, a few crumbling pixels, still the same silhouette size. Variant: zone1: grey office carpet tread with an olive #8A9A5B edge strip. a stair step module for a zigzag staircase, seen from the side, transparent background, flat top surface along the top edge. Zone colours: zone1 grey carpet and beige partition tones, zone2 cooler open-office grey-blue, zone3 empty meeting room with pale wood and slate, zone4 dark executive floor with burgundy-brown trim, zone5 the only warm one, polished dark wood with warm gold accents. 16-bit side-view pixel art for a Korean office action game, dark corporate office mood, muted cold palette (slate grey #5A5F66, olive #8A9A5B, red accent #A13D3D, near-black #1E1F22, off-white #E8E6DF), single color dark outline",
+  "w": 176,
+  "h": 48,
+  "no_background": true,
+  "seed": 1,
+  "view": "side",
+  "init": null
+ }
+}

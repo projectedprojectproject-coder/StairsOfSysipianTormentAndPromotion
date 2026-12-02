@@ -1,0 +1,10 @@
+{
+ "character_id": "5e7fdfc3-3008-4ae6-b320-b55211e82927",
+ "params": {
+  "description": "young office worker (the hero), slim, round short black hair, white shirt collar, boxy suit jacket with a red tie, matching trousers, dark shoes, small ID badge on the chest; rank shown only by suit colour and badge colour. Faceless: blank smooth peach-skin face with NO eyes, NO eyebrows, NO nose, NO mouth, NO ears (an anonymous office worker). Realistic human anatomy: exactly one round head on a short neck centred over the shoulders, two arms with two hands growing from the shoulders, two legs with two feet, about 3.5 heads tall exactly like the reference character sheet, same body size and same head size in every frame, body language only. Drawn completely flat in 2D, straight side view facing right, no depth, no volume shading. 16-bit pixel art for an office action game, dark corporate mood, muted cold palette (slate grey #5A5F66, olive #8A9A5B, red accent #A13D3D, near-black #1E1F22, off-white #E8E6DF), single color dark outline, no text. Outfit: black jacket with black trousers, red tie, small gold ID badge",
+  "w": 64,
+  "h": 96,
+  "view": "side",
+  "seed": 1
+ }
+}

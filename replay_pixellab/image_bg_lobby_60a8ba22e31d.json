@@ -1,0 +1,13 @@
+{
+ "w": 320,
+ "h": 180,
+ "params": {
+  "description": "Lobby screen: a partition office seen in perspective, a ceiling of fluorescent light panels forming a receding grid, grey partition walls, a whiteboard on the right wall with a blank framed statistics area (empty, no writing), a desk in the middle with a glowing desk lamp, a monitor and a seated office worker seen from behind as a plain faceless silhouette with short dark hair. Left side and bottom stay fairly empty and dark for the game to overlay. Dim, tired mood. No readable text. 16-bit pixel art for a Korean office action game, muted cold palette (slate grey #5A5F66, olive #8A9A5B, red accent #A13D3D, near-black #1E1F22, off-white #E8E6DF), limited colour count, single colour dark outline, full scene background",
+  "w": 320,
+  "h": 180,
+  "no_background": false,
+  "seed": 1,
+  "view": null,
+  "init": null
+ }
+}

@@ -1,0 +1,13 @@
+{
+ "w": 320,
+ "h": 180,
+ "params": {
+  "description": "a gloomy sunken office: two rows of fluorescent ceiling lights, a filing cabinet and a shelf of cardboard boxes on the left, an office chair, one lit window and a desk on the right, the centre wall kept plain and dark for a score sheet, everything dim and sad. Flat 2D side-view layers, no people, no characters, no text. 16-bit pixel art, muted cold palette (slate grey #5A5F66, olive #8A9A5B, red accent #A13D3D, near-black #1E1F22, off-white #E8E6DF), single colour dark outline",
+  "w": 320,
+  "h": 180,
+  "no_background": false,
+  "seed": 1,
+  "view": null,
+  "init": null
+ }
+}

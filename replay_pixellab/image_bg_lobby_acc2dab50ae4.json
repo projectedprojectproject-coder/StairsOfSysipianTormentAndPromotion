@@ -1,0 +1,13 @@
+{
+ "w": 320,
+ "h": 180,
+ "params": {
+  "description": "05-2 로비 배경: partition office with a fluorescent ceiling drawn in perspective grid, a whiteboard on the right wall with an empty STATISTICS panel (the game writes records on it, leave it blank), a central desk with a glowing desk lamp, a monitor and an anonymous seated worker seen from behind (faceless, no face visible), left side kept calm for the ID card, bottom kept calm for the start button. 16-bit side-view pixel art for a Korean office action game, dark corporate office mood, muted cold palette (slate grey #5A5F66, olive #8A9A5B, red accent #A13D3D, near-black #1E1F22, off-white #E8E6DF), single color dark outline. full scene background",
+  "w": 320,
+  "h": 180,
+  "no_background": false,
+  "seed": 1,
+  "view": null,
+  "init": null
+ }
+}

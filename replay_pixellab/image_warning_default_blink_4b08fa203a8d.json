@@ -1,0 +1,13 @@
+{
+ "w": 32,
+ "h": 48,
+ "params": {
+  "description": "two blink frames of the same yellow exclamation mark: the first bright, the second a clear step darker so the blink is visible. attack warning mark: a bold exclamation mark in muted mid yellow, slightly less saturated than pure yellow, with a dark #1E1F22 outline around it. Flat 2D, no depth, no 3D shading, stays close to the shared palette colours and their shade steps. 16-bit pixel art for an office action game, dark corporate mood, near-black #1E1F22 and off-white #E8E6DF accents",
+  "w": 32,
+  "h": 48,
+  "no_background": true,
+  "seed": 1,
+  "view": "side",
+  "init": null
+ }
+}

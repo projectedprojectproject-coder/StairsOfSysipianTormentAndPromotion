@@ -1,0 +1,13 @@
+{
+ "w": 320,
+ "h": 180,
+ "params": {
+  "description": "result screen background, a dimmed sunken office seen from the side: two rows of ceiling fluorescent tubes, one on the left half and one on the right half, with the top centre kept as a plain dark band for a verdict banner. The left third is an empty dark plain wall and floor left clear for a large character, the middle is a plain dark wall with a clear rectangular area left empty for an evaluation sheet, the right side has one lit window, a desk and a chair, with a few cardboard boxes on a shelf far at the edge. Heavy near-black shadows, gloomy mood. Flat 2D, X and Y axes only, no depth, no perspective, no 3D shading. 16-bit pixel art for a Korean office action game, muted cold palette (slate grey #5A5F66, olive #8A9A5B, red accent #A13D3D, near-black #1E1F22, off-white #E8E6DF), single colour dark outline. full scene background, no people, no text",
+  "w": 320,
+  "h": 180,
+  "no_background": false,
+  "seed": 1,
+  "view": null,
+  "init": null
+ }
+}

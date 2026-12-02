@@ -221,7 +221,7 @@ if (!DEF) assetErrors.push('SPRITE_DEF:missing');
 const D = DEF || { sprites: {}, images: {}, sounds: {} };
 const ASSET_DIR = (D.assets_dir || 'assets').replace(/\/$/, '');
 const SPRITE_IDS = ['player', 'rival', 'projectiles', 'warning', 'stairs', 'hud_icons', 'props', 'commuter', 'sticky', 'staff', 'obstacles',
-                    'cs_hero', 'cs_paper', 'cs_fx', 'cs_boom', 'cs_button', 'cs_hand'];   // cs_*: 컷신 (2배 밀도, 주인공 cs_hero는 4배 — 정의의 density, tools/cutscenes/make_cutscenes.py)
+                    'cs_hero', 'cs_paper', 'cs_fx', 'cs_boom', 'cs_button', 'cs_hand'];   // cs_*: 컷신 (2배 밀도, tools/cutscenes/make_cutscenes.py)
 const IMAGE_IDS = ['bg_zone1', 'bg_zone2', 'bg_zone3', 'bg_zone4', 'bg_zone5', 'title_bg', 'logo', 'bg_lobby', 'bg_result', 'bg_practice',
                    'cs_office_night', 'cs_office_fg', 'cs_desk_close', 'cs_desk_morning', 'cs_rage_bg', 'cs_window_tall', 'cs_ceo_room', 'cs_ceo_fg', 'cs_button_close', 'cs_tower_night', 'cs_office_morning', 'cs_office_morning_fg'];
 const SOUND_IDS = ['bgm_loop', 'bgm_loop_tense', 'amb_office', 'sfx_step', 'sfx_parry', 'sfx_parry_perfect', 'sfx_hit', 'sfx_warning', 'sfx_promote', 'sfx_gameover', 'sfx_click', 'sfx_phone_ring', 'sfx_cue_clipboard', 'sfx_cue_rival', 'sfx_cue_paper', 'sfx_monitor_shatter', 'sfx_light_flicker', 'sfx_cue_coffee', 'sfx_stair_crack', 'sfx_camera_flash', 'sfx_cue_suitcase', 'bgm_stage1', 'bgm_stage2', 'bgm_stage3', 'bgm_stage4', 'bgm_stage5', 'sfx_electric',
@@ -1255,7 +1255,7 @@ function drawCommuters() {
     const dir = i % 3 === 1 ? -1 : 1, v = 9 + ((i * 7) % 5) * 1.6, span = W + 28;
     const x = (((20 + i * 64 + (i % 2) * 17 + dir * v * time) % span) + span) % span - 14;
     const at = time * (v / 11) + i * 0.37;
-    drawSprite('commuter', 'default', 'walk', at, x, 179 - Math.abs(Math.sin(at * 7)) * 1.5, { fw: 10, fh: 20, nofb: true, flip: dir < 0 });   // 걸으며 들썩
+    drawSprite('commuter', 'default', 'walk', at, x, 166 - Math.abs(Math.sin(at * 7)) * 1.5, { scale: 24 / 19, fw: 10, fh: 20, nofb: true, flip: dir < 0 });   // 걸으며 들썩 (새 타이틀 배경의 거리 위, 2026-12-02) · 키를 플레이어(24px)에 맞춤 (2026-12-03)
   }
 }
 function drawTitle() {
@@ -1313,16 +1313,14 @@ function lobbyWalker(t, x0, x1, speed, pause) {
 }
 function drawLobbyStaff() {
   const o = { fw: 16, fh: 24, nofb: true };
-  drawSprite('staff', 'b', 'type', time, 172, 129, o);                                       // 의자에 앉아 타자 (위몸만)
-  drawSprite('staff', 'c', 'phone', time, 229, 132, o);                                      // 서류함 옆에서 전화
-  drawSprite('staff', 'd', time % 6 < 3.5 ? 'coffee' : 'idle', time, 113, 132, Object.assign({ flip: false }, o));   // 화분 옆에서 커피
+  // 자리에 앉은 직원 셋은 뺐다 (2026-12-02): 새 로비 배경의 책상 · 의자 · 화분 자리와 맞지 않았다. 바닥을 오가는 직원만 둔다
   const w = lobbyWalker(time + 2, 96, 236, 14, 3);                                           // 바닥을 오가는 사원
   drawSprite('staff', 'a', w.anim, w.at, Math.round(w.x), 148, Object.assign({ flip: w.dir < 0 }, o));
 }
 function drawLobby() {
   // 컨셉 05-2: 형광등 천장의 파티션 사무실(배경 bg_lobby) 위에 층 표시, D-30, 사원증, 화이트보드 기록, 업무 시작
   if (!drawImg('bg_lobby', 0, 0, W, H, null)) { drawImg('bg_zone1', 0, 0, W, H, PAL.bg); rect(0, 0, W, H, PAL.bg, 0.5); }
-  drawLobbyStaff();                                                                         // 사무실 사원들 (움직이는 로비)
+  // drawLobbyStaff(): 로비 사원은 그리지 않는다 (2026-12-02, 사람이 정함 — 그림이 새 로비 배경과 맞지 않았다)
   const rIdx = CONFIG.promoteFloors.filter(function (f) { return save.floor >= f; }).length;
   rect(124, 3, 72, 13, PAL.bg, 0.92); frameRect(124, 3, 72, 13, '#9AA0A8');                 // 1 층·직급
   txt('1F', 148, 9.5, { align: 'center', base: 'middle', size: 8, bold: true });
@@ -1383,7 +1381,7 @@ function drawPlayWorld() {
   // 상사의 눈 (배경): 눈은 보이지 않는다. 예고 5초 동안 화면이 붉어지고 먼 배경에 불꽃 하나가 천천히 나타났다 사라졌다 하며
   // (상사의 눈인지 아닌지 모르게), 훑을 때는 그 불꽃에서 거대한 레이저가 부채꼴로 퍼져 화면 전체를 위에서 아래로 쓸어내린다
   const gz = gazeState(r);
-  if (gz) drawDecoyGlints();                                            // 61층부터: 배경 곳곳의 가짜 불꽃 (진짜와 같은 모양·박자)
+  if (gz) { drawGazeBackdrop(); drawDecoyGlints(); }                   // 61층부터: 레이저 나오는 자리의 반짝이는 배경 + 배경 곳곳의 가짜 불꽃 (진짜와 같은 모양·박자)
   if (gz && (gz.warn || gz.sweep)) {
     const sx0 = gazeSrcX(gz.cycle), sy0 = GAZE_SRC_Y;
     if (gz.warn) {
@@ -1549,7 +1547,7 @@ function drawPlayWorld() {
   const px = playerScreenX();
   const anim = playerAnim(r);
   const rc = RANK_COLORS[r.rankIdx];
-  const po = { scale: MAN_SCALE, fw: 16 * MAN_SCALE, fh: 28 * MAN_SCALE, color: rc, flip: r.facing < 0 && anim !== 'parry_left' && anim !== 'parry_right' };
+  const po = { scale: MAN_SCALE, fw: 16 * MAN_SCALE, fh: 28 * MAN_SCALE, color: rc, flip: r.facing < 0 && anim.indexOf('parry') !== 0 };   // 막기 프레임은 막는 쪽을 본다 (왼쪽 · 오른쪽 그림이 따로) — 뒤집지 않는다
   let pdy = 0;
   if (anim === 'climb_r' || anim === 'climb_l' || anim === 'idle') {                                  // 계단을 달려 오르는 몸짓 (막기·맞기 동작은 그대로)
     const since = r.time - r.lastStepT, run = clamp(1 - (since - 0.14) / 0.4, 0, 1), mdir = dirAt(Math.max(0, r.steps - 1));
@@ -1714,6 +1712,23 @@ function drawDecoyGlints() {   // 가짜 불꽃 5개: 저마다 다른 박자로
     const P = 1.9 + i * 0.43, e = time + i * 0.71, n = Math.floor(e / P), u = (e - n * P) / P, fade = Math.pow(Math.sin(u * Math.PI), 2);
     drawGlint(Math.round(16 + decoyHash(i, n) * 288), Math.round(14 + decoyHash(i + 7, n) * 80), 2 + fade * 1.5, fade * 0.9);
   }
+}
+// 레이저가 나오는 두 자리(왼쪽 · 오른쪽) 뒤의 반짝이는 배경 (사람이 정함 2026-12-03): 먼 도시 불빛처럼 작은 빛이 늘 반짝여
+// 진짜 불꽃(상사의 눈)이 그 속에 섞여 눈에 띄지 않게 한다. 그림만 — 박자 · 위치 · 판정은 그대로
+function drawGazeBackdrop() {
+  [68, 252].forEach(function (cx, side) {
+    rect(cx - 46, GAZE_SRC_Y - 22, 92, 44, '#1E1F22', 0.28);                  // 어두운 바탕 (빛이 잘 보이게)
+    rect(cx - 38, GAZE_SRC_Y - 16, 76, 32, '#2A1E26', 0.22);
+    for (let i = 0; i < 34; i++) {
+      const hx = decoyHash(i + side * 50, 3), hy = decoyHash(i + side * 50 + 13, 5);
+      const x = Math.round(cx - 44 + hx * 88), y = Math.round(GAZE_SRC_Y - 20 + hy * 40);
+      const tw = 0.5 + 0.5 * Math.sin(time * (2.1 + (i % 7) * 0.55) + i * 1.7);
+      const a = 0.25 + 0.65 * tw * tw;
+      const col = i % 5 === 0 ? '#FFD0C8' : i % 3 === 0 ? '#FFB27A' : '#E8E6DF';
+      rect(x, y, 1, 1, col, a);
+      if (i % 6 === 0 && tw > 0.7) { rect(x - 1, y, 3, 1, col, a * 0.6); rect(x, y - 1, 1, 3, col, a * 0.6); }   // 가끔 작은 십자 빛
+    }
+  });
 }
 function drawGlint(x, y, s, a) {   // 반짝임 (네 갈래 빛줄기와 가운데 점)
   const S = Math.round(s);
@@ -2274,10 +2289,9 @@ function drawCsActor(a, t) {
   let f = k.f;
   if (Array.isArray(f)) { const n = Math.floor((t - (a.once ? a.k[0][0] : 0)) * (a.fps || 6)); f = a.once ? f[Math.min(f.length - 1, n)] : f[n % f.length]; }
   if (f < 0) return;
-  const z = a.z || 1, rec = A.sprites[a.s], den = (rec && rec.def && rec.def.density) || 2;   // 시트의 밀도 (컷신 주인공 4, 나머지 2)
-  const fh = rec && rec.fh ? rec.fh / den * z : 0;   // 논리 높이 = 프레임/밀도 (z: 배우 크기)
+  const z = a.z || 1, rec = A.sprites[a.s], fh = rec && rec.fh ? rec.fh / 2 * z : 0;   // 2배 밀도: 논리 높이 = 프레임/2 (z: 배우 크기)
   // 발(아래 가운데)을 기준으로 눌리고 늘어나게: 가운데 기준 배율이 옮긴 만큼 되돌린다
-  drawSprite(a.s, 'default', 'f' + f, 0, k.x, k.y - fh * (k.sy - 1) / 2, { scale: PX / den * z, sx: k.sx, sy: k.sy, rot: k.r, flip: !!a.flip, nofb: true });
+  drawSprite(a.s, 'default', 'f' + f, 0, k.x, k.y - fh * (k.sy - 1) / 2, { scale: 2 * z, sx: k.sx, sy: k.sy, rot: k.r, flip: !!a.flip, nofb: true });
 }
 function csHash(i) { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }
 function drawCutscene() {

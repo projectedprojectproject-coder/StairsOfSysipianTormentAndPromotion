@@ -1,0 +1,13 @@
+{
+ "w": 48,
+ "h": 48,
+ "params": {
+  "description": "a slate grey #5A5F66 heater shield with an off-white rim and a large bold off-white glyph in the middle made of one vertical bar with three short horizontal prongs pointing right, clearly readable, near-black outline. Variant: flat pixel icon. minimal geometric pixel HUD icons, bold and readable at small size, each centred on a transparent background with the same line thickness and the same tone, drawn completely flat in 2D, X and Y axes only, no depth, no perspective, no 3D shading. 16-bit pixel art for a Korean office action game, muted cold palette (slate grey #5A5F66, olive #8A9A5B, red accent #A13D3D, near-black #1E1F22, off-white #E8E6DF), single colour dark outline",
+  "w": 48,
+  "h": 48,
+  "no_background": true,
+  "seed": 1,
+  "view": "side",
+  "init": null
+ }
+}

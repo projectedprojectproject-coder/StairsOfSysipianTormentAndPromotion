@@ -1,0 +1,11 @@
+{
+ "frames": 4,
+ "w": 128,
+ "h": 128,
+ "params": {
+  "character_id": "0675dc5e-5fb5-48c2-b79c-c7c5f2f0159c",
+  "action": "stepping up onto the next stair: one leg lifts with the knee bending forward only, the other leg pushes off, hip, knee and ankle stay connected, arms swing a little, head and hands never detach from the body, each frame clearly different from its neighbour",
+  "n": 4,
+  "direction": "east"
+ }
+}

@@ -1,0 +1,13 @@
+{
+ "w": 176,
+ "h": 48,
+ "params": {
+  "description": "the step block with a damp look: a darker wet tone and pale blue-grey puddle streaks and small droplet marks on the top surface; no fire, no glow, no sparks. Variant: CEO room tone: dark olive top surface with a thin off-white edge trim, deep dark body. 16-bit pixel art for a dark corporate office game: a single stair block, one chunky horizontal lump with exactly one flat step surface on top, not a drawing of a whole staircase. Drawn completely flat in 2D from the side, X and Y axes only, no depth, single dark outline #1E1F22, flat colour fills with at most three tones, no gradients, no dithering, palette of olive #8A9A5B, slate grey #5A5F66, near-black #1E1F22, off-white #E8E6DF. All four cells of a zone have the same width, the same height and the same bottom baseline",
+  "w": 176,
+  "h": 48,
+  "no_background": true,
+  "seed": 1,
+  "view": "side",
+  "init": "1231103e7fd0"
+ }
+}

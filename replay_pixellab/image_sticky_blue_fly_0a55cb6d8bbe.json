@@ -1,0 +1,13 @@
+{
+ "w": 48,
+ "h": 48,
+ "params": {
+  "description": "Note flying and fluttering; the two frames differ clearly by a small tilt of the whole flat square. Variant: muted dusty blue-grey note, desaturated, not bright blue. Flat square sticky paper note with sharp corners, no curl, no round shape, no text, a top fold line one shade darker than the note. Completely flat 2D front view, no depth, no perspective, no 3D shading, few flat shading steps, hard pixel edges, thin near-black #1E1F22 outline. 16-bit pixel art for a Korean office action game, dark corporate mood, muted cold palette (slate grey #5A5F66, olive #8A9A5B, red accent #A13D3D, near-black #1E1F22, off-white #E8E6DF)",
+  "w": 48,
+  "h": 48,
+  "no_background": true,
+  "seed": 1,
+  "view": "side",
+  "init": null
+ }
+}

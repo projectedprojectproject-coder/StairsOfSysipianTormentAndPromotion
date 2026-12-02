@@ -1,0 +1,11 @@
+{
+ "frames": 4,
+ "w": 128,
+ "h": 128,
+ "params": {
+  "character_id": "dc571784-49eb-44a4-9735-cd147f792aef",
+  "action": "flinching backwards after being struck: upper body leans back, head tilts back on the neck, both arms flung slightly out with elbows bent forward, knees bent, one foot lifting; the whole body stays connected",
+  "n": 4,
+  "direction": "east"
+ }
+}

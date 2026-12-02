@@ -1,0 +1,10 @@
+{
+ "character_id": "befc7456-2835-4cd8-a86f-bd3df8f49b7a",
+ "params": {
+  "description": "rival Korean office worker from the same entry class, slightly taller than the hero, slicked-back hair, aggressive forward-leaning stance, side view facing the player, grey-and-red office suit with a dull red tie. faceless: completely blank smooth skin-tone face with NO eyes, NO eyebrows, NO nose, NO mouth and NO ears, no marks of any kind. Realistic human anatomy: exactly one head on a neck centred over the shoulders, two arms with two hands attached at the shoulders, two legs, 4-5 heads tall. Elbows bend only forward, knees bend only backward, hands, feet and head never detach from the body. Aggression is shown only by posture. Feet on the same bottom baseline in every frame, body centre on the same x column. Transparent background. 16-bit side-view pixel art for a Korean office action game, dark corporate office mood, muted cold palette (slate grey #5A5F66, olive #8A9A5B, red accent #A13D3D, near-black #1E1F22, off-white #E8E6DF), single color dark outline. Outfit: slicked hair, grey suit, red tie, red ID badge",
+  "w": 64,
+  "h": 96,
+  "view": "side",
+  "seed": 1
+ }
+}

@@ -1,0 +1,13 @@
+{
+ "w": 320,
+ "h": 180,
+ "params": {
+  "description": "Lobby background: a partition office with a grid of fluorescent ceiling light panels drawn flat, a whiteboard on the right wall with an empty frame of blank panels and no writing, a desk in the centre with a glowing desk lamp, a dark monitor and an empty office chair pushed back, grey cubicle partitions around. Warm lamp light is the only bright spot. The left area and the bottom strip are kept calm and simple because interface elements cover them. Flat 2D side view, no depth, no 3D shading. No people, no text. 16-bit pixel art, dark corporate mood, muted cold palette (slate grey #5A5F66, olive #8A9A5B, red accent #A13D3D, near-black #1E1F22, off-white #E8E6DF)",
+  "w": 320,
+  "h": 180,
+  "no_background": false,
+  "seed": 1,
+  "view": null,
+  "init": null
+ }
+}

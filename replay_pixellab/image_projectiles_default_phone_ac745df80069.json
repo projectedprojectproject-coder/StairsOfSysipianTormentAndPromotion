@@ -1,0 +1,13 @@
+{
+ "w": 48,
+ "h": 48,
+ "params": {
+  "description": "A grey office desk telephone, wider than tall, with a dark handset resting on top and a small dark keypad block on the front, drawn completely flat as a front-facing outline. Two frames: the phone rocks slightly left then right, with a tiny shake mark beside it. Office obstacles thrown at the player, each a completely flat 2D side-view shape with a dark #1E1F22 outline, no depth, no perspective, no 3D shading, no letters or numbers, few flat shading steps per object, palette slate grey #5A5F66, olive #8A9A5B, red accent #A13D3D, near-black #1E1F22, off-white #E8E6DF. 16-bit pixel art for a Korean office action game, dark corporate mood",
+  "w": 48,
+  "h": 48,
+  "no_background": true,
+  "seed": 1,
+  "view": "side",
+  "init": "1de2ca2bc483"
+ }
+}

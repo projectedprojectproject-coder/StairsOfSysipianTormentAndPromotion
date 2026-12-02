@@ -1,0 +1,13 @@
+{
+ "w": 320,
+ "h": 180,
+ "params": {
+  "description": "Floors 41-60: an empty conference room seen from the side. A long bare table with rows of empty chairs, a blank projector screen on the wall, a dark window, one flickering ceiling light, cold empty silence. Large dark empty areas, very few objects. No people, no characters, no readable text. 16-bit pixel art for a Korean office action game, muted cold palette (slate grey #5A5F66, olive #8A9A5B, red accent #A13D3D, near-black #1E1F22, off-white #E8E6DF), limited colour count, single colour dark outline, full scene background",
+  "w": 320,
+  "h": 180,
+  "no_background": false,
+  "seed": 1,
+  "view": null,
+  "init": null
+ }
+}

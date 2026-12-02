@@ -1,0 +1,13 @@
+{
+ "w": 176,
+ "h": 48,
+ "params": {
+  "description": "the same stair block with a thin film of blue-grey water along the top band and three short blue water drips running down the body, nothing else changed, no flames, no sparks, no glow, no lightning. Variant: muted brown-tan block (empty meeting room floors), light tan top band. one chunky stair block, a single flat slab that fills the whole frame width and height, drawn flat 2D from the side like a simple game platform block and not a realistic staircase; a lighter top band for the tread on the top third and a darker body on the lower two thirds, a few small rivet dots on the body, thick dark outline; every zone and every variant uses exactly the same block silhouette and the same band-to-body proportion; 16-bit pixel art, dark corporate mood, no depth, no volume shading, no text",
+  "w": 176,
+  "h": 48,
+  "no_background": true,
+  "seed": 1,
+  "view": "side",
+  "init": "7f86bce4a9ae"
+ }
+}

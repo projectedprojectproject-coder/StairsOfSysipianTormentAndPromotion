@@ -1,0 +1,13 @@
+{
+ "w": 320,
+ "h": 180,
+ "params": {
+  "description": "Floors 1 to 20, a cramped partition office seen from the side: rows of grey cubicle partitions, desks with old monitors, a fluorescent ceiling strip, dull grey-olive walls, stacks of blank paper. Dark #1E1F22 shadows, muted and bureaucratic. 16-bit pixel art, muted cold palette (slate grey #5A5F66, olive #8A9A5B, red accent #A13D3D, near-black #1E1F22, off-white #E8E6DF), thin single-colour dark outline. Full scene background, empty of people, no text. Completely flat 2D side view, no depth",
+  "w": 320,
+  "h": 180,
+  "no_background": false,
+  "seed": 1,
+  "view": null,
+  "init": null
+ }
+}

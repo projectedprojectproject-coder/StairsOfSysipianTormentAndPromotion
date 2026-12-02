@@ -38,7 +38,11 @@ def test_pixellab_designer_makes_every_asset_and_reuses_cache(tmp_path, mock):
     man = d.run()
     c = load_contract(ROOT / "docs" / "ASSET_LIST.md")
     assert man["problems"] == [] and man["art"] == "pixellab"
-    assert set(man["sprites"]) == set(c["sheets"]) and set(man["images"]) == set(c["images"]) and set(man["sounds"]) == set(c["sounds"])
+    # 에셋 목록의 것 + 컷신 그림(cs_*, PixelLab 이전 그림을 시작 그림으로 다시 그림)
+    assert {k for k in man["sprites"] if not k.startswith("cs_") and k != "staff"} == set(c["sheets"]) and set(man["sounds"]) == set(c["sounds"])   # staff: 승인된 파일(data/approved/files/staff.json)
+    assert {k for k in man["images"] if not k.startswith("cs_")} == set(c["images"])
+    assert {"cs_hero", "cs_paper", "cs_hand"} <= set(man["sprites"]) and "cs_ceo_room" in man["images"]
+    assert man["sprites"]["cs_hero"].get("native_density") is True
     p = man["sprites"]["player"]
     assert set(p["variants"]) == {"사원", "대리", "과장", "간부", "CEO"} and len(p["animations"]["step"]["frames"]) == 4
     assert (paths.design_out / "player.png").exists() and (paths.design_out / "sfx_hit.wav").exists()
@@ -89,8 +93,9 @@ def test_graph_design_loop_with_human_in_the_loop(tmp_path, mock):
     st = graph.run(ctx, {"max_rounds": 3, "publisher_test": False}, human=lambda s: (jobs.append(pl.jobs), human(s))[1])
     assert st["result"] == "done" and [h["decision"] for h in st["design"]["history"]] == ["revise", "approve"]
     assert [a[0] for a in asked] == [1, 2] and all(a[2] for a in asked)
-    # 2번째 차례에는 사람이 짚은 에셋만 다시 만든다 (commuter 캐릭터 + 동작 하나, sfx_hit 하나)
-    assert jobs[1] - jobs[0] == 3
+    # 고칠 점 원문(한국어)은 PixelLab 설명에 붙이지 않는다 — Claude가 영어로 풀어 쓴다.
+    # 이 시험은 Claude 설계표가 없는 기본 설계표라 설명이 그대로이고, 저장된 것을 다시 써서 새 요청이 없다
+    assert jobs[1] - jobs[0] == 0
     assert (paths.out / "graph_runs" / f"{st['run_id']}.json").exists()
 
 

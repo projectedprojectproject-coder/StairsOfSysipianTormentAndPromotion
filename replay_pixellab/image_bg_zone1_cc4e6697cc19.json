@@ -1,0 +1,13 @@
+{
+ "w": 320,
+ "h": 180,
+ "params": {
+  "description": "Floors 1-20, a partition office seen straight from the side: rows of grey cubicle partitions, blank monitors, a dull fluorescent light strip, a plain wall with a blank notice board, low-contrast dark slate and near-black tones with a little muted olive. Bleak, bureaucratic, repetitive. Nothing in the centre that competes with gameplay objects. Completely flat 2D, no depth, no 3D shading. No people, no text. 16-bit pixel art for a Korean office action game, dark corporate mood, muted cold palette (slate grey #5A5F66, olive #8A9A5B, red accent #A13D3D, near-black #1E1F22, off-white #E8E6DF)",
+  "w": 320,
+  "h": 180,
+  "no_background": false,
+  "seed": 1,
+  "view": null,
+  "init": null
+ }
+}

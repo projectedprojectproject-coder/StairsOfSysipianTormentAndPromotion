@@ -1,0 +1,13 @@
+{
+ "w": 48,
+ "h": 48,
+ "params": {
+  "description": "a settings cog wheel with eight teeth and a round centre hole, grey #5A5F66 with an off-white highlight edge. Variant: default. Minimal geometric pixel HUD icons for an office action game, no letters or numbers on any icon. Palette mainly #5A5F66, #E8E6DF and #1E1F22 with few colours, transparent surroundings. 16-bit pixel art, thin single #1E1F22 outline, flat opaque colours. Completely flat 2D front-facing shapes, no depth",
+  "w": 48,
+  "h": 48,
+  "no_background": true,
+  "seed": 1,
+  "view": "side",
+  "init": null
+ }
+}

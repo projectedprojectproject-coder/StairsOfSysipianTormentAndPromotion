@@ -1,0 +1,13 @@
+{
+ "w": 320,
+ "h": 180,
+ "params": {
+  "description": "Result screen background: a dim, sunken office. Two rows of fluorescent ceiling lights, one half dimmed, a tall filing cabinet and a shelf of cardboard boxes on the left, an empty office chair, a single lit window on the right showing the night city, and a desk below it. The centre wall is kept plain and empty for a score sheet and the left foreground kept dark. Heavy near-black #1E1F22 shadows, slate grey #5A5F66 furniture, a faint red #A13D3D accent. 16-bit flat 2D pixel art, single dark outline colour, small clean palette. Full scene background, empty of people, no text",
+  "w": 320,
+  "h": 180,
+  "no_background": false,
+  "seed": 1,
+  "view": null,
+  "init": null
+ }
+}

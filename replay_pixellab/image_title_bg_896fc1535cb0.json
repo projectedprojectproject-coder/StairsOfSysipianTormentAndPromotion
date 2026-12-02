@@ -1,0 +1,13 @@
+{
+ "w": 320,
+ "h": 180,
+ "params": {
+  "description": "a dark forest of skyscrapers at night seen from the side, rows of unlit tower silhouettes in near-black and slate grey, the tallest headquarters tower in the centre with only its top floor lit in warm amber light, an empty city street and pavement along the bottom, cold sky. Flat 2D layers, no people, no characters, no text, no signs. 16-bit pixel art, muted cold palette (slate grey #5A5F66, olive #8A9A5B, red accent #A13D3D, near-black #1E1F22, off-white #E8E6DF), single colour dark outline",
+  "w": 320,
+  "h": 180,
+  "no_background": false,
+  "seed": 1,
+  "view": null,
+  "init": null
+ }
+}

@@ -1,0 +1,11 @@
+{
+ "frames": 4,
+ "w": 128,
+ "h": 128,
+ "params": {
+  "character_id": "6ce0d8ca-e53e-479d-bde0-8b719ba92464",
+  "action": "flinching backwards after being hit: head and chest thrown far back, arms flung up and out, knees bending, the body stays the same size and head, hands and feet stay attached to the body",
+  "n": 4,
+  "direction": "east"
+ }
+}

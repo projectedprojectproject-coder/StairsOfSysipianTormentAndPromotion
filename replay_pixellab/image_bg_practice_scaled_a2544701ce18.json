@@ -1,0 +1,15 @@
+{
+ "w": 320,
+ "h": 180,
+ "params": {
+  "description": "Practice mode background, a corporate training room seen flat from the side. Keep the exact layout of the start image: four dark wall boards with small amber dots, a small square clock and one green notice sheet on the grey back wall, four ceiling light tubes with soft light cones, four low grey counters (12 pixels tall, sized for 24 pixel tall people) with small monitors, two on the left and two on the right, the centre between the counters left empty, a dark tiled floor starting at 71 percent of the image height. Redraw it with richer pixel detail and texture. Completely flat 2D side view, no text, no people. 16-bit pixel art for a Korean office action game, dark corporate mood, palette slate grey #5A5F66, olive #8A9A5B, red accent #A13D3D, near-black #1E1F22, off-white #E8E6DF. Full scene background",
+  "w": 320,
+  "h": 180,
+  "no_background": false,
+  "seed": 2,
+  "view": null,
+  "init": "8128e0f00293",
+  "init_strength": 200,
+  "guidance": 9
+ }
+}

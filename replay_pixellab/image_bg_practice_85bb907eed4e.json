@@ -1,0 +1,13 @@
+{
+ "w": 320,
+ "h": 180,
+ "params": {
+  "description": "practice room, an office with no stairs seen from the side: a back wall with a window, ceiling fluorescent light, a wall clock without numbers, blank notice sheets, grey partitions and monitors sized to a standing person's height, and a flat floor line about 71 percent of the way down the picture. The central band of the picture, from about 39 percent to 61 percent of the width, is kept completely empty down to the floor so characters can stand there. 16-bit flat 2D pixel art, X and Y axes only, no depth, single dark outline, restricted palette of slate grey #5A5F66, olive #8A9A5B, red accent #A13D3D, near-black #1E1F22, off-white #E8E6DF. Full scene background, no people, no text, no furniture on the floor",
+  "w": 320,
+  "h": 180,
+  "no_background": false,
+  "seed": 1,
+  "view": null,
+  "init": null
+ }
+}

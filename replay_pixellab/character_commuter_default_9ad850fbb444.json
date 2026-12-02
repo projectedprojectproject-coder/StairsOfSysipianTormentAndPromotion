@@ -1,0 +1,10 @@
+{
+ "character_id": "23b5a6ee-f97b-4218-a8b6-1c61aaf255ed",
+ "params": {
+  "description": "tired anonymous commuter walking with head bowed, carrying a briefcase wider than it is tall in one hand. Flat unnamed passer-by silhouette in a mid grey #5A5F66 suit, normal adult proportions, 4-5 heads tall. Small head on a neck centred over the shoulders, drawn as one hair mass plus a flat skin-colour area with one shade step. Completely faceless: NO eyes, NO eyebrows, NO nose, NO mouth, NO ears in all frames. Two arms starting at the shoulders, two legs, knees bending backward only. Only three tones per part (base, shadow, highlight), no blended edge pixels. Tiredness shown by slumped shoulders and the bowed head. Flat 2D side view, no depth, no perspective, no 3D shading, no text. 16-bit pixel art for an office action game, dark corporate mood, muted cold palette (slate grey #5A5F66, olive #8A9A5B, red accent #A13D3D, near-black #1E1F22, off-white #E8E6DF), single colour dark outline",
+  "w": 40,
+  "h": 80,
+  "view": "side",
+  "seed": 1
+ }
+}

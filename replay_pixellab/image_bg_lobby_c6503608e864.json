@@ -1,0 +1,13 @@
+{
+ "w": 320,
+ "h": 180,
+ "params": {
+  "description": "Lobby scene inside a partition office: a ceiling with a grid of rectangular fluorescent light panels, grey cubicle partitions, a large blank whiteboard on the right wall (empty, no writing, left clear for the game to draw on), a desk in the centre with a glowing desk lamp, a monitor, and a seated employee seen from behind as a faceless dark silhouette with a hair-and-suit shape. The left side and the bottom are kept fairly empty and dark. Dark base #1E1F22, slate grey #5A5F66, a small olive #8A9A5B accent. 16-bit flat 2D pixel art, single dark outline colour, small clean palette, no text",
+  "w": 320,
+  "h": 180,
+  "no_background": false,
+  "seed": 1,
+  "view": null,
+  "init": null
+ }
+}

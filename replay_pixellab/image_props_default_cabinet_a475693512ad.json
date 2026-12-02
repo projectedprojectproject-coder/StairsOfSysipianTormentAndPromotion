@@ -1,0 +1,13 @@
+{
+ "w": 64,
+ "h": 96,
+ "params": {
+  "description": "a dark slate-grey three-drawer filing cabinet with a small light handle slot on each drawer, taller than wide, base on the floor. 16-bit pixel art office prop standing on the floor, drawn completely flat in 2D from the front-facing side, no depth, no volume shading, dark corporate mood, muted cold palette (slate grey #5A5F66, olive #8A9A5B, red accent #A13D3D, near-black #1E1F22, off-white #E8E6DF), single color dark outline, no text",
+  "w": 64,
+  "h": 96,
+  "no_background": true,
+  "seed": 1,
+  "view": "side",
+  "init": "be56282e9519"
+ }
+}

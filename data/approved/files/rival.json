@@ -1,0 +1,60 @@
+{
+ "file": "rival.png",
+ "frame_w": 48,
+ "frame_h": 52,
+ "variants": {
+  "default": 0
+ },
+ "animations": {
+  "walk": {
+   "frames": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "fps": 8
+  },
+  "climb": {
+   "frames": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "fps": 14
+  },
+  "leave": {
+   "frames": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "fps": 8
+  },
+  "down": {
+   "frames": [
+    0,
+    1
+   ],
+   "fps": 8
+  },
+  "attack": {
+   "frames": [
+    4,
+    5
+   ],
+   "fps": 6
+  },
+  "idle": {
+   "frames": [
+    6,
+    7,
+    8,
+    9
+   ],
+   "fps": 2
+  }
+ }
+}

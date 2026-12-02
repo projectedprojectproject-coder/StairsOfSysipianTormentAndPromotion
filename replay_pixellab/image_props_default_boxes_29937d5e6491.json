@@ -1,0 +1,13 @@
+{
+ "w": 64,
+ "h": 96,
+ "params": {
+  "description": "Two stacked brown cardboard document boxes, the lower one wider, with a darker brown tape strip down the middle of each, sitting on the ground. Office floor prop standing on the ground at the bottom edge of the frame, real-world proportions, completely flat 2D side view with a dark #1E1F22 outline, no depth, no perspective, no 3D shading, no letters, few flat shading steps, palette slate grey #5A5F66, olive #8A9A5B, red accent #A13D3D, near-black #1E1F22, off-white #E8E6DF. 16-bit pixel art for a Korean office action game, dark corporate mood",
+  "w": 64,
+  "h": 96,
+  "no_background": true,
+  "seed": 1,
+  "view": "side",
+  "init": "facab95437b4"
+ }
+}

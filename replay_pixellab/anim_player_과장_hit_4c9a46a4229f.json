@@ -1,0 +1,11 @@
+{
+ "frames": 4,
+ "w": 128,
+ "h": 128,
+ "params": {
+  "character_id": "292fdc5e-6fb0-464a-87eb-6e110831171c",
+  "action": "flinching after being hit: upper body leaning back, arms bent in toward the body, head tilted back, neck and shoulders still joined, feet staying on the same baseline",
+  "n": 4,
+  "direction": "east"
+ }
+}

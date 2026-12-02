@@ -1,0 +1,13 @@
+{
+ "w": 160,
+ "h": 48,
+ "params": {
+  "description": "a game title logo parodying a corporate company logo: four chunky blocky Korean syllable characters in off-white #E8E6DF with a red #A13D3D underline bar and a small stair-step emblem on the left, thick near-black #1E1F22 outline, flat 2D, transparent background, no other text. 16-bit pixel art, muted cold palette (slate grey #5A5F66, olive #8A9A5B, red accent #A13D3D, near-black #1E1F22, off-white #E8E6DF)",
+  "w": 160,
+  "h": 48,
+  "no_background": true,
+  "seed": 1,
+  "view": null,
+  "init": null
+ }
+}

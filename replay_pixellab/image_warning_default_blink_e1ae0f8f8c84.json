@@ -1,0 +1,13 @@
+{
+ "w": 32,
+ "h": 48,
+ "params": {
+  "description": "Frame one is the yellow mark, frame two is the same mark in bright #E8E6DF, so it blinks between yellow and white. Attack warning mark: a bold yellow #E8C547 exclamation mark with a thick bar and a square dot, clearly wider than a thin line, with a dark #1E1F22 outline. Only yellow and palette colours #A13D3D, #E8E6DF and #1E1F22 are used. Completely flat 2D shape, no depth, no perspective, no 3D shading. 16-bit pixel art for a Korean office action game",
+  "w": 32,
+  "h": 48,
+  "no_background": true,
+  "seed": 1,
+  "view": "side",
+  "init": null
+ }
+}

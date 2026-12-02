@@ -1,0 +1,13 @@
+{
+ "w": 160,
+ "h": 48,
+ "params": {
+  "description": "A pixel-art title logo parodying a corporate company logo, meaning 'Promotion Stairs': chunky blocky pixel lettering made of five Hangul syllable blocks (a group of three followed by a group of two) in off-white #E8E6DF with a near-black #1E1F22 outline, a small geometric stair-step emblem in olive #8A9A5B rising beside the lettering, one red #A13D3D accent bar underneath. Flat 2D side view, transparent background around it. 16-bit pixel art, muted cold palette (slate grey #5A5F66, olive #8A9A5B, red accent #A13D3D, near-black #1E1F22, off-white #E8E6DF)",
+  "w": 160,
+  "h": 48,
+  "no_background": true,
+  "seed": 1,
+  "view": null,
+  "init": null
+ }
+}

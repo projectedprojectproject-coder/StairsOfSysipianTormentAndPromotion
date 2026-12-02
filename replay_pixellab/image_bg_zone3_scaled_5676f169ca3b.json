@@ -1,0 +1,15 @@
+{
+ "w": 320,
+ "h": 180,
+ "params": {
+  "description": "Two stacked storeys of the same office interior, one above the other, separated by a thin concrete floor slab, drawn at small human scale for 24 pixel tall characters: office chairs only 14 pixels tall, desks 11 pixels tall, doors 34 pixels tall, windows and furniture repeat with small natural variations. Floors 41 to 60, an empty meeting room as a flat side view: a long conference table seen from the side with empty chairs lined along it, a dark blank presentation board on the back wall, a tall window on the left with pale light and soft diagonal light patches on the floor, a small red exit lamp, dark heavy ceiling beams. Dim, empty, cold, with a faint olive tint. Completely flat 2D side view, no perspective, no depth, no 3D shading, no text, no people, no staircase. 16-bit pixel art for a Korean office action game, dark corporate mood, palette slate grey #5A5F66, olive #8A9A5B, red accent #A13D3D, near-black #1E1F22, off-white #E8E6DF. Full scene background",
+  "w": 320,
+  "h": 180,
+  "no_background": false,
+  "seed": 1,
+  "view": null,
+  "init": "94a21fbaf13a",
+  "init_strength": 150,
+  "guidance": 9
+ }
+}

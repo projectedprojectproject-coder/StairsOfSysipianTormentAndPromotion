@@ -1,0 +1,10 @@
+{
+ "character_id": "9e583273-15ae-41e0-b7dd-0cba33349f9a",
+ "params": {
+  "description": "tired Korean office commuter walking with head bowed, holding a briefcase, simple flat pixel silhouette, 4-5 heads tall, anonymous crowd member for the title street; same design as the existing commuter sheet (only fix broken frames). FACELESS: completely blank smooth skin-tone face with NO eyes, NO eyebrows, NO nose, NO mouth and NO ears, weariness shown only by bowed head and slumped shoulders. Realistic human anatomy: exactly one head on a neck centred over the shoulders, two arms with two hands from the shoulders (one hand holds the briefcase), two legs; knees bend only backward, elbows only forward, nothing detaches. Feet on a fixed baseline, body center fixed on x. Side-view 16-bit pixel art for a Korean office action game, dark corporate office mood, muted cold palette (slate grey #5A5F66, olive #8A9A5B, red accent #A13D3D, near-black #1E1F22, off-white #E8E6DF), single color dark outline, transparent background",
+  "w": 40,
+  "h": 80,
+  "view": "side",
+  "seed": 1
+ }
+}

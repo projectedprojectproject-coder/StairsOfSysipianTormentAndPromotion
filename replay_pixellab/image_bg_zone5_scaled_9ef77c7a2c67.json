@@ -1,0 +1,15 @@
+{
+ "w": 320,
+ "h": 180,
+ "params": {
+  "description": "Two stacked storeys of the same office interior, one above the other, separated by a thin concrete floor slab, drawn at small human scale for 24 pixel tall characters: office chairs only 14 pixels tall, desks 11 pixels tall, doors 34 pixels tall, windows and furniture repeat with small natural variations. Floor 100, the CEO office as a flat side view and the only warm-lit scene: a wide window with a glowing amber and peach sunset sky and a dark city skyline silhouette, a large executive desk on the right with a glowing warm desk lamp, a potted plant by the window, a glossy tiled floor strip with a soft warm reflection, everything else in dark blue-grey. Completely flat 2D side view, no perspective, no depth, no 3D shading, no text, no people, no staircase. 16-bit pixel art for a Korean office action game, dark corporate mood, palette slate grey #5A5F66, olive #8A9A5B, red accent #A13D3D, near-black #1E1F22, off-white #E8E6DF, plus warm amber for the light. Full scene background",
+  "w": 320,
+  "h": 180,
+  "no_background": false,
+  "seed": 2,
+  "view": null,
+  "init": "5913b6f9edc5",
+  "init_strength": 150,
+  "guidance": 9
+ }
+}

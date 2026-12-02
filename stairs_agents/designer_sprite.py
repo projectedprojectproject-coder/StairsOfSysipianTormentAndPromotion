@@ -61,24 +61,49 @@ class SpriteDesignerAgent:
         return {"sprites": sprites, "images": images}
 
     # ------------------------------------------------------------------ PixelLab
+    def reference(self, aid: str, an: str, w: int, h: int, variant: str | None = None):
+        """사람이 고른 참고 그림: data/reference/<시트>_<변형>_<동작>.png, 없으면 <시트>_<동작>.png
+        (PR #5 디자인 참고 data/design_reference에서 잘라 둔 것 — 예: stairs_zone2_cracked.png, projectiles_phone.png).
+        있으면 PixelLab에 시작 그림(init_image)으로 보내 그 모양을 따르게 한다. 없으면 None"""
+        from PIL import Image
+        base = self.paths.root / "data" / "reference"
+        f = next((c for c in ([base / f"{aid}_{variant}_{an}.png"] if variant else []) + [base / f"{aid}_{an}.png"] if c.exists()), None)
+        if f is None:
+            return None
+        img = Image.open(f).convert("RGBA")
+        if img.size != (w, h):
+            img = img.resize((w, h), Image.NEAREST)
+        log.info("[Designer/Sprite] 참고 그림을 시작 그림으로 씀: %s.%s ← %s", aid, an, f.name)
+        return img
+
     def run_pixellab(self, out, plan: dict, pl) -> dict:
         """설계표대로 PixelLab에서 바탕 그림을 만든다. 돌려줌: {"base": 시트마다 바탕(캐릭터 id·첫 프레임), "images": 배경 매니페스트}"""
         from PIL import Image
-        jobs = {}
+        from .pixellab_plan import DERIVE, SAME_BODY
+        jobs, later = {}, []
         with ThreadPoolExecutor(max_workers=6) as ex:
             for aid, sh in plan["sheets"].items():
                 fw, fh = sh["frame_w"], sh["frame_h"]
                 for v, vdesc in sh["variants"].items():
+                    if sh["kind"] == "character" and aid in SAME_BODY and SAME_BODY[aid][0] in plan["sheets"]:
+                        continue   # 주인공 캐릭터를 그대로 쓴다 (아래)
                     if sh["kind"] == "character":
                         d = sh["description"] + (f". Outfit: {vdesc}" if vdesc else "")
                         jobs[(aid, v, None)] = ex.submit(pl.character, f"{aid}_{v}", d, fw * 2, fh * 2)
                     else:
                         for an, a in sh["animations"].items():
                             d = f"{a['description']}. {('Variant: ' + vdesc + '. ') if vdesc else ''}{sh['description']}"
-                            jobs[(aid, v, an)] = ex.submit(pl.image, f"{aid}_{v}_{an}", d, fw * 2, fh * 2)
+                            ref = self.reference(aid, an, fw * 2, fh * 2, v)
+                            if ref is None and (aid, an) in DERIVE and DERIVE[(aid, an)] in sh["animations"]:
+                                later.append((aid, v, an, d)); continue   # 참고 그림이 없으면 같은 물건 그림에서
+                            jobs[(aid, v, an)] = ex.submit(pl.image, f"{aid}_{v}_{an}", d, fw * 2, fh * 2, True, 1, "side", ref)
             for iid, im in plan["images"].items():
                 jobs[("__image__", iid, None)] = ex.submit(pl.image, iid, im["description"], im["w"], im["h"], im.get("no_background", False), 1, None)
             res = {k: f.result() for k, f in jobs.items()}
+        for aid, v, an, d in later:   # 파생 그림: 같은 시트의 다른 그림을 시작 그림으로 (같은 물건으로 보이게)
+            sh = plan["sheets"][aid]; src = DERIVE[(aid, an)]
+            log.info("[Designer/Sprite] %s.%s ← %s 그림에서 만든다 (같은 물건)", aid, an, src)
+            res[(aid, v, an)] = pl.image(f"{aid}_{v}_{an}", d, sh["frame_w"] * 2, sh["frame_h"] * 2, True, 1, "side", res[(aid, v, src)])
         base, images = {}, {}
         for (aid, v, an), r in res.items():
             if aid == "__image__":
@@ -91,5 +116,11 @@ class SpriteDesignerAgent:
                 b[v] = {"character_id": cid, "first": fit_frame(img, sh["frame_w"], sh["frame_h"]), "raw": img}
             else:
                 b.setdefault(v, {})[an] = {"first": fit_frame(r, sh["frame_w"], sh["frame_h"]), "raw": r}
+        for aid, (src, sv, _) in SAME_BODY.items():   # 같은 몸: 주인공 캐릭터 id와 바탕 그림 (정장 색은 시트를 묶은 뒤 바꾼다)
+            if aid in plan["sheets"] and src in base and sv in base[src]:
+                sh = plan["sheets"][aid]; raw = base[src][sv]["raw"]
+                base[aid] = {v: {"character_id": base[src][sv]["character_id"], "first": fit_frame(raw, sh["frame_w"], sh["frame_h"]), "raw": raw}
+                             for v in sh["variants"]}
+                log.info("[Designer/Sprite] %s: %s(%s) 캐릭터를 그대로 쓴다 (디자인 통일)", aid, src, sv)
         log.info("[Designer/Sprite] PixelLab 바탕 그림: 시트 %d종, 배경 %d장", len(base), len(images))
         return {"base": base, "images": images}

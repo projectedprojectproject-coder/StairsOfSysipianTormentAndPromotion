@@ -1,0 +1,10 @@
+{
+ "character_id": "ac44d0ed-f902-43a2-a6d5-01773de610ba",
+ "params": {
+  "description": "rival office worker, slightly taller than the hero, slicked-back dark hair mass on top, aggressive forward-leaning stance. Wears a single-colour red #A13D3D business suit, jacket and trousers, clearly different from the skin and hair colours. Completely faceless: blank smooth skin-colour face with NO eyes, NO eyebrows, NO nose, NO mouth, NO ears. Clear head silhouette: dark hair on top, skin-colour face below it, one or two pixels of neck, then the suit; the head keeps the same size and position in every frame. Realistic anatomy: one head on a neck centred above the shoulders, two arms starting at the shoulders with the hands at the wrists, two legs, 4-5 heads tall. Only three tones per part (base, shadow, highlight), no blended edge pixels. Feet stay on one ground line, body centre shifts only a little between frames. Mood comes from posture only. Flat 2D side view, no depth, no perspective, no 3D shading, no text. 16-bit pixel art for an office action game, dark corporate mood, muted cold palette (slate grey #5A5F66, olive #8A9A5B, red accent #A13D3D, near-black #1E1F22, off-white #E8E6DF), single colour dark outline",
+  "w": 64,
+  "h": 96,
+  "view": "side",
+  "seed": 1
+ }
+}

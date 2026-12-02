@@ -122,7 +122,7 @@ class PublisherAgent:
                             probs.append(f"{aid}: 애니메이션 '{a}' 없음")
                     final[group][aid] = {k: got[k] for k in ("file", "frame_w", "frame_h", "variants", "animations")}
                 elif group == "images":
-                    final[group][aid] = {k: got[k] for k in ("file", "w", "h")}
+                    final[group][aid] = {k: got[k] for k in ("file", "w", "h", "density") if k in got}
                 else:
                     final[group][aid] = {"loop": want.get("loop", got["loop"]), "files": got["files"]}
         assets = build / definition.get("assets_dir", "assets")
@@ -287,6 +287,8 @@ class PublisherAgent:
         definition = json.loads(read(self.paths.dev_out / "sprite_definition.json"))
         log.info("[Publisher] 1. 확장자 확인과 변환")
         resolved = self.check_and_convert(manifest, definition)
+        from .publisher_fill import fill
+        resolved = fill(self.paths, resolved, manifest, definition, self.report)   # 1b. 밀도 · 빠진 동작 · PixelLab 이전 파일
         log.info("[Publisher] 2. 코드와 디자인 연결")
         self.link(resolved, definition)
         log.info("[Publisher] 3. 동작 확인")

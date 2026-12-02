@@ -1,0 +1,13 @@
+{
+ "w": 176,
+ "h": 48,
+ "params": {
+  "description": "Solid flat block body that sits under the step, same colours as the slab but darker, with a few plain horizontal panel lines and nothing else. Variant: empty meeting-room slab: grey-olive top with a slate #5A5F66 side. Each step is ONE single flat platform slab, not a staircase, seen from the side with no depth or perspective. Only stepped flat colours, no anti-aliasing mid-tones, very few colours in total, hard pixel edges, thin near-black #1E1F22 outline. 16-bit pixel art for a Korean office action game, dark corporate mood, muted cold palette (slate grey #5A5F66, olive #8A9A5B, red accent #A13D3D, near-black #1E1F22, off-white #E8E6DF)",
+  "w": 176,
+  "h": 48,
+  "no_background": true,
+  "seed": 1,
+  "view": "side",
+  "init": null
+ }
+}

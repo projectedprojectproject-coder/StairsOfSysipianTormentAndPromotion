@@ -28,7 +28,6 @@ GDD_FIXED = {
     "promoteHeal": 1,
 }
 PROMOTE_FLOORS = [20, 40, 60, 100]
-REVIEW_FLOORS = [20, 40, 60]
 THREAT_FIRST_FLOOR = {"paper": 1, "rival": 21, "clipboard": 41, "phone": 61}
 NORMAL_ENDING_FLOOR = 60
 CEO_FLOOR = 100
@@ -57,8 +56,11 @@ def validate(spec: dict) -> list[str]:
         problems.append(f"floors는 1~{CEO_FLOOR}층이 순서대로 하나씩 있어야 함 (현재 {len(floors)}개)")
     for f in floors:
         n = f.get("floor")
-        if n in REVIEW_FLOORS and (not f.get("review") or f.get("attackInterval") is not None):
-            problems.append(f"{n}층은 승급 심사 층: review true, attackInterval null 이어야 함")
+        # 금기: 요청하지 않은 승급 심사 장치 — 승급 층도 다른 층처럼 공격이 있고, 쉬는 층·심사 표시는 없다
+        if f.get("review"):
+            problems.append(f"{n}층에 승급 심사(review) 장치가 있음 — 요청하지 않은 기능이라 넣지 않는다")
+        if n in PROMOTE_FLOORS[:-1] and f.get("attackInterval") is None:
+            problems.append(f"{n}층에 공격이 없음 (attackInterval null) — 승급 층을 쉬는 층으로 만들지 않는다")
         for tid in f.get("mix", {}):
             first = THREAT_FIRST_FLOOR.get(tid)
             if first is None:

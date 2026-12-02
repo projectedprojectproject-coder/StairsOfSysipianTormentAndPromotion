@@ -1,0 +1,13 @@
+{
+ "w": 160,
+ "h": 48,
+ "params": {
+  "description": "Game title logo parodying a corporate company logo: four chunky Hangul-style syllable blocks in off-white #E8E6DF on a transparent background, the blocks stepping upward like a zigzag staircase, a small red #A13D3D square emblem beside them, dark #1E1F22 outline and a one-step slate #5A5F66 shadow. Bold blocky 16-bit pixel lettering. Flat 2D, no depth",
+  "w": 160,
+  "h": 48,
+  "no_background": true,
+  "seed": 1,
+  "view": null,
+  "init": null
+ }
+}

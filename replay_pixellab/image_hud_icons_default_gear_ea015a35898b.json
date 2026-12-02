@@ -1,0 +1,13 @@
+{
+ "w": 48,
+ "h": 48,
+ "params": {
+  "description": "a slate-grey settings gear with eight blocky teeth and a round hole in the middle, dark outline. minimal geometric pixel HUD icon, bold and readable at small size, thick near-black #1E1F22 outline, flat 2D, no depth, no volume shading, palette slate grey #5A5F66, olive #8A9A5B, red accent #A13D3D, off-white #E8E6DF, 16-bit pixel art",
+  "w": 48,
+  "h": 48,
+  "no_background": true,
+  "seed": 1,
+  "view": "side",
+  "init": null
+ }
+}

@@ -1,0 +1,13 @@
+{
+ "w": 320,
+ "h": 180,
+ "params": {
+  "description": "Floors 21-40, a big open-plan office seen straight from the side: long rows of desks with dark monitors, low partitions, a tall window wall with a dim night city silhouette, flickering-style fluorescent strips, cold slate and near-black tones with muted olive accents. Flat 2D, no depth, no 3D shading, calm low-contrast centre. No people, no text. 16-bit pixel art for a Korean office action game, dark corporate mood, muted cold palette (slate grey #5A5F66, olive #8A9A5B, red accent #A13D3D, near-black #1E1F22, off-white #E8E6DF)",
+  "w": 320,
+  "h": 180,
+  "no_background": false,
+  "seed": 1,
+  "view": null,
+  "init": null
+ }
+}

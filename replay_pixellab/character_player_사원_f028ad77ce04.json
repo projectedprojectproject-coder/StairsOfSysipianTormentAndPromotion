@@ -1,0 +1,10 @@
+{
+ "character_id": "61113c9a-e87e-41b7-8bb6-de6c5d3a2c3c",
+ "params": {
+  "description": "Young office worker (the hero), a slim anonymous salaryman seen from the side facing right, round short black hair cap in #1E1F22 (the same hair shape on every person). Faceless: blank smooth skin-coloured face with NO eyes, NO eyebrows, NO nose, NO mouth, NO ears, shaded only under the chin. Realistic human anatomy: exactly one small head on a short neck centred over the shoulders, a long torso, two arms each drawn as one continuous piece from the shoulder ending in one hand (two hands in total), two long legs, about 3.5 heads tall like the reference character sheet. Arms are drawn one pixel away from the torso so no stray hand or arm fragment sits on the jacket. Every suit has a white shirt collar, a red #A13D3D tie, a small square ID badge on the chest and black #1E1F22 shoes. Overlapping arm and leg outlines use a darker tone of the body colour; the black outline is only on the outer silhouette. The body is the same size, width and ground line in every frame. Body language shows the mood, strongly exaggerated motion. Completely flat 2D side view, no depth, no perspective, no 3D shading, few flat shading steps per colour. 16-bit pixel art for a Korean office action game, dark corporate mood, palette slate grey #5A5F66, olive #8A9A5B, red accent #A13D3D, near-black #1E1F22, off-white #E8E6DF. Outfit: cream suit jacket #E8E6DF with one darker cream shade, grey-khaki trousers, red tie, orange-yellow ID badge",
+  "w": 64,
+  "h": 96,
+  "view": "side",
+  "seed": 1
+ }
+}

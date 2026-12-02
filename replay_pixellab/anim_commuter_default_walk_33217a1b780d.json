@@ -1,0 +1,11 @@
+{
+ "frames": 4,
+ "w": 128,
+ "h": 128,
+ "params": {
+  "character_id": "d1c4a114-44d2-4e22-bf38-8af392c1a993",
+  "action": "walking with long strides and big arm swings, the front and back legs spread clearly differently in each frame, the free arm swinging while the other hand holds the briefcase, knees bending backward only, each frame clearly different in arm swing and leg spacing from its neighbours",
+  "n": 4,
+  "direction": "east"
+ }
+}

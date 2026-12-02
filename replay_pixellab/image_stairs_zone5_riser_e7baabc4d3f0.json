@@ -1,0 +1,13 @@
+{
+ "w": 176,
+ "h": 48,
+ "params": {
+  "description": "riser: the plain solid block body beneath one tread, flat rectangle in a darker shade of the zone color with a #1E1F22 outline, no steps drawn inside. Variant: warm olive-gold slab with a warm lit top edge, the only warm tone. flat 2D side-view stair step for a zigzag staircase: ONE step is drawn as ONE flat horizontal tread platform (a slab), not a whole realistic staircase, X and Y axes only, no perspective, no 3D top face, no gradients, no anti-aliasing, 5-6 colors per variant. Olive #8A9A5B is the base color (one lighter step on the top edge, one darker step as shadow), outline #1E1F22. Palette: slate #5A5F66, olive #8A9A5B, red #A13D3D, near-black #1E1F22, off-white #E8E6DF. 16-bit pixel art for a Korean office action game, bureaucratic mood. Fix: stairs: 실제 계단 모양으로 그려짐. 한 칸에 발판 하나씩, 계단 하나가 납작한 발판 하나로 보이게 그린다. Fix: stairs: 컨셉 계단은 올리브 #8A9A5B가 중심이다. Designer 변형은 대부분 회청색, 분홍, 갈색이고 올리브 계단이 거의 없어 시트 전체가 컨셉과 다른 인상이다. 색이 645개나 되는 것은 의도한 꽉 찬 타일이 아니라 번짐과 그라데이션으로 보인다. -> Zone1 기본 계단을 #8A9A5B(밝은 면 한 단계, 그늘 한 단계)로 만든다. 나머지 변형은 올리브를 기본으로 두고 화분, 균열, 낡음만 바꾼다. 존마다 색조를 달리하는 경우도 03 팔레트 중간색 위주로 한다. 그라데이션과 안티앨리어싱을 지우고 한 변형당 5~6색. Fix: stairs: 645색 -> 명암 단계를 줄여 16비트 느낌을 지킨다",
+  "w": 176,
+  "h": 48,
+  "no_background": true,
+  "seed": 1,
+  "view": "side",
+  "init": null
+ }
+}

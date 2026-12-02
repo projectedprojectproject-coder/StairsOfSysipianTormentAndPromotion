@@ -1,0 +1,13 @@
+{
+ "w": 320,
+ "h": 180,
+ "params": {
+  "description": "Result screen background: a dimmed, sunken office seen from the side with two rows of ceiling fluorescent lights, on the left a filing cabinet and a shelf with stacked boxes and an office chair, on the right one lit window and a desk. The middle stays empty and dark for an evaluation sheet, the left side is left clear for a large character. Heavy mood, near-black and slate grey. 16-bit flat 2D pixel art for a Korean office action game, dark corporate office mood, muted cold palette (slate grey #5A5F66, olive #8A9A5B, red accent #A13D3D, near-black #1E1F22, off-white #E8E6DF), single color dark outline. No people, no text",
+  "w": 320,
+  "h": 180,
+  "no_background": false,
+  "seed": 1,
+  "view": null,
+  "init": null
+ }
+}

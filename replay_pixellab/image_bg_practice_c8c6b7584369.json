@@ -1,0 +1,13 @@
+{
+ "w": 320,
+ "h": 180,
+ "params": {
+  "description": "Practice mode background: a stairless office seen flat from the side. Back wall with a window, two fluorescent tubes, a plain round clock without numerals and blank notice boards; cubicle partitions and monitors sized to the height of the player character; a flat floor line at about 71 percent of the image height (pixel row 256 of 360). Keep the centre area from x 250 to x 390 empty and plain. Cool blue-grey mood. Completely flat 2D side view, no perspective, no depth, no 3D shading, no text, no people. 16-bit pixel art for a Korean office action game, dark corporate mood, palette slate grey #5A5F66, olive #8A9A5B, red accent #A13D3D, near-black #1E1F22, off-white #E8E6DF. Full scene background",
+  "w": 320,
+  "h": 180,
+  "no_background": false,
+  "seed": 1,
+  "view": null,
+  "init": null
+ }
+}

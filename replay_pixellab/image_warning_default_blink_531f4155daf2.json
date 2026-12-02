@@ -1,0 +1,13 @@
+{
+ "w": 32,
+ "h": 48,
+ "params": {
+  "description": "the exclamation mark alternating between normal yellow and a brighter near-white yellow. An attack warning symbol: a bold yellow exclamation mark with a thick near-black #1E1F22 outline all around, the bar thick and wide and tapering down, the dot below exactly as wide as the bar, flat 2D. Second blink frame is the same yellow brightened toward off-white #E8E6DF for a strong on-off contrast. 16-bit pixel art for a Korean office action game, dark corporate office mood, muted cold palette (slate grey #5A5F66, olive #8A9A5B, red accent #A13D3D, near-black #1E1F22, off-white #E8E6DF)",
+  "w": 32,
+  "h": 48,
+  "no_background": true,
+  "seed": 1,
+  "view": "side",
+  "init": null
+ }
+}

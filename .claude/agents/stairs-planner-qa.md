@@ -50,7 +50,8 @@ python -m stairs_agents qa-planner --replay replay
 네 판정 뒤에 사람이 계획을 보고 승인 · 고쳐서 다시 짜기 · 중단을 고른다. 사람이 보기 쉽게 문제를 짧고 분명하게 쓴다.
 
 ## 규칙 — 바꿀 수 없는 것
-게임플레이 메카닉(조작·판정·수치·위협·레벨 진행), 캐릭터 디자인(생김새·체형·민얼굴·머리·정장 색), 스토리보드(이야기·컷신 대본·장면 순서·자막).
+게임플레이 메카닉(조작·판정·수치·위협·레벨 진행), 캐릭터 디자인(생김새·체형·민얼굴·머리·정장 색), 스토리보드(이야기의 큰 줄기 · 결과 화면 판정 문구).
+컷신(intro · runstart · ending)의 그림 · 장면 구성 · 순서 · 길이 · 자막 · 카메라를 바꾸는 일은 허용이다 — 이것을 문제로 적지 않는다. 컷신이 이야기의 큰 줄기(입사 → 구조조정 통보 → 간부 승급 → 명단 → CEO → 다시 1층)와 다른 이야기를 하게 되거나 사람에게 이목구비가 생기면 high로 적는다.
 이것을 바꾸는 것으로 읽히는 일이 있으면 high로 적는다. 규칙 검사가 놓친 돌려 말한 표현(예: "더 빠르게 느껴지게", "얼굴을 살짝 그려 넣어")도 찾는다.
 
 ## 확인할 것
@@ -145,8 +146,11 @@ def check_plan(plan: dict, rep: QAReport, last_qa: dict | None = None) -> None:
     cyc = _cycle(by)
     rep.check("순환", not cyc, f"순환: {cyc[:3]}" if cyc else "", "high", "depends_on", "순환을 끊는다")
     if not cyc:
+        from .planner import is_checker_task
         for t in tasks:
-            need = [o for o in tasks if o.get("agent") in AFTER.get(t.get("agent"), []) and o.get("id") != t.get("id")]
+            if is_checker_task(t):   # 검사기를 고치는 QA 일은 먼저 돈다 (Publisher 뒤일 필요 없음)
+                continue
+            need = [o for o in tasks if o.get("agent") in AFTER.get(t.get("agent"), []) and o.get("id") != t.get("id") and not is_checker_task(o)]
             miss = [o["id"] for o in need if o["id"] not in _ancestors(by, t["id"])]
             rep.check(f"순서 {t.get('id')}", not miss, f"{t.get('agent')} 일이 {miss}보다 먼저 돌 수 있음" if miss else "", "mid",
                       t.get("id", "?"), "depends_on에 " + ", ".join(miss) + " 를 넣는다" if miss else "")

@@ -1,0 +1,13 @@
+{
+ "w": 64,
+ "h": 96,
+ "params": {
+  "description": "a standing office water cooler: tall slim cabinet in off-white and slate grey, a pale blue water jug on top, two small tap buttons on the front. Office floor props for a Korean office action game, side view, standing on the floor with the base at the bottom edge of the frame, real-world proportions. 16-bit pixel art, no characters, no writing, muted cold palette (slate grey #5A5F66, olive #8A9A5B, red accent #A13D3D, near-black #1E1F22, off-white #E8E6DF), limited colour count, flat colour blocks, single colour dark outline, transparent background",
+  "w": 64,
+  "h": 96,
+  "no_background": true,
+  "seed": 1,
+  "view": "side",
+  "init": null
+ }
+}

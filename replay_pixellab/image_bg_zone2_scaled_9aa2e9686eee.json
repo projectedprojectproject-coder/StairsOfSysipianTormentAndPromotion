@@ -1,0 +1,15 @@
+{
+ "w": 320,
+ "h": 180,
+ "params": {
+  "description": "Two stacked storeys of the same office interior, one above the other, separated by a thin concrete floor slab, drawn at small human scale for 24 pixel tall characters: office chairs only 14 pixels tall, desks 11 pixels tall, doors 34 pixels tall, windows and furniture repeat with small natural variations. Floors 21 to 40, an open-plan office as a flat side view: a long horizontal row of desks with grey monitors and office chairs, drawer units under the desks, a potted plant and a red mug on a desk, a wide window band showing a pale city skyline silhouette, ceiling with pipes and fluorescent strips. Cool blue-grey tones, bustling and cold. Completely flat 2D side view, no perspective, no depth, no 3D shading, no text, no people, no staircase. 16-bit pixel art for a Korean office action game, dark corporate mood, palette slate grey #5A5F66, olive #8A9A5B, red accent #A13D3D, near-black #1E1F22, off-white #E8E6DF. Full scene background",
+  "w": 320,
+  "h": 180,
+  "no_background": false,
+  "seed": 2,
+  "view": null,
+  "init": "dc7ff006124f",
+  "init_strength": 150,
+  "guidance": 9
+ }
+}

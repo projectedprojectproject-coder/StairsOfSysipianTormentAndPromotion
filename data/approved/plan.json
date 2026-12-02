@@ -1,0 +1,133 @@
+{
+ "approved": "2026-12-02 사람이 승인: sticky · player · rival · commuter (사람은 지금 그림 그대로)",
+ "sheets": {
+  "sticky": {
+   "kind": "object",
+   "frame_w": 24,
+   "frame_h": 24,
+   "description": "a flat square sticky note with sharp corners, no curl, no folded edge, no text, drawn as a flat 2D front-facing shape with no depth, no perspective, no 3D shading. Flat colour with base, shadow and highlight only, no blended pixels. 16-bit pixel art for an office action game, dark corporate mood, muted palette (slate grey #5A5F66, olive #8A9A5B, red accent #A13D3D, near-black #1E1F22, off-white #E8E6DF), single colour dark outline",
+   "variants": {
+    "pink": "muted dusty pink, the mid step between cream #E8E6DF and red #A13D3D",
+    "blue": "muted slate blue",
+    "green": "olive green #8A9A5B",
+    "yellow": "muted mustard yellow",
+    "white": "cream off-white #E8E6DF"
+   },
+   "animations": {
+    "fly": {
+     "description": "the note flutters in flight, the second frame tilted a few degrees from the first, always a flat square with sharp corners",
+     "frames": 2,
+     "fps": 8,
+     "action": "fluttering while flying"
+    }
+   }
+  },
+  "player": {
+   "kind": "character",
+   "frame_w": 32,
+   "frame_h": 48,
+   "description": "Young office worker (the hero), a slim anonymous salaryman seen from the side facing right, round short black hair cap in #1E1F22 (the same hair shape on every person). Faceless: blank smooth skin-coloured face with NO eyes, NO eyebrows, NO nose, NO mouth, NO ears, shaded only under the chin. Realistic human anatomy: exactly one small head on a short neck centred over the shoulders, a long torso, two arms each drawn as one continuous piece from the shoulder ending in one hand (two hands in total), two long legs, about 3.5 heads tall like the reference character sheet. Arms are drawn one pixel away from the torso so no stray hand or arm fragment sits on the jacket. Every suit has a white shirt collar, a red #A13D3D tie, a small square ID badge on the chest and black #1E1F22 shoes. Overlapping arm and leg outlines use a darker tone of the body colour; the black outline is only on the outer silhouette. The body is the same size, width and ground line in every frame. Body language shows the mood, strongly exaggerated motion. Completely flat 2D side view, no depth, no perspective, no 3D shading, few flat shading steps per colour. 16-bit pixel art for a Korean office action game, dark corporate mood, palette slate grey #5A5F66, olive #8A9A5B, red accent #A13D3D, near-black #1E1F22, off-white #E8E6DF",
+   "variants": {
+    "사원": "cream suit jacket #E8E6DF with one darker cream shade, grey-khaki trousers, red tie, orange-yellow ID badge",
+    "대리": "single-colour olive-green suit, jacket and trousers, dark green trousers shade, red tie, white ID badge",
+    "과장": "single-colour black suit with near-black trousers, red tie, gold ID badge",
+    "간부": "single-colour navy-blue suit, dark navy trousers, red tie, gold ID badge",
+    "CEO": "single-colour mid-grey suit #5A5F66 with darker grey trousers, red tie, green ID badge"
+   },
+   "animations": {
+    "idle": {
+     "action": "standing upright and relaxed, slow breathing shown only by a tiny one-pixel shoulder shift, body bobs at most one or two pixels, standing feet stay on the same ground line, neighbouring frames visibly different",
+     "frames": 4,
+     "gen_frames": 4,
+     "fps": 3,
+     "pick": "all"
+    },
+    "step": {
+     "action": "big exaggerated step up onto the next stair: front knee lifts high and bends forward only, back leg pushes off, arms swing opposite to the legs with elbows bending forward only, torso leans forward, compact figure the same width as the idle pose",
+     "frames": 4,
+     "gen_frames": 4,
+     "fps": 10,
+     "pick": "all"
+    },
+    "parry_left": {
+     "action": "blocking with a black briefcase held out to the left in one unbroken arm from shoulder to hand, compact reach not stretched wide, knees slightly bent and body braced, same body size as the idle pose",
+     "frames": 1,
+     "gen_frames": 4,
+     "fps": 1,
+     "pick": "last"
+    },
+    "parry_right": {
+     "mirror": "parry_left"
+    },
+    "hit": {
+     "action": "flinching backwards after being hit: head and chest thrown far back, arms flung up and out, knees bending, the body stays the same size and head, hands and feet stay attached to the body",
+     "frames": 1,
+     "gen_frames": 4,
+     "fps": 1,
+     "pick": "last"
+    },
+    "box_exit": {
+     "action": "walking away after being laid off, head bowed low, both arms hugging one cardboard box against the chest, shoulders slumped, heavy slow steps with knees bending backward only, one box and exactly two hands, same body size in every frame with smooth continuous joints",
+     "frames": 4,
+     "gen_frames": 4,
+     "fps": 4,
+     "pick": "all"
+    },
+    "proud": {
+     "action": "standing proudly after a promotion: chest pushed out, chin raised, one fist punched high above the head in one unbroken arm, the other hand on the hip, same body size as the idle pose",
+     "frames": 1,
+     "gen_frames": 4,
+     "fps": 1,
+     "pick": "last"
+    }
+   }
+  },
+  "rival": {
+   "kind": "character",
+   "frame_w": 32,
+   "frame_h": 48,
+   "description": "Rival office worker: the same person as the hero (same body, same small head, same round short black hair) seen from the side facing right, with an aggressive hunched stance. Wears a single-colour red #A13D3D suit jacket, white shirt collar, black tie and dark red #7A2A2E trousers one shade darker than the jacket, black shoes. Faceless: blank smooth skin-coloured face with NO eyes, NO eyebrows, NO nose, NO mouth, NO ears, shaded only under the chin. Realistic human anatomy: exactly one small head on a short neck centred over the shoulders, a long torso, two arms each one continuous piece from the shoulder ending in one hand (exactly two hands in total, none on the jacket hem), two long legs, about 3.5 heads tall exactly like the reference character sheet. When an arm overlaps the jacket hem, draw it one pixel away from the body or one shade lighter. The back leg is one shade darker than the front leg so the legs read apart. Overlapping limb outlines use a darker body tone; black outline only on the outer silhouette. The body keeps the same size and ground line in every frame, it never shrinks while attacking. Exaggerated body language. Completely flat 2D side view, no depth, no perspective, no 3D shading, few flat shading steps per colour. 16-bit pixel art for a Korean office action game, dark corporate mood, palette slate grey #5A5F66, olive #8A9A5B, red accent #A13D3D, near-black #1E1F22, off-white #E8E6DF",
+   "variants": {
+    "default": ""
+   },
+   "animations": {
+    "walk": {
+     "action": "walking forward with a stomping pace, torso leaning forward, wide exaggerated leg strides with knees bending backward only, arms swinging with elbows bending forward only, same full body height as the standing pose",
+     "frames": 4,
+     "gen_frames": 4,
+     "fps": 8,
+     "pick": "all"
+    },
+    "attack": {
+     "action": "lunging and shoving forward with both arms stretched out in front, each arm one continuous piece from the shoulder, front knee bent forward, back leg pushing off, body leaning far forward but the same body size as the walk pose",
+     "frames": 4,
+     "gen_frames": 4,
+     "fps": 6,
+     "pick": "all"
+    },
+    "leave": {
+     "mirror": "walk"
+    }
+   }
+  },
+  "commuter": {
+   "kind": "character",
+   "frame_w": 20,
+   "frame_h": 40,
+   "description": "Office commuter walking home: the same person as the hero (same body, same small head, same round short black hair) seen from the side facing right, head bowed, wearing a single-colour dark grey #5A5F66 suit with a slightly darker grey trousers shade, white collar and a dark tie, clearly different from the player's colours. One hand carries a brown rectangular briefcase wider than it is tall; exactly two hands in total, each at the end of an arm joined at the shoulder. Faceless: blank smooth skin-coloured face with NO eyes, NO eyebrows, NO nose, NO mouth, NO ears, shaded only under the chin. Realistic human anatomy: one small head on a short neck over the shoulders, long torso, two long legs, slim and compact, narrower than the hero. Overlapping limbs use a darker body tone; black outline only on the outer silhouette. Completely flat 2D side view, no depth, no perspective, no 3D shading, few flat shading steps per colour. 16-bit pixel art for a Korean office action game, dark corporate mood, palette slate grey #5A5F66, olive #8A9A5B, red accent #A13D3D, near-black #1E1F22, off-white #E8E6DF",
+   "variants": {
+    "default": ""
+   },
+   "animations": {
+    "walk": {
+     "action": "walking at a tired steady pace with head down, knees bending backward only, free arm swinging, briefcase arm swinging slightly, same body size in every frame, feet on the same ground line",
+     "frames": 4,
+     "gen_frames": 4,
+     "fps": 8,
+     "pick": "all"
+    }
+   }
+  }
+ },
+ "anims": {}
+}

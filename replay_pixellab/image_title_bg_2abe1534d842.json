@@ -1,0 +1,13 @@
+{
+ "w": 320,
+ "h": 180,
+ "params": {
+  "description": "Title screen background: a dark forest of tall skyscrapers seen straight from the side, black-blue silhouettes with tiny dim window dots, the tallest headquarters tower in the middle with only its top floors lit by a warm amber glow, a bare street along the bottom edge with a few lamp posts and an empty pavement for the game to draw walking commuters on. Heavy mood, low contrast apart from the warm tower top. Flat 2D, no depth, no 3D shading. No people, no readable signs or text. 16-bit pixel art, muted cold palette (slate grey #5A5F66, olive #8A9A5B, red accent #A13D3D, near-black #1E1F22, off-white #E8E6DF)",
+  "w": 320,
+  "h": 180,
+  "no_background": false,
+  "seed": 1,
+  "view": null,
+  "init": null
+ }
+}

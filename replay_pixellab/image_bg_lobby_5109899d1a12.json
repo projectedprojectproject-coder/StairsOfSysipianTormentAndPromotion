@@ -1,0 +1,13 @@
+{
+ "w": 320,
+ "h": 180,
+ "params": {
+  "description": "Lobby background as a flat front-on view of a cubicle office: a flat ceiling strip of long fluorescent tubes, rows of cubicle partitions with grey monitors in the distance drawn as flat layers, a large blank whiteboard on the right wall with an empty framed panel for records, a desk in the middle with a glowing warm desk lamp, a monitor and an empty office chair. Cool blue-grey with one warm lamp glow. The left side and the bottom stay simple and dark because interface elements cover them. Completely flat 2D side view, no perspective, no depth, no 3D shading, no text, no people. 16-bit pixel art for a Korean office action game, dark corporate mood, palette slate grey #5A5F66, olive #8A9A5B, red accent #A13D3D, near-black #1E1F22, off-white #E8E6DF. Full scene background",
+  "w": 320,
+  "h": 180,
+  "no_background": false,
+  "seed": 1,
+  "view": null,
+  "init": null
+ }
+}

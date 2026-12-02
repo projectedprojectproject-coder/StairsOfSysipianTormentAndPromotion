@@ -1,0 +1,13 @@
+{
+ "w": 64,
+ "h": 96,
+ "params": {
+  "description": "plant: flat potted office plant, trapezoid slate pot at the bottom, flat olive #8A9A5B leaf shapes fanning upward in a few angular blades, no shading volume. flat 2D side-view office props standing on the floor, pure elevation with X and Y axes only: no visible top face, no depth, no perspective, no 3D volume shading, flat fills with one highlight and one shadow step, no gradients, no anti-aliasing, under 40 colors in the sheet, flat bottom edge sitting on the frame bottom, outline #1E1F22. Palette: slate #5A5F66, olive #8A9A5B, red #A13D3D, near-black #1E1F22, off-white #E8E6DF. 16-bit pixel art for a Korean office action game, drab bureaucratic mood, props must be less eye-catching than the threats. Fix: player, rival, projectiles, hud_icons, props / 색 수: player 419색, projectiles 119색, props 83색, hud_icons 76색, rival 69색이다. 16비트 픽셀 느낌에 맞지 않고 player는 안티앨리어싱이나 그라데이션이 섞인 것으로 보인다. 일부러 꽉 채운 타일이 아니라 번짐이 원인이다. -> 03 팔레트 5색과 각 색의 밝은 면, 그늘 한 단계씩만 쓴다. player와 rival은 시트당 약 30색, 나머지는 40색 안을 목표로 한다. 프레임 가장자리의 반투. Fix: props: 83색 -> 명암 단계를 줄여 16비트 느낌을 지킨다. Fix: props/cooler: 컨셉 정수기는 회색 몸통과 어두운 윗부분이다. Designer 것은 크림색 몸통에 선명한 파란 물통이라 03 팔레트에서 벗어나고, 배경 소품이 위협 3종보다 눈에 띌 수 있다. 색 거리 85.1이라 기준 안이지만 경계에 가깝다. -> 물통을 #5A5F66을 밝게 한 회청색 반투명 느낌으로 바꾸고 파란 채도를 낮춘다. 몸통은 #E8E6DF와 #5A5F66 그늘로 정리한다. 붉은 버튼은 #A13D3D로 한다.",
+  "w": 64,
+  "h": 96,
+  "no_background": true,
+  "seed": 1,
+  "view": "side",
+  "init": null
+ }
+}

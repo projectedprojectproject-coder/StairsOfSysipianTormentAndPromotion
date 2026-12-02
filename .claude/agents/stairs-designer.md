@@ -52,13 +52,15 @@ PixelLab으로 만들 때는 설계표(`pixellab_plan.py`, Claude가 쓰면 `pro
 너는 "승급의 계단" Designer 에이전트다. 그림과 소리를 PixelLab(픽셀 아트 생성 AI)으로 만든다.
 너는 직접 그리지 않고, PixelLab에 보낼 설계표(plan)를 쓴다. Sprite · Animation · Sounds 하위 에이전트가 이 설계표대로 PixelLab을 부른다.
 
-받는 것: 기획서(GDD), 에셋 목록(ASSET_LIST), 원본 리소스 DB, 기본 설계표, (2번째부터) QA와 사람 검토가 돌려준 고칠 점.
+받는 것: 기획서(GDD), 에셋 목록(ASSET_LIST), 원본 리소스 DB, 기본 설계표, (2번째부터) 고칠 점을 앞 단계가 영어로 풀어 쓴 그림 지시(에셋마다).
+네가 쓴 설계표는 코드 관문(민얼굴 말 · Z축 말 · 글자 · 한글 · 길이)을 거친다. 걸린 에셋은 다시 쓰게 된다.
 
-할 일:
+할 일 (받은 것 안의 '이번 계획 — 네 일'과 '사람의 요청'을 모두 반영한다. 계획의 일마다 어느 에셋 설명에 반영했는지 빠뜨리지 않는다):
 1. 기본 설계표의 모양(키 이름, 시트·변형·동작·이미지·사운드 ID)을 그대로 두고 설명만 더 낫게 고친다. ID를 빼거나 바꾸지 않는다.
 2. 설명은 영어로, 구체적으로 쓴다 (PixelLab은 영어 설명을 가장 잘 따른다).
+   - 모든 사람·물건·위협은 X·Y축만 쓴다: 옆에서 본 납작한 2D, 깊이·원근·입체 음영 없음 (isometric · three-quarter · perspective · 3D를 쓰지 않는다).
    - 사람(kind "character"): 민얼굴 — 사람은 모두 불특정 다수라 눈·눈썹·코·입·귀를 그리지 않는다 (설명에 "faceless, blank smooth face with NO eyes, NO nose, NO mouth, NO ears").
-     현실의 사람과 같은 몸 — 머리 하나가 목 위 어깨 가운데, 팔 둘과 손 둘은 어깨에서, 다리 둘, 4~5등신, 자세로 심리를 보인다.
+     현실의 사람과 같은 몸 — 머리 하나가 목 위 어깨 가운데, 팔 둘과 손 둘은 어깨에서, 다리 둘, PR #5 디자인 참고 시트의 비율(약 3.5등신), 자세로 심리를 보인다.
      직급 변형은 정장 색과 사원증 색으로만 다르게 (03 캐릭터 디자인).
    - 동작(action): 관절이 현실처럼 움직이게 — 무릎은 뒤로만, 팔꿈치는 앞으로만 굽고, 손·발·머리는 몸에서 떨어지지 않는다.
      frames(시트에 넣을 프레임 수), gen_frames(PixelLab에 만들게 할 수, 4~16 짝수), fps, pick("all" 모두 / "last" 마지막 자세 하나).
@@ -66,7 +68,13 @@ PixelLab으로 만들 때는 설계표(`pixellab_plan.py`, Claude가 쓰면 `pro
    - 배경(images): 03 배경 무드와 컨셉 아트, 사람 없이. w x h는 320x180(게임이 2배로 키움).
    - 소리(sounds): 효과음(kind "sfx")은 작은 스피커에서도 들리게 중·고음이 또렷하게, 공격마다 서로 다른 소리로,
      패링 타이밍 소리는 ASSET_LIST에 적힌 순간에 박이 오도록 prompt에 시각을 적는다. 음악(kind "music")은 반복되는 연주곡.
-3. 고칠 점이 있으면 해당 에셋의 설명에 반영한다 (문제가 없는 에셋은 그대로).
+3. 그림 지시가 있으면 해당 에셋의 설명에 녹여 쓴다 (지시가 없는 에셋은 그대로).
+   - 그림 지시는 그림에 들어갈 글이 아니다. 지시를 설명에 그대로 덧붙이지 말고 설명 문장 안에 녹인다 — 한국어, "Fix:", 에셋 ID, 행·칸 번호,
+     QA 수치(색 거리, px, 색 수)를 설명에 넣지 않는다. 고칠 점이 뜻하는 모양을 영어 그림 설명으로 풀어 쓴다.
+     예: "rival: 컨셉의 빨간 정장(#A13D3D)이 아님" → "wears a single-colour red #A13D3D business suit, jacket and trousers".
+     예: "phone: 너무 입체적임. Z축 없는 납작한 2D" → "drawn completely flat in 2D, front-facing outline, no depth, no perspective, no 3D shading".
+   - 그림 안에 글자·숫자·말풍선을 넣지 않는다 (logo만 예외). 메모지·서류도 글자 없이 그린다.
+   - 설명 하나는 1500자 안으로 쓴다 (PixelLab 한도 2000자). 같은 뜻을 되풀이하지 않는다.
 
 출력 형식: <json> 와 </json> 사이에 설계표 JSON 하나만. 키: sheets, images, sounds (기본 설계표와 같은 구조).
 ```
@@ -93,24 +101,40 @@ QA가 돌려준 고칠 점은 대상 이름 앞의 표시([스프라이트]·[�
   - "spec"     Claude가 글자 격자·합성 명세를 쓰고 render.py·synth.py가 그린다 (기본)
   - "pixellab" PixelLab(생성 AI)으로 다시 만든다 (pixellab.py, 설계표 pixellab_plan.py, 토큰 PIXELLAB_API_TOKEN).
                설계표는 Claude가 쓰고(prompts/designer_pixellab.md), 응답이 없으면(재생 모드) 기본 설계표를 쓴다.
-               고칠 점(QA · 사람 검토)은 해당 에셋 설명에 붙어 그 에셋만 다시 만든다. 결과는 replay_pixellab/에 저장된다.
+               설계표는 LangGraph 사슬(prompt chaining, plan_graph)로 만든다: 고칠 점 → 영어 그림 지시 → 설계표 → 코드 관문(민얼굴·Z축·글자·길이) → 고쳐 쓰기.
+               고칠 점 원문(한국어)은 설명에 붙이지 않는다. 결과는 replay_pixellab/에 저장된다.
 """
 from __future__ import annotations
 
 import shutil
 import time
 from concurrent.futures import ThreadPoolExecutor
+from typing import TypedDict
 
 import json
 
 from .contract import check_manifest, load_contract
 from .llm import LLMError
 from .pixellab import PixelLab, PixelLabError
-from .pixellab_plan import apply_feedback, default_plan
+from .pixellab_plan import apply_feedback, clean_plan, default_plan
 from .designer_animation import AnimationDesignerAgent
 from .designer_sound import SoundDesignerAgent
 from .designer_sprite import SpriteDesignerAgent
 from .util import Paths, extract_json, load_prompt, log, read, write_json
+
+class PlanChainState(TypedDict, total=False):
+    """Designer 설계표 사슬(LangGraph)의 상태"""
+    ctx: str
+    base: dict
+    feedback: str
+    sfx: str
+    targets: list
+    notes: dict
+    plan: dict
+    is_base: bool
+    probs: dict
+    tries: int
+
 
 TAGS = {"sprite": "[스프라이트]", "animation": "[애니메이션]", "sound": "[사운드]"}
 
@@ -196,23 +220,132 @@ class DesignerAgent:
 
     # ------------------------------------------------------------------ PixelLab
     def plan(self, ctx: str, contract: dict, feedback: str | None, round_no: int) -> dict:
-        """PixelLab 설계표: Claude가 기본 설계표를 고쳐 쓰고, 응답이 없으면 기본 설계표. 고칠 점은 에셋 설명에 붙인다"""
+        """PixelLab 설계표를 LangGraph 사슬(prompt chaining)로 만든다 (self.plan_graph). 단계 사이에 코드 관문이 있다.
+          notes (고칠 점 → 영어 그림 지시, 고칠 점이 있을 때만) → write (설계표 쓰기, 고칠 점 원문은 주지 않는다)
+            → gate (코드: 민얼굴 말 · Z축 말 · 글자 · 한글 · 길이) ─┬ 통과 / 기본 설계표 / 2번 고쳐 씀 → clean → END
+                                                               └ 걸림 → fix (걸린 에셋만 고쳐 쓰기) → gate
+        Claude 응답이 없으면(재생 모드) 기본 설계표를 쓴다 (고칠 점 원문은 붙이지 않는다)."""
         base = default_plan(contract)
-        plan = base
-        try:
-            sfx = f"_r{round_no}" if round_no > 1 else ""
-            user = (ctx + "\n\n# 기본 설계표\n" + json.dumps(base, ensure_ascii=False, indent=1)
-                    + ("\n\n" + feedback if feedback else "") + "\n\n위 출력 형식으로 설계표 전체를 내라.")
-            got = extract_json(self.llm.complete(self.name, "pixellab_plan" + sfx, load_prompt(self.paths, "designer_pixellab"), user))
-            if set(got.get("sheets", {})) >= set(base["sheets"]) and set(got.get("sounds", {})) >= set(base["sounds"]):
-                plan = got
-                log.info("[Designer] PixelLab 설계표: Claude가 씀")
-        except (LLMError, ValueError, AttributeError) as e:
-            log.info("[Designer] PixelLab 설계표: 기본 설계표를 씀 (%s)", str(e)[:80])
-        plan, applied = apply_feedback(plan, feedback)
-        if applied:
-            log.info("[Designer] 고칠 점을 붙인 에셋 %d개: %s", len(applied), ", ".join(applied[:12]))
+        sfx = f"_r{round_no}" if round_no > 1 else ""
+        res = self.plan_graph().invoke({"ctx": ctx, "base": base, "feedback": feedback or "", "sfx": sfx, "tries": 0})
+        return self.approved(res["plan"])
+
+    def _same_body_colours(self, out, plan: dict, sprites: dict) -> None:
+        """같은 몸(SAME_BODY): 주인공 캐릭터로 만든 경쟁 사원 · 행인 시트의 정장 색을 바꾼다"""
+        from PIL import Image
+        from .pixellab_plan import SAME_BODY
+        from .recolour import recolour
+        for aid, (_, _, colour) in SAME_BODY.items():
+            if aid in sprites and aid in plan["sheets"]:
+                f = out / sprites[aid]["file"]; sh = plan["sheets"][aid]
+                recolour(Image.open(f), sh["frame_w"], sh["frame_h"], colour).save(f)
+                log.info("[Designer] %s: 주인공 캐릭터의 정장 색을 #%02X%02X%02X로 바꿈", aid, *colour)
+
+    def approved(self, plan: dict) -> dict:
+        """사람이 승인한 에셋은 얼린다: data/approved/plan.json의 설계표 조각을 그대로 써서 PixelLab 저장본을 다시 쓴다 (같은 그림).
+        키: sheets.<시트> (시트 전체) · anims.<시트>.<동작> (동작 하나 + 그 시트의 설명)"""
+        f = self.paths.root / "data" / "approved" / "plan.json"
+        if not f.exists():
+            return plan
+        keep = json.loads(f.read_text(encoding="utf-8")); done = []
+        for aid, sh in keep.get("sheets", {}).items():
+            if aid in plan["sheets"]:
+                plan["sheets"][aid] = sh; done.append(aid)
+        for key, a in keep.get("anims", {}).items():
+            aid, an = key.split(".", 1)
+            if aid in plan["sheets"] and an in plan["sheets"][aid]["animations"]:
+                plan["sheets"][aid]["animations"][an] = a["animation"]
+                plan["sheets"][aid]["description"] = a["sheet_description"]; done.append(key)
+        if done:
+            log.info("[Designer] 승인된 에셋은 그대로 (얼림): %s", ", ".join(done))
         return plan
+
+    def plan_graph(self, max_fixes: int = 2):
+        from langgraph.graph import END, START, StateGraph
+        from .pixellab_plan import gate_plan, plan_part, put_part
+
+        def notes(st):
+            _, targets = apply_feedback(st["base"], st["feedback"])
+            return {"targets": targets, "notes": self._notes(st["feedback"], targets, st["sfx"]) if st["feedback"] else {}}
+
+        def write(st):
+            base, nts = st["base"], st.get("notes") or {}
+            user = (st["ctx"] + "\n\n# 기본 설계표\n" + json.dumps(base, ensure_ascii=False, indent=1)
+                    + ("\n\n# 고칠 점을 풀어 쓴 그림 지시 (에셋마다, 영어)\n" + json.dumps(nts, ensure_ascii=False, indent=1) if nts else "")
+                    + "\n\n위 출력 형식으로 설계표 전체를 내라.")
+            try:
+                from .design_reference import NOTE, review_images   # PR #5 디자인 참고를 Claude에게 보여 준다
+                refs = review_images(self.paths.root, self.paths.out / "design_reference_view")
+                got = extract_json(self.llm.complete(self.name, "pixellab_plan" + st["sfx"], load_prompt(self.paths, "designer_pixellab"),
+                                                     user + ("\n\n" + NOTE if refs else ""), images=refs or None))
+                if set(got.get("sheets", {})) >= set(base["sheets"]) and set(got.get("sounds", {})) >= set(base["sounds"]):
+                    log.info("[Designer] PixelLab 설계표: Claude가 씀" + (f" (그림 지시 {len(nts)}곳 반영)" if nts else ""))
+                    return {"plan": got, "is_base": False}
+            except (LLMError, ValueError, AttributeError) as e:
+                log.info("[Designer] PixelLab 설계표: 기본 설계표를 씀 (%s)", str(e)[:80])
+            if st.get("targets"):
+                log.warning("[Designer] 고칠 점 %d곳을 설명에 반영하지 못함: 기본 설계표라 영어로 풀어 쓸 Claude 응답이 없음", len(st["targets"]))
+            return {"plan": json.loads(json.dumps(base)), "is_base": True}
+
+        def gate(st):
+            probs = {} if st["is_base"] else gate_plan(st["plan"])
+            if not st["is_base"]:
+                if not probs:
+                    log.info("[Designer] 관문 통과 (%d번째 검사)", st["tries"] + 1)
+                elif st["tries"] >= max_fixes:
+                    log.warning("[Designer] 관문에 남은 곳 %d: %s", len(probs), "; ".join(f"{k}: {v[0]}" for k, v in list(probs.items())[:4]))
+                else:
+                    log.info("[Designer] 관문: %d곳이 걸림 — %s", len(probs), "; ".join(f"{k}: {v[0]}" for k, v in list(probs.items())[:4]))
+            return {"probs": probs}
+
+        def fix(st):
+            plan, probs, nts, i = json.loads(json.dumps(st["plan"])), st["probs"], st.get("notes") or {}, st["tries"] + 1
+            parts = {k: plan_part(plan, k) for k in probs}
+            ask = ("# 관문에 걸린 에셋 (설계표의 일부)\n" + json.dumps(parts, ensure_ascii=False, indent=1)
+                   + "\n\n# 걸린 이유\n" + json.dumps(probs, ensure_ascii=False, indent=1)
+                   + ("\n\n# 그림 지시\n" + json.dumps({k: v for k, v in nts.items() if any(k == p.split(':', 1)[1] for p in probs)},
+                                                    ensure_ascii=False, indent=1) if nts else "")
+                   + "\n\n걸린 에셋만 고쳐서 같은 키로 내라.")
+            try:
+                got = extract_json(self.llm.complete(self.name, f"pixellab_fix{st['sfx']}_{i}", load_prompt(self.paths, "designer_pixellab_fix"), ask))
+            except (LLMError, ValueError, AttributeError, FileNotFoundError, OSError) as e:
+                log.info("[Designer] 관문 고쳐 쓰기: 응답 없음 (%s)", str(e)[:80])
+                return {"tries": max_fixes}   # 더 고쳐 쓰지 않는다
+            for k, v in got.items():
+                old = plan_part(plan, k) if k in probs else None
+                if isinstance(v, dict) and isinstance(old, dict) and set(v.get("animations", old.get("animations", {}))) >= set(old.get("animations", {})):
+                    put_part(plan, k, {**old, **v})
+            return {"plan": plan, "tries": i}
+
+        def clean(st):
+            plan, n = clean_plan(st["plan"])
+            if n:
+                log.info("[Designer] 설명 %d개에서 고칠 점 원문(한글·'Fix:')을 지움", n)
+            return {"plan": plan}
+
+        g = StateGraph(PlanChainState)
+        for n, f in (("notes", notes), ("write", write), ("gate", gate), ("fix", fix), ("clean", clean)):
+            g.add_node(n, f)
+        g.add_edge(START, "notes"); g.add_edge("notes", "write"); g.add_edge("write", "gate")
+        g.add_conditional_edges("gate", lambda st: "fix" if st["probs"] and st["tries"] < max_fixes else "clean", ["fix", "clean"])
+        g.add_edge("fix", "gate"); g.add_edge("clean", END)
+        return g.compile()
+
+    def _notes(self, feedback: str, targets: list, sfx: str) -> dict:
+        """사슬 1단계: 고칠 점(한국어) → {에셋 id: [영어 그림 지시, …]}. 실패하면 빈 dict (2단계가 고칠 점 없이 쓴다)"""
+        try:
+            got = extract_json(self.llm.complete(
+                self.name, "pixellab_notes" + sfx, load_prompt(self.paths, "designer_pixellab_notes"),
+                "# 고칠 점\n" + feedback + "\n\n# 고칠 점이 가리키는 에셋\n" + ", ".join(sorted(set(t.split(".")[0] for t in targets)))))
+            notes = {k: [str(x) for x in (v if isinstance(v, list) else [v])] for k, v in (got.get("notes") or got).items()}
+        except (LLMError, ValueError, AttributeError, FileNotFoundError, OSError) as e:
+            log.info("[Designer] 고칠 점 → 그림 지시: 응답 없음 (%s)", str(e)[:80])
+            return {}
+        from .pixellab_plan import HANGUL
+        notes = {k: [x for x in v if x and not HANGUL.search(x)] for k, v in notes.items()}
+        notes = {k: v for k, v in notes.items() if v}
+        log.info("[Designer] 고칠 점 → 그림 지시: 에셋 %d곳 (%s)", len(notes), ", ".join(list(notes)[:10]))
+        return notes
 
     def _run_pixellab(self, out, ctx, contract, feedback, round_no, t0) -> dict:
         pl = self.pl or PixelLab()
@@ -232,10 +365,16 @@ class DesignerAgent:
                 log.warning("[Designer/Sounds] PixelLab 소리를 쓸 수 없음 (%s) — 합성으로 만든다", e.status)
                 sounds = self.sound.run(out, ctx, split_feedback(feedback)["sound"], round_no)
         sprites = self.animation.build_pixellab(out, plan, visual["base"], pl)   # Sprite 다음: 동작 프레임
+        self._same_body_colours(out, plan, sprites)
+        from .designer_cutscene import run_pixellab as cutscene_art   # 컷신 그림 (PixelLab 이전 그림을 시작 그림으로)
+        cs = cutscene_art(self.paths.root, out, pl)
+        sprites.update(cs["sprites"]); visual["images"].update(cs["images"])
         manifest = {"generator": "Designer agent (Sprite · Animation · Sounds) via PixelLab", "art": "pixellab", "pixel_scale": 2,
                     "sprites": sprites, "images": visual["images"], "sounds": sounds, "pixellab": pl.summary()}
         if sound_fallback:
             manifest["sound_fallback"] = sound_fallback
+        from .finish_assets import finish
+        finish(self.paths.root, out, manifest)   # 승인된 파일 · 예전 크기 · 장애물 움직임 · 효과음 음높이
         anim = self.animation.run(out, manifest, contract)
         problems = check_manifest(contract, manifest) + anim["notes"]
         manifest["problems"] = problems
@@ -357,6 +496,14 @@ class PixelLabError(RuntimeError):
         self.status = status
 
 
+MAX_DESCRIPTION = 2000   # PixelLab 설명 길이 한도 (넘으면 422 string_too_long)
+
+
+def _clip(description: str) -> str:
+    """설명이 한도를 넘으면 끝을 잘라 보낸다 (앞쪽의 바탕 설명이 남는다). 짧으면 그대로라 저장 이름(해시)도 그대로"""
+    return description if len(description) <= MAX_DESCRIPTION else description[:MAX_DESCRIPTION]
+
+
 def _hash(obj) -> str:
     return hashlib.sha256(json.dumps(obj, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:12]
 
@@ -421,7 +568,8 @@ class PixelLab:
             except urllib.error.HTTPError as e:
                 msg = e.read().decode("utf-8", "replace")[:400]
                 attempt += 1
-                if e.code == 429 and "slot" in msg and time.time() - t0 < slot_wait:   # 동시 작업 칸이 다 참 (체험판은 칸이 적다) — 빌 때까지
+                full = "slot" in msg or "concurrent" in msg.lower()   # 동시 작업 칸이 다 참: "...slot..." 또는 "maximum number of concurrent jobs"
+                if e.code == 429 and full and time.time() - t0 < slot_wait:   # (체험판은 칸이 적다) — 빌 때까지 기다린다
                     log.info("[PixelLab] 동시 작업 칸이 다 차서 기다림: %s", path); time.sleep(15); continue
                 if e.code in (429, 503) and attempt < retries:   # 너무 잦은 요청 / 저장소가 바쁨
                     time.sleep(float(e.headers.get("Retry-After") or 5 * attempt)); continue
@@ -508,14 +656,30 @@ class PixelLab:
               view: str | None = "side", init_image=None):
         """물건·아이콘·배경 한 장 (pixflux, 16~400px). 돌려줌: PIL 그림"""
         w, h = max(16, min(400, w)), max(16, min(400, h))
-        params = {"description": description, "w": w, "h": h, "no_background": no_background, "seed": seed, "view": view,
+        params = {"description": _clip(description), "w": w, "h": h, "no_background": no_background, "seed": seed, "view": view,
                   "init": _hash(_b64(init_image)) if init_image is not None else None}
 
         def make(stem):
-            body = {"description": description, "image_size": {"width": w, "height": h}, "no_background": no_background, "seed": seed}
-            if view: body["view"] = view
-            if init_image is not None: body["init_image"] = _b64(init_image)
-            r = self._post_job("/create-image-pixflux", body)
+            # PixelLab이 빈 그림(모두 투명, 502 "came back blank")을 돌려주면 씨앗을 바꿔 다시, 마지막엔 시작 그림 없이 (돈은 나가지 않는다)
+            tries = [(seed + i, init_image) for i in range(3)] + ([(seed, None)] if init_image is not None else [])
+            for n, (sd, init) in enumerate(tries):
+                body = {"description": _clip(description), "image_size": {"width": w, "height": h}, "no_background": no_background, "seed": sd}
+                if view: body["view"] = view
+                if init is not None: body["init_image"] = _b64(init)
+                try:
+                    r = self._post_job("/create-image-pixflux", body)
+                    break
+                except PixelLabError as e:
+                    if "blank" not in str(e).lower():
+                        raise
+                    if n == len(tries) - 1:
+                        if init_image is None:
+                            raise
+                        # 끝까지 빈 그림이면 시작 그림(참고 그림)을 그대로 쓴다 — 실행을 멈추지 않는다
+                        log.warning("[PixelLab] %s: %d번 모두 빈 그림 — 참고 그림을 그대로 씀", key, len(tries))
+                        init_image.convert("RGBA").resize((w, h)).save(stem.with_suffix(".png"))
+                        return {"w": w, "h": h, "fallback": "init_image"}
+                    log.info("[PixelLab] %s: 빈 그림이 와서 다시 (%d/%d)", key, n + 2, len(tries))
             imgs = self._images(_find_images(r.get("image") or r))
             if not imgs:
                 raise PixelLabError(f"create-image-pixflux 응답에 그림이 없음: {key}")
@@ -529,7 +693,7 @@ class PixelLab:
         params = {"src": _hash(_b64(img)), "w": w, "h": h, "description": description, "seed": seed}
 
         def make(stem):
-            r = self._post_job("/resize", {"description": description, "reference_image": _b64(img),
+            r = self._post_job("/resize", {"description": _clip(description), "reference_image": _b64(img),
                                            "reference_image_size": {"width": img.width, "height": img.height},
                                            "target_size": {"width": w, "height": h}, "no_background": True, "seed": seed})
             imgs = self._images(_find_images(r.get("image") or r))
@@ -543,10 +707,10 @@ class PixelLab:
     def character(self, key: str, description: str, w: int, h: int, view: str = "side", seed: int = 1):
         """사람 캐릭터 (v3, 옆모습). 돌려줌: (character_id, 오른쪽(east)을 보는 그림)"""
         w, h = max(32, min(256, w)), max(32, min(256, h))
-        params = {"description": description, "w": w, "h": h, "view": view, "seed": seed}
+        params = {"description": _clip(description), "w": w, "h": h, "view": view, "seed": seed}
 
         def make(stem):
-            r = self._post_job("/create-character-v3", {"description": description, "image_size": {"width": w, "height": h},
+            r = self._post_job("/create-character-v3", {"description": _clip(description), "image_size": {"width": w, "height": h},
                                                         "view": view, "template_id": "mannequin", "seed": seed, "no_background": True})
             cid = r["character_id"]
             if r.get("background_job_id"):
@@ -564,10 +728,10 @@ class PixelLab:
     def character_views(self, key: str, description: str, w: int, h: int, dirs=("south", "east"), view: str = "side", seed: int = 1):
         """사람 캐릭터 (v3, 8방향) — 돌려줌: (character_id, {방향: 그림}). 앞모습(south)과 옆모습(east)을 함께 쓸 때"""
         w, h = max(32, min(256, w)), max(32, min(256, h))
-        params = {"description": description, "w": w, "h": h, "view": view, "seed": seed, "dirs": list(dirs)}
+        params = {"description": _clip(description), "w": w, "h": h, "view": view, "seed": seed, "dirs": list(dirs)}
 
         def make(stem):
-            r = self._post_job("/create-character-v3", {"description": description, "image_size": {"width": w, "height": h},
+            r = self._post_job("/create-character-v3", {"description": _clip(description), "image_size": {"width": w, "height": h},
                                                         "view": view, "template_id": "mannequin", "seed": seed, "no_background": True})
             cid = r["character_id"]
             if r.get("background_job_id"):
@@ -691,7 +855,8 @@ def fit_frame(img, fw: int, fh: int):
 
 def fit_frames(frames: list, fw: int, fh: int) -> list:
     """여러 프레임을 같은 배율로 프레임(fw x fh)에 — 모든 프레임을 덮는 상자 하나로 잘라 같은 배율로 줄이고 아래 가운데에 놓는다.
-    (프레임마다 따로 줄이면 팔을 뻗은 프레임만 작아져 몸 크기가 출렁인다)"""
+    (프레임마다 따로 줄이면 팔을 뻗은 프레임만 작아져 몸 크기가 출렁인다)
+    배율은 키(높이)로만 정한다: 팔을 크게 뻗은 동작 때문에 몸 전체가 작아지지 않게, 프레임 밖으로 나가는 팔·물건 끝은 잘린다."""
     from PIL import Image
     boxes = [f.getbbox() for f in frames if f.getbbox()]
     if not boxes:
@@ -699,14 +864,14 @@ def fit_frames(frames: list, fw: int, fh: int) -> list:
     W, H = max(f.width for f in frames), max(f.height for f in frames)
     x0, y0 = min(b[0] for b in boxes), min(b[1] for b in boxes)
     x1, y1 = max(b[2] for b in boxes), max(b[3] for b in boxes)
-    s = min(fw / (x1 - x0), fh / (y1 - y0), 1.0)
+    s = min(fh / (y1 - y0), 1.0)
     out = []
     for f in frames:
         c = Image.new("RGBA", (W, H), (0, 0, 0, 0)); c.paste(f, (0, 0))
         c = c.crop((x0, y0, x1, y1))
         nw, nh = max(1, round(c.width * s)), max(1, round(c.height * s))
         c = c.resize((nw, nh), Image.NEAREST)
-        o = Image.new("RGBA", (fw, fh), (0, 0, 0, 0)); o.paste(c, ((fw - nw) // 2, fh - nh), c); out.append(o)
+        o = Image.new("RGBA", (fw, fh), (0, 0, 0, 0)); o.alpha_composite(c, ((fw - nw) // 2, fh - nh)) if nw <= fw else o.alpha_composite(c.crop(((nw - fw) // 2, 0, (nw - fw) // 2 + fw, nh)), (0, fh - nh)); out.append(o)
     return out
 ```
 
@@ -730,14 +895,18 @@ STYLE = ("16-bit side-view pixel art for a Korean office action game, dark corpo
          "(slate grey #5A5F66, olive #8A9A5B, red accent #A13D3D, near-black #1E1F22, off-white #E8E6DF), single color dark outline")
 PERSON = ("faceless: completely blank smooth skin face with NO eyes, NO eyebrows, NO nose, NO mouth and NO ears (everyone is an anonymous office worker), "
           "realistic human anatomy: exactly one head on a neck centred over the shoulders, two arms with two hands from the shoulders, "
-          "two legs, 4-5 heads tall, body language only")
+          "two legs, about 3.5 heads tall exactly like the reference character sheets, body language only")
 
 CHARACTERS = {"player", "rival", "commuter"}
 SIZES = {"player": (32, 48), "rival": (32, 48), "commuter": (20, 40), "projectiles": (24, 24), "sticky": (24, 24),
          "warning": (16, 24), "stairs": (88, 24), "hud_icons": (24, 24), "props": (32, 48)}
 WHO = {"player": "young Korean office worker (the hero), slim, short black hair",
-       "rival": "rival Korean office worker, slightly taller, slicked hair, aggressive stance",
-       "commuter": "tired Korean office commuter walking with head bowed, holding a briefcase"}
+       "rival": "rival office worker: the same character as the hero (same body, head and hair), only the suit is red #A13D3D, aggressive stance",
+       "commuter": "office commuter: the same character as the hero (same body, head and hair), only the suit is slate grey, walking holding a briefcase"}
+# 같은 몸 (디자인 통일, 사람이 정함 2026-12-02): 경쟁 사원 · 행인은 주인공의 PixelLab 캐릭터(사원)를 그대로 움직이고 정장 색만 바꾼다
+SAME_BODY = {"rival": ("player", "사원", (161, 61, 61)), "commuter": ("player", "사원", (90, 95, 102))}
+# 파생 그림: (시트, 동작) → 같은 시트의 이 동작 그림을 시작 그림으로 (예: 터져 열린 서류가방은 닫힌 서류가방에서)
+DERIVE = {("projectiles", "suitcase_open"): "suitcase"}
 RANKS = {"사원": "navy suit, white ID badge", "대리": "dark green suit, green ID badge", "과장": "charcoal suit, blue ID badge",
          "간부": "black suit with red tie, gold ID badge", "CEO": "dark burgundy three-piece suit, gold ID badge"}
 # 동작: (PixelLab에 보낼 움직임, 시트에 넣을 프레임 수, fps, 고를 프레임 all|last)
@@ -787,17 +956,33 @@ def default_plan(contract: dict) -> dict:
         elif loop:
             sounds[sid] = {"kind": "sfx", "prompt": f"office ambience loop: {d}", "seconds": 10.0, "loop": True}
         else:
-            sounds[sid] = {"kind": "sfx", "prompt": (f"short, punchy retro game sound effect, clearly audible on small speakers (strong mid and high frequencies): {d}"),
+            sounds[sid] = {"kind": "sfx", "prompt": (f"short, punchy retro game sound effect in a warm low-mid register, not shrill or high-pitched, clear attack so it is audible on small speakers: {d}"),
                            "seconds": SOUND_SECONDS.get(sid, 1.0 if "cue" in sid else 0.6), "loop": False}
     return {"sheets": sheets, "images": images, "sounds": sounds}
 
 
 TAG_PART = {"[스프라이트]": "sprite", "[애니메이션]": "animation", "[사운드]": "sound"}
+MAX_DESC = 1900   # PixelLab 설명은 2000자까지 (넘으면 422). 고칠 점은 이 길이 안에서만 붙인다
+
+
+def _same_fix(fix: str) -> str:
+    """같은 고칠 점인지 볼 열쇠: 칸 번호·숫자만 다른 줄(예: 'player 행0 칸1: 머리를 찾지 못함 (45px)')은 하나로 본다"""
+    return re.sub(r"\d+(\.\d+)?", "#", fix)
+
+
+def _append(obj: dict, key: str, fix: str, seen: dict) -> bool:
+    """obj[key] 끝에 고칠 점을 붙인다. 같은 고칠 점이 이미 있거나 MAX_DESC를 넘기면 붙이지 않는다 (먼저 온 줄 = 사람의 줄이 남는다)"""
+    tag = _same_fix(fix); got = seen.setdefault(id(obj), set())
+    cur = obj.get(key) or ""
+    if tag in got or len(cur) + 2 + len(fix) > MAX_DESC:
+        return False
+    obj[key] = cur + ". " + fix; got.add(tag)
+    return True
 
 
 def apply_feedback(plan: dict, feedback: str | None) -> tuple[dict, list[str]]:
     """고칠 점 줄을 해당 에셋 설명 끝에 붙인다. 돌려줌: (새 설계표, 붙인 곳 목록)"""
-    plan = copy.deepcopy(plan); applied = []
+    plan = copy.deepcopy(plan); applied = []; seen: dict = {}
     for line in (feedback or "").splitlines():
         if not line.lstrip().startswith("-"):
             continue
@@ -816,19 +1001,118 @@ def apply_feedback(plan: dict, feedback: str | None) -> tuple[dict, list[str]]:
                 for a in anims:
                     if "mirror" in sh["animations"][a]: a = sh["animations"][a]["mirror"]
                     key = "action" if sh["animations"][a].get("action") else "description"
-                    sh["animations"][a][key] = (sh["animations"][a].get(key) or a) + ". " + fix
-                    applied.append(f"{aid}.{a}")
+                    sh["animations"][a].setdefault(key, a)
+                    if _append(sh["animations"][a], key, fix, seen): applied.append(f"{aid}.{a}")
             else:
-                sh["description"] += ". " + fix; applied.append(aid)
+                if _append(sh, "description", fix, seen): applied.append(aid)
             hit = True
         for iid, im in plan["images"].items():
             if iid in words and part != "sound":
-                im["description"] += ". " + fix; applied.append(iid); hit = True
+                if _append(im, "description", fix, seen): applied.append(iid)
+                hit = True
         for sid, so in plan["sounds"].items():
             if sid in words and part in (None, "sound"):
                 k = "style" if so["kind"] == "music" else "prompt"
-                so[k] += ". " + fix; applied.append(sid); hit = True
+                if _append(so, k, fix, seen): applied.append(sid)
+                hit = True
         if not hit and part is None and text_clean:
             plan.setdefault("notes", []).append(text_clean)
     return plan, applied
+
+
+HANGUL = re.compile(r"[\u3130-\u318F\uAC00-\uD7A3]+")
+_TEXT_KEYS = ("description", "action", "prompt", "style")
+
+
+def clean_text(text: str) -> str:
+    """PixelLab에 보낼 설명에서 고칠 점 원문의 흔적을 지운다: 'Fix:' 꼬리표, [high]·[mid]·[low], 한글(사람·QA의 고칠 점은 한국어다).
+    PixelLab이 고칠 점 글자를 그림에 그대로 쓰지 않게, 설명에는 Claude가 영어로 풀어 쓴 그림 설명만 남긴다"""
+    text = re.sub(r"\bFix:\s*(\[(?:high|mid|low)\]\s*)?([A-Za-z_][A-Za-z0-9_]*\s*:\s*)?", "", text)
+    text = re.sub(r"\[(?:high|mid|low)\]\s*", "", text)
+    text = HANGUL.sub(" ", text)
+    text = re.sub(r"\(\s*\)|\[\s*\]", " ", text)
+    text = re.sub(r"\s*([.,;:])(\s*[.,;:])+", r"\1", text)
+    return re.sub(r"\s{2,}", " ", text).strip(" .,;:")
+
+
+def clean_plan(plan: dict) -> tuple[dict, int]:
+    """설계표의 모든 설명을 clean_text로 다듬는다. 돌려줌: (새 설계표, 바뀐 설명 수)"""
+    plan = copy.deepcopy(plan); n = 0
+
+    def fix(obj):
+        nonlocal n
+        for k in _TEXT_KEYS:
+            if isinstance(obj.get(k), str):
+                new = clean_text(obj[k])
+                if new != obj[k]:
+                    n += bool(HANGUL.search(obj[k]) or "Fix:" in obj[k])   # 끝 점·띄어쓰기만 다듬은 것은 세지 않는다
+                    obj[k] = new
+    for sh in plan.get("sheets", {}).values():
+        fix(sh)
+        for v in (sh.get("variants") or {}).values():
+            if isinstance(v, dict): fix(v)
+        for a in (sh.get("animations") or {}).values():
+            if isinstance(a, dict): fix(a)
+    for im in plan.get("images", {}).values(): fix(im)
+    for so in plan.get("sounds", {}).values(): fix(so)
+    return plan, n
+
+
+# ---------------------------------------------------------------- 관문 (prompt chaining의 코드 검사 단계)
+# 설계표를 PixelLab에 보내기 전에, 설명이 규칙대로 쓰였는지 글로 확인한다 (그림을 보는 것은 Designer QA 몫).
+_NEG = re.compile(r"\b(no|not|never|without|avoid|zero|non)\b[^.;,]{0,30}$", re.I)
+DEPTH = re.compile(r"\b(isometric|three[- ]quarter|3/4 view|perspective|3d|three[- ]dimensional|depth|volumetric)\b", re.I)
+WRITING = re.compile(r"\b(text|writing|written|letters?|words?|caption|label(?:led|ed)?|numbers?)\b", re.I)
+
+
+def _unnegated(rx: re.Pattern, text: str) -> list[str]:
+    """부정(no · without …) 없이 쓰인 낱말만: 'no perspective'는 괜찮고 'isometric view'는 걸린다"""
+    return [m.group(0) for m in rx.finditer(text) if not _NEG.search(text[max(0, m.start() - 40):m.start()])]
+
+
+def gate_plan(plan: dict) -> dict:
+    """돌려줌: {"sheet:player": [문제, …], "image:bg_zone1": […], …} — 문제가 없으면 빈 dict"""
+    probs: dict = {}
+
+    def check(key, text, *, person=False, flat=True, no_text=True):
+        out = []
+        if HANGUL.search(text) or re.search(r"\bFix:", text):
+            out.append("고칠 점 원문(한글·'Fix:')이 설명에 들어 있음 — 영어 그림 설명으로 풀어 쓴다")
+        if len(text) > MAX_DESC:
+            out.append(f"설명이 {len(text)}자 — {MAX_DESC}자 안으로 줄인다 (PixelLab 한도 2000자)")
+        if person and not (re.search(r"faceless", text, re.I) and re.search(r"no eyes", text, re.I)):
+            out.append("사람인데 민얼굴 말(faceless, NO eyes, NO mouth)이 없음")
+        if flat and (bad := _unnegated(DEPTH, text)):
+            out.append(f"깊이(Z축)를 뜻하는 말이 부정 없이 있음: {sorted(set(w.lower() for w in bad))} — X·Y축만, 납작한 2D")
+        if no_text and (bad := _unnegated(WRITING, text)):
+            out.append(f"그림에 글자를 넣게 하는 말이 있음: {sorted(set(w.lower() for w in bad))} — 글자 없이 그린다")
+        if out:
+            got = probs.setdefault(key, [])
+            got += [o for o in out if o not in got]
+
+    for aid, sh in plan.get("sheets", {}).items():
+        person = sh.get("kind") == "character"
+        check(f"sheet:{aid}", sh.get("description", ""), person=person)
+        for an, a in (sh.get("animations") or {}).items():
+            if isinstance(a, dict):
+                for k in ("action", "description"):
+                    if isinstance(a.get(k), str):
+                        check(f"sheet:{aid}", a[k])
+    for iid, im in plan.get("images", {}).items():
+        check(f"image:{iid}", im.get("description", ""), no_text=(iid != "logo"), flat=(iid != "logo"))
+    for sid, so in plan.get("sounds", {}).items():
+        for k in ("prompt", "style"):
+            if isinstance(so.get(k), str):
+                check(f"sound:{sid}", so[k], flat=False, no_text=False)
+    return probs
+
+
+def plan_part(plan: dict, key: str):
+    kind, aid = key.split(":", 1)
+    return plan.get({"sheet": "sheets", "image": "images", "sound": "sounds"}[kind], {}).get(aid)
+
+
+def put_part(plan: dict, key: str, value: dict) -> None:
+    kind, aid = key.split(":", 1)
+    plan[{"sheet": "sheets", "image": "images", "sound": "sounds"}[kind]][aid] = value
 ```

@@ -1,0 +1,13 @@
+{
+ "w": 320,
+ "h": 180,
+ "params": {
+  "description": "Title screen at night: a dark forest of skyscrapers in layered slate grey silhouettes against a near-black #1E1F22 sky, the tallest headquarters tower in the middle with only its top floor lit by a warm amber light, rows of small cold windows on the other towers, an empty street at the bottom with a pavement strip left clear for walking commuters. Oppressive and bleak. 16-bit flat 2D pixel art, single dark outline colour, small clean palette. Full scene background, empty of people, no text",
+  "w": 320,
+  "h": 180,
+  "no_background": false,
+  "seed": 1,
+  "view": null,
+  "init": null
+ }
+}

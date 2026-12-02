@@ -1,0 +1,19 @@
+{
+ "file": "commuter.png",
+ "frame_w": 28,
+ "frame_h": 42,
+ "variants": {
+  "default": 0
+ },
+ "animations": {
+  "walk": {
+   "frames": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "fps": 8
+  }
+ }
+}

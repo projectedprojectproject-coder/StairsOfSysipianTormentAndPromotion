@@ -1,0 +1,13 @@
+{
+ "w": 160,
+ "h": 48,
+ "params": {
+  "description": "Game title logo: the Korean text 승급의 계단 in chunky pixel lettering, off-white #E8E6DF letters with a near-black #1E1F22 outline, parodying a corporate company logo: the text sits beside a small emblem of a zig-zag staircase made of three blocks, with one red #A13D3D accent bar underneath. Flat 2D, bold and readable, no other text. 16-bit pixel art for a Korean office action game, limited colour count, transparent background",
+  "w": 160,
+  "h": 48,
+  "no_background": true,
+  "seed": 1,
+  "view": null,
+  "init": null
+ }
+}

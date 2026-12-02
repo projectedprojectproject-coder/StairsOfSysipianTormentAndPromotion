@@ -1,0 +1,13 @@
+{
+ "w": 320,
+ "h": 180,
+ "params": {
+  "description": "CEO office, flat 2D side-on scene with a straight horizontal floor line, the only warm-lit room: a wide window with a glowing orange-gold dusk sky behind a dark city skyline, a large wooden desk on the right with a lit warm desk lamp, a leafy plant by the window, a glossy blue-grey tiled floor reflecting the window light, otherwise dark cold walls. No staircase, no depth lines. 16-bit pixel art, muted cold palette with warm gold accent (slate grey #5A5F66, olive #8A9A5B, red accent #A13D3D, near-black #1E1F22, off-white #E8E6DF), single color dark outline, no characters, no text",
+  "w": 320,
+  "h": 180,
+  "no_background": false,
+  "seed": 1,
+  "view": null,
+  "init": null
+ }
+}

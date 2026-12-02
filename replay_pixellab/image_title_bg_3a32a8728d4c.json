@@ -1,0 +1,13 @@
+{
+ "w": 320,
+ "h": 180,
+ "params": {
+  "description": "어두운 빌딩 숲, 가운데 가장 높은 본사 꼭대기 층만 따뜻한 불빛, 아래 거리 (05-1 요소 4). A forest of dark skyscraper silhouettes at night, the tallest headquarters tower in the center with only its top floor lit warm amber, a flat empty street at the bottom with clear space for commuters to be drawn by the game (leave the street empty, no people), cold near-black #1E1F22 and slate grey #5A5F66 buildings with tiny dim windows. 16-bit side-view pixel art for a Korean office action game, dark corporate office mood, muted cold palette (slate grey #5A5F66, olive #8A9A5B, red accent #A13D3D, near-black #1E1F22, off-white #E8E6DF), single color dark outline. full scene background, no characters",
+  "w": 320,
+  "h": 180,
+  "no_background": false,
+  "seed": 1,
+  "view": null,
+  "init": null
+ }
+}

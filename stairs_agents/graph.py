@@ -1,4 +1,7 @@
 """에이전트 파이프라인을 LangGraph 꼴의 상태 그래프로 (n8n 워크플로 tools/n8n/stairs_design_loop.json의 원본).
+이 맨 위 그래프는 n8n이 노드 하나씩 부르므로(POST /node/<이름>) 같은 생각(상태 · 노드 · 간선 · 끼어들기)을 파이썬으로 짰다.
+노드 안의 그래프는 LangGraph(langgraph 1.2.25)다: Planner(planner.PlannerAgent.graph — 영역 4개를 Send로 동시에 → 합치기 → 순서)와
+Designer 설계표 사슬(designer.DesignerAgent.plan_graph — 지시 → 설계표 → 코드 관문 → 고쳐 쓰기).
 
 LangGraph처럼:
   - 상태(state): 노드 사이를 오가는 JSON 하나. 노드는 state를 받아 새 state를 돌려준다 (node(ctx, state) -> state).
@@ -148,8 +151,16 @@ def node_mechanics(ctx, s):
 
 
 def node_design(ctx, s):
-    d = s.setdefault("design", {}); d.setdefault("round", 1)
-    m = ctx.make_designer().run(feedback=d.get("next_feedback") or None, round_no=d["round"])
+    """Designer. 실패해도 실행을 끝내지 않는다 (사람이 정함 2026-12-02): 오류를 적어 디자인 사람 검토로 넘기고,
+    거기서 '고쳐서 다시 만들기'를 고르면 Planner를 다시 돌리지 않고 Designer로 돌아온다."""
+    d = s.setdefault("design", {}); d.setdefault("round", 1); d.pop("error", None)
+    try:
+        m = ctx.make_designer().run(feedback=d.get("next_feedback") or None, round_no=d["round"])
+    except Exception as e:   # noqa: BLE001 — PixelLab · Claude 오류 모두
+        d["error"] = f"{type(e).__name__}: {str(e)[:400]}"
+        d["summary"] = {"error": d["error"]}
+        log.warning("[Designer] 끝나지 못함 → 디자인 사람 검토로 (Planner는 다시 하지 않음): %s", d["error"])
+        return _log(s, "design", round=d["round"], error=True)
     d["summary"] = {"sprites": len(m.get("sprites", {})), "images": len(m.get("images", {})), "sounds": len(m.get("sounds", {})),
                     "problems": m.get("problems", [])[:20], "art": m.get("art", "spec"), "pixellab": m.get("pixellab")}
     return _log(s, "design", round=d["round"])
@@ -160,7 +171,11 @@ def node_design_qa(ctx, s):
     from .qa_designer import DesignerQAAgent
     from .review import form_html
     d = s["design"]
-    rep = DesignerQAAgent(ctx.llm, ctx.paths).run(round_no=d["round"])
+    if d.get("error"):   # Designer가 끝나지 못한 차례: 검사 대신 오류를 사람 검토에 올린다
+        rep = {"target": "designer", "verdict": "fail", "issues": [{"severity": "high", "asset": "Designer", "problem": f"Designer가 끝나지 못함: {d['error']}",
+                                              "fix": "'고쳐서 다시 만들기'를 고르면 Designer부터 다시 한다 (Planner는 다시 하지 않는다)"}]}
+    else:
+        rep = DesignerQAAgent(ctx.llm, ctx.paths).run(round_no=d["round"])
     d["verdict"] = rep["verdict"]
     d["issues"] = [{k: i.get(k, "") for k in ("severity", "asset", "problem", "fix")} for i in rep.get("issues", [])][:80]
     d["qa_feedback"] = feedback_text(rep, d["round"] + 1)
@@ -206,9 +221,38 @@ def node_human_review(ctx, s, form: dict | None = None):
     return _log(s, "human_review", decision=route)
 
 
+DEV_FILES = ("index.html", "game.js", "sprite_definition.json")
+
+
+def keep_dev_code(paths) -> bool:
+    """STAIRS_KEEP_DEV=1 이면 Developer가 Claude를 부르지 않고 지금 게임 코드(output/dev_out)를 그대로 쓴다.
+    dev_out이 비어 있으면 마지막 빌드(output/build)에서 되살린다. 쓸 코드가 없으면 False (평소대로 만든다).
+    (긴 응답 하나가 13~15분에 끊기는 동안 Design · 사람 검토를 먼저 돌리려고 둔 스위치)"""
+    import os
+    import shutil
+    if os.environ.get("STAIRS_KEEP_DEV") != "1":
+        return False
+    out = paths.dev_out
+    if all((out / f).exists() for f in DEV_FILES):
+        return True
+    build = paths.build
+    src = {"index.html": build / "index.html", "game.js": build / "game.js",
+           "sprite_definition.json": build / "assets" / "sprite_definition.json"}
+    if not all(p.exists() for p in src.values()):
+        return False
+    out.mkdir(parents=True, exist_ok=True)
+    for name, p in src.items():
+        shutil.copy2(p, out / name)
+    log.info("[Developer] 지금 게임 코드를 마지막 빌드에서 되살림 → %s", out)
+    return True
+
+
 def node_developer(ctx, s):
     from .developer import DeveloperAgent
     v = s.setdefault("dev", {}); v.setdefault("round", 1)
+    if keep_dev_code(ctx.paths):
+        log.info("[Developer] STAIRS_KEEP_DEV=1: Claude를 부르지 않고 지금 게임 코드를 그대로 쓴다")
+        return _log(s, "developer", round=v["round"], kept=True)
     DeveloperAgent(ctx.llm, ctx.paths).run(feedback=v.get("next_feedback") or None, round_no=v["round"])
     return _log(s, "developer", round=v["round"])
 

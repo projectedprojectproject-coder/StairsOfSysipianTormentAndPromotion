@@ -1,0 +1,13 @@
+{
+ "w": 64,
+ "h": 96,
+ "params": {
+  "description": "cooler: a tall water dispenser, upright body with a blue-grey water jug on top, a small tap and a drip tray, standing on the floor. office floor props that stand on the floor, drawn in real-world proportions and sitting on the bottom edge of the frame, no characters. 16-bit side-view pixel art for a Korean office action game, dark corporate office mood, muted cold palette (slate grey #5A5F66, olive #8A9A5B, red accent #A13D3D, near-black #1E1F22, off-white #E8E6DF), single color dark outline, transparent background",
+  "w": 64,
+  "h": 96,
+  "no_background": true,
+  "seed": 1,
+  "view": "side",
+  "init": null
+ }
+}

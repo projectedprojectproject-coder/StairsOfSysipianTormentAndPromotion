@@ -1,0 +1,13 @@
+{
+ "w": 32,
+ "h": 48,
+ "params": {
+  "description": "blink: attack warning '!' (05-3 element 4). flat 2D bold exclamation mark '!' attack warning, X and Y axes only, no depth, no gradients, no anti-aliasing. Body in muted desaturated yellow (about #C2B665, close to the olive of the palette) with an off-white highlight pixel column, outline #1E1F22, no red. A thick tapered bar above and a square dot below. Both frames keep exactly the same position and size. 16-bit pixel art for a Korean office action game, palette slate #5A5F66, olive #8A9A5B, red #A13D3D, near-black #1E1F22, off-white #E8E6DF. Fix: warning: warning/blink 색 거리 161.0 (90 이하 목표) -> 컨셉 공격 예고 !의 색(참고: output/concept_refs/warning.png)에 맞춘다. Fix: warning/blink (예고 !): 컨셉 05-3의 예고 '!'는 노란색 느낌의 큰 느낌표다. Designer 것은 빨강, 흰색, 검정 외곽선이라 색 거리 161이다. 실루엣 겹침이 0.93이라 모양은 맞다. 붉은색은 rival이나 피격 표시와 섞일 수 있다. 깜빡임 2번째 프레임은 어두운 붉은 덩어리라 '!'로 읽히지 않는다. -> 느낌표 본체를 컨셉처럼 노란 계열(채도 낮은 황색, 밝은 면 한 단계)로 칠하고 외곽선은 #1E1F22로 한다. 깜빡임 꺼짐 프레임은 윤곽선만 남기거나 같은 모양을 어둡게 해서 '!'가 읽히게 한다",
+  "w": 32,
+  "h": 48,
+  "no_background": true,
+  "seed": 1,
+  "view": "side",
+  "init": null
+ }
+}

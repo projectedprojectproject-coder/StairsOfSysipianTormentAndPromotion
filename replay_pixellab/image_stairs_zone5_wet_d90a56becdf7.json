@@ -1,0 +1,13 @@
+{
+ "w": 176,
+ "h": 48,
+ "params": {
+  "description": "The same slab with exactly the same block proportions, with a thin pale blue water film along the top and three short water drips running down the front face. No fire, no glow, no sparks. Variant: warm gold slab. One stair step drawn as a single flat chunky platform slab with a rivet row, not a realistic staircase, filling the whole frame with the same proportions in every zone: a two-pixel lighter top band, a mid-tone front face with small dark rivets, and a shaded underside, only three or four flat shading steps, dark #1E1F22 outline. Zone colours: zone1 olive green #8A9A5B, zone2 cool slate grey-blue, zone3 tan brown, zone4 dark red #7A2A2E for the executive floor, zone5 warm gold for the CEO office. Completely flat 2D side view, no depth, no perspective, no 3D shading. 16-bit pixel art for a Korean office action game, dark corporate mood",
+  "w": 176,
+  "h": 48,
+  "no_background": true,
+  "seed": 1,
+  "view": "side",
+  "init": "466a43759e8e"
+ }
+}

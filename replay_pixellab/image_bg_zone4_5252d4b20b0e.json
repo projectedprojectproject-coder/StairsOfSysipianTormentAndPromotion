@@ -1,0 +1,13 @@
+{
+ "w": 320,
+ "h": 180,
+ "params": {
+  "description": "Floors 61 to 99, the executive floor as a flat front-on elevation: a long wall of identical dark blue-grey doors in a horizontal row, each with a red #A13D3D door frame and a small blank name plate, a horizontal red carpet band along the floor with olive-green carpet beside it, a row of small ceiling lights, a small dark window at the end. Dark, severe, cold. Completely flat 2D side view, no perspective, no depth, no 3D shading, no text, no people, no staircase. 16-bit pixel art for a Korean office action game, dark corporate mood, palette slate grey #5A5F66, olive #8A9A5B, red accent #A13D3D, near-black #1E1F22, off-white #E8E6DF. Full scene background",
+  "w": 320,
+  "h": 180,
+  "no_background": false,
+  "seed": 1,
+  "view": null,
+  "init": null
+ }
+}

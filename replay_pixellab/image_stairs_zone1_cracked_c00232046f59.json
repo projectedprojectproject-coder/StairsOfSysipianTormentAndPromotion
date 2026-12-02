@@ -1,0 +1,13 @@
+{
+ "w": 176,
+ "h": 48,
+ "params": {
+  "description": "The same step block with one thin dark jagged crack line running across the top band and front face, otherwise identical, very few tones, no glow, no fire, no sparks. Variant: olive #8A9A5B block with a brighter olive top band and rivet dots. One step of a stair climb drawn as a single flat chunky block platform (a block, not a realistic staircase), completely flat 2D front-on, filling the full frame width and height, about half the player's height. A bright top band across the upper part and a solid front face below it with a few rivet dots. Every zone uses exactly the same block proportions. Thick single-colour dark #1E1F22 outline, hard pixel edges, only a few shading tones per block, no broken fragments, no gaps",
+  "w": 176,
+  "h": 48,
+  "no_background": true,
+  "seed": 1,
+  "view": "side",
+  "init": "ef2981f2ec7b"
+ }
+}

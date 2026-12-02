@@ -26,8 +26,22 @@ class FrozenRules(unittest.TestCase):
     def test_changing_words_are_rejected_whatever_the_area(self):
         for t in ["패링 판정 시간을 0.3초로 늘린다", "하트를 5개로 늘림", "장애물 종류를 하나 추가",           # 메카닉
                   "주인공 머리 모양을 바꾼다", "rival 정장 색을 파랑으로 변경", "사람에게 얼굴을 다시 정한다",  # 캐릭터 디자인
-                  "엔딩 컷신 순서를 바꾼다", "인트로 자막을 새로 짠다", "줄거리를 바꿔 본다"]:                # 스토리보드
+                  "player 시트에 눈과 입을 추가한다", "민얼굴을 없앤다",                                         # 캐릭터 디자인 (얼굴)
+                  "엔딩 이야기를 바꾼다", "기승전결을 새로 짠다", "줄거리를 바꿔 본다",                          # 스토리보드 (큰 줄기)
+                  "순서는 그대로 두고 하트 수를 바꾼다",                                                       # 그대로 두는 절 뒤의 바꾸는 절
+                  "20층에 승급 심사를 넣는다", "승급 층을 공격 없는 층으로 만든다", "40층을 쉬어 가는 층으로"]:   # 요청하지 않은 승급 심사 장치
             self.assertTrue(check_task(task(t, touches=["art_quality"])), t)
+
+    def test_cutscenes_can_be_remade_keeping_the_rough_storyline(self):
+        for t in ["인트로 컷신의 장면 순서와 자막을 바꾼다", "엔딩 컷신 길이를 줄인다", "컷신 장면 그림을 게임 아트 그림체로 다시 그린다"]:
+            self.assertEqual(check_task(task(t, touches=["cutscene"], agent="designer_sprite")), [], t)
+
+    def test_keeping_or_following_a_rule_is_not_a_change(self):
+        for t in ["소리만 키우고 패링 판정 타이밍은 바꾸지 않는다", "화면 배치를 다듬는다. 새 위협·장애물을 더하거나 빼지 않는다",
+                  "눈·코·입·귀 같은 이목구비 픽셀을 없애고 체형은 그대로 둔다", "사람 시트를 민얼굴 규칙대로 바꾼다",
+                  "줄거리는 입사 → 구조조정 통보 → 간부 승급 → 명단 → CEO → 다시 1층을 따른다",
+                  "승급 층에는 승급 심사 장치를 넣지 않는다"]:   # '구조조정'의 '조정'은 바꾸는 말이 아니다
+            self.assertEqual(check_task(task(t, touches=["art_quality"], agent="designer_sprite")), [], t)
 
     def test_following_the_gdd_is_allowed(self):
         for t in ["깨진 막기 프레임을 다시 그린다", "효과음 크기를 줄여 음악과 구별", "컷신 해상도를 키운다",
@@ -78,7 +92,7 @@ class PlannerRun(unittest.TestCase):
         js = figma_script(enforce(json.loads(json.dumps(DEFAULT_PLAN))))
         self.assertIn("금기 — 바꿀 수 없는 것", js); self.assertIn("금기 (Taboos)", js)
         self.assertIn("plan.json (에이전트가 읽는 것)", js)
-        self.assertIn("패링 판정 0.20초", js); self.assertIn("민얼굴", js); self.assertIn("CUTSCENES", js)
+        self.assertIn("패링 판정 0.20초", js); self.assertIn("민얼굴", js); self.assertIn("기승전결", js)
         self.assertNotIn(".resize(w, 10)", js)   # 높이를 고정해 찌그러뜨리던 것
 
     def test_reading_from_figma_always_carries_taboos(self):
@@ -234,7 +248,7 @@ class RulesBackup(unittest.TestCase):
             self.assertIn("민얼굴", plan_context(p, "designer"))   # 백업 파일도 없으면 원본에서
             write_rules(p)
             ctx = plan_context(p, "developer")
-            self.assertIn("RULES.txt", ctx); self.assertIn("패링 판정 0.20초", ctx); self.assertIn("CUTSCENES", ctx)
+            self.assertIn("RULES.txt", ctx); self.assertIn("패링 판정 0.20초", ctx); self.assertIn("기승전결", ctx)
 
     def test_planner_writes_backup_and_planner_qa_checks_it(self):
         from stairs_agents.qa_planner import PlannerQAAgent

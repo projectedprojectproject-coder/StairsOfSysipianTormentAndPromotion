@@ -1,0 +1,13 @@
+{
+ "w": 320,
+ "h": 180,
+ "params": {
+  "description": "Practice mode background: an office seen straight from the side with no staircase. Back wall with a window, a fluorescent light, a round wall clock with no numbers, blank notices pinned up, grey partitions and dark monitors sized to match a 48-pixel-tall character, and a plain flat floor line at about 71 percent of the image height. The centre, from 39 to 61 percent of the width, stays empty and low-contrast. Flat 2D, no depth, no 3D shading. No people, no props on the floor, no text. 16-bit pixel art, dark corporate mood, muted cold palette (slate grey #5A5F66, olive #8A9A5B, red accent #A13D3D, near-black #1E1F22, off-white #E8E6DF)",
+  "w": 320,
+  "h": 180,
+  "no_background": false,
+  "seed": 1,
+  "view": null,
+  "init": null
+ }
+}

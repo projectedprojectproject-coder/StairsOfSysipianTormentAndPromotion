@@ -1,0 +1,10 @@
+{
+ "character_id": "f1aee108-4f32-4d6d-b36b-eda835a9e9e5",
+ "params": {
+  "description": "young Korean office worker (the hero, an anonymous everyman), slim build, short black hair, side view facing right. faceless: completely blank smooth skin-tone face with NO eyes, NO eyebrows, NO nose, NO mouth and NO ears, not even dots or shading marks for features. Realistic human anatomy: exactly one head on a short neck centred over the shoulders, two arms with two hands attached at the shoulders, two legs with two feet, 4-5 heads tall, simple pixel silhouette. Elbows bend only forward, knees bend only backward, hands, feet and head never detach from the body. Emotion is shown only by posture (shoulders, spine, head tilt). Same body proportions, hair shape, suit cut and ID badge position in every frame and every rank row; only suit colour and badge colour change per rank. Feet rest on the same bottom baseline in every frame and the body centre stays on the same x column. Transparent background. 16-bit side-view pixel art for a Korean office action game, dark corporate office mood, muted cold palette (slate grey #5A5F66, olive #8A9A5B, red accent #A13D3D, near-black #1E1F22, off-white #E8E6DF), single color dark outline. Outfit: dark green suit, green ID badge on the chest",
+  "w": 64,
+  "h": 96,
+  "view": "side",
+  "seed": 1
+ }
+}

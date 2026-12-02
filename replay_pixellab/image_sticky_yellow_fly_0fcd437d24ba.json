@@ -1,0 +1,13 @@
+{
+ "w": 48,
+ "h": 48,
+ "params": {
+  "description": "fly: 61층~ 포스트잇. 색이 남은 패링 횟수 (분홍 5, 파랑 4, 초록 3, 노랑 2, 흰색 1). Two frames: frame 1 the note flat with the top corner curling up, frame 2 rotated a few degrees with the bottom corner curling, same color and size in both. Variant: muted mustard ochre note (around #B8A55A, darkened, not bright), remaining parries 2. 16-bit pixel art sticky note (Post-it) flying toward the player, a near-square note with a slightly curled top edge and a darker adhesive strip, single color dark outline #1E1F22, transparent background. Colors are deliberately desaturated and darkened to sit inside the dark corporate palette (slate grey #5A5F66, olive #8A9A5B, red accent #A13D3D, near-black #1E1F22, off-white #E8E6DF), yet the five colors stay clearly different from each other in hue and brightness so the remaining parry count can be read by color alone",
+  "w": 48,
+  "h": 48,
+  "no_background": true,
+  "seed": 1,
+  "view": "side",
+  "init": null
+ }
+}

@@ -1,0 +1,13 @@
+{
+ "w": 160,
+ "h": 48,
+ "params": {
+  "description": "Game title logo parodying a corporate company logo. The Korean game title meaning 'Staircase of Promotion' (romanized Seunggeup-ui Gyedan) drawn as chunky pixel Hangul characters, off-white #E8E6DF with a near-black #1E1F22 outline, plus a short dull red #A13D3D underline or a small stair-step block emblem beside the title. Flat 2D side view, crisp hard pixel edges, no gradients, no depth, transparent background, nothing else besides the title. 16-bit pixel art, muted cold palette (slate grey #5A5F66, olive #8A9A5B, red accent #A13D3D, near-black #1E1F22, off-white #E8E6DF)",
+  "w": 160,
+  "h": 48,
+  "no_background": true,
+  "seed": 1,
+  "view": null,
+  "init": null
+ }
+}

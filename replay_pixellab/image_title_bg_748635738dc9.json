@@ -1,0 +1,13 @@
+{
+ "w": 320,
+ "h": 180,
+ "params": {
+  "description": "night city seen straight on, flat 2D side-on scene: a dark forest of tall near-black office towers in layered silhouettes with dim blue-grey windows, in the middle the tallest headquarters tower whose top floors alone glow with warm yellow-orange light, a perfectly horizontal straight street running across the whole bottom of the image with a flat kerb line and a few dark street lamps, deep navy #1E1F22 sky. No people, no depth lines, no slanted road. 16-bit pixel art, muted cold palette (slate grey #5A5F66, red accent #A13D3D, near-black #1E1F22, off-white #E8E6DF), single color dark outline, no characters, no text",
+  "w": 320,
+  "h": 180,
+  "no_background": false,
+  "seed": 1,
+  "view": null,
+  "init": null
+ }
+}

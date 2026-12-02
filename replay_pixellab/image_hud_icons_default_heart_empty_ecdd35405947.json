@@ -1,0 +1,13 @@
+{
+ "w": 48,
+ "h": 48,
+ "params": {
+  "description": "heart empty: the same heart shape in dark grey (#5A5F66 shadow step and #1E1F22 outline), flat, no highlight. minimal geometric flat 2D pixel HUD icons, X and Y axes only, no gradients, no gloss, no anti-aliasing, under 40 colors in the sheet, outline #1E1F22, palette: slate grey #5A5F66, olive #8A9A5B, red accent #A13D3D, near-black #1E1F22, off-white #E8E6DF. 16-bit pixel art for a Korean office action game. Fix: hud_icons: hud_icons/heart 색 거리 129.7 (90 이하 목표) -> 컨셉 하트의 색(참고: output/concept_refs/heart.png)에 맞춘다. Fix: hud_icons/heart: 컨셉 하트는 어두운 붉은색 평면 하트(#A13D3D 계열)다. Designer 것은 밝은 빨강에 흰 십자와 반짝이는 광택이 있어 색 거리 129.7이다. 화면 구석에서 위협 오브젝트보다 눈에 띄는 것도 문제다. -> 채움색을 #A13D3D, 그늘을 한 단계 어두운 붉은색, 밝은 면을 한 단계 밝은 붉은색으로 줄인다. 흰 십자와 광택 점은 없앤다. 빈 하트(broken)도 같은 팔레트의 어두운 회색으로 맞춘다.. Fix: player, rival, projectiles, hud_icons, props / 색 수: player 419색, projectiles 119색, props 83색, hud_icons 76색, rival 69색이다. 16비트 픽셀 느낌에 맞지 않고 player는 안티앨리어싱이나 그라데이션이 섞인 것으로 보인다. 일부러 꽉 채운 타일이 아니라 번짐이 원인이다. -> 03 팔레트 5색과 각 색의 밝은 면, 그늘 한 단계씩만 쓴다. player와 rival은 시트당 약 30색, 나머지는 40색 안을 목표로 한다. 프레임 가장자리의 반투. Fix: hud_icons: 76색 -> 명암 단계를 줄여 16비트 느낌을 지킨다",
+  "w": 48,
+  "h": 48,
+  "no_background": true,
+  "seed": 1,
+  "view": "side",
+  "init": null
+ }
+}

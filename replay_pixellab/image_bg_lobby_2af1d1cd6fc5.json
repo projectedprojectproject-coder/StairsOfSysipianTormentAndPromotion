@@ -1,0 +1,13 @@
+{
+ "w": 320,
+ "h": 180,
+ "params": {
+  "description": "05-2 lobby background: partition office with a fluorescent ceiling in a receding perspective grid of light panels, on the right wall a whiteboard with an empty 'STATISTICS' box (the game writes the records on top, leave the board face mostly blank), in the center a desk with a glowing desk lamp, a monitor and a seated worker seen from behind as a flat faceless dark suited silhouette (slate suit, plain head, no face visible), slate partitions around, cold dark mood with one warm lamp glow. The left side stays calm for the ID card UI and the bottom stays calm for the start button. Flat pixel shading, no gradients. 16-bit pixel art for a Korean office action game, palette slate grey #5A5F66, olive #8A9A5B, red accent #A13D3D, near-black #1E1F22, off-white #E8E6DF, single color dark outline. full scene background, no other characters",
+  "w": 320,
+  "h": 180,
+  "no_background": false,
+  "seed": 1,
+  "view": null,
+  "init": null
+ }
+}

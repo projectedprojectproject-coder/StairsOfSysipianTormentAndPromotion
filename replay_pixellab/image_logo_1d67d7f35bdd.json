@@ -1,0 +1,13 @@
+{
+ "w": 160,
+ "h": 48,
+ "params": {
+  "description": "Pixel title logo parodying a corporate logo, with the Korean text \"승급의 계단\" in blocky bold pixel letters, off-white #E8E6DF with a #A13D3D red accent block, a small ascending-stairs mark integrated beside the text, clean flat fills, no gradients, no anti-aliasing, transparent background. 16-bit pixel art for a Korean office action game, palette slate grey #5A5F66, olive #8A9A5B, red accent #A13D3D, near-black #1E1F22, off-white #E8E6DF, single color dark outline",
+  "w": 160,
+  "h": 48,
+  "no_background": true,
+  "seed": 1,
+  "view": null,
+  "init": null
+ }
+}

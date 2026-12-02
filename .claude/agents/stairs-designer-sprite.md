@@ -57,7 +57,7 @@ PixelLab(픽셀 아트 생성 AI)으로 이 하위 에이전트의 에셋을 다
 ## 반드시 지킬 것
 - 기획서(GDD), 공통 에셋 목록(ASSET_LIST), 원본 리소스 데이터베이스(원본리소스_DB.json)에 있는 내용만 근거로 삼는다.
 - 03 컬러 팔레트(#5A5F66, #8A9A5B, #A13D3D, #1E1F22, #E8E6DF)를 기본으로 쓰고, 명암용 중간색만 추가한다.
-- 캐릭터는 4~5등신, 단순화된 픽셀 실루엣. 표정은 그리지 않고 자세로 상태를 표현한다. 직급은 정장 색과 사원증 색으로만 구분한다.
+- 캐릭터는 PR #5 디자인 참고 시트의 비율(약 3.5등신), 단순화된 픽셀 실루엣. 표정은 그리지 않고 자세로 상태를 표현한다. 직급은 정장 색과 사원증 색으로만 구분한다.
 - 요청받은 에셋을 빠짐없이 만든다.
 - 게임 논리 해상도는 320x180이지만 에셋은 2배 밀도(pixel_scale 2)로 그린다. 프레임 크기는 player와 rival 32x48, projectiles와 hud_icons 24x24, warning 16x24, props 32x48, stairs 64x16(demo) 또는 88x24(demo_api), 이미지(title_bg, bg_zone1~5)는 640x360을 기준으로 한다. 게임은 이를 절반 크기로 그려 픽셀이 2배 촘촘해진다. 변형 이름과 애니메이션 이름은 ASSET_LIST와 정확히 같아야 한다.
 - 컨셉 이미지(data/concept/05-1_title.png, 05-3_play.png)의 구도와 색을 따른다.
@@ -194,24 +194,49 @@ class SpriteDesignerAgent:
         return {"sprites": sprites, "images": images}
 
     # ------------------------------------------------------------------ PixelLab
+    def reference(self, aid: str, an: str, w: int, h: int, variant: str | None = None):
+        """사람이 고른 참고 그림: data/reference/<시트>_<변형>_<동작>.png, 없으면 <시트>_<동작>.png
+        (PR #5 디자인 참고 data/design_reference에서 잘라 둔 것 — 예: stairs_zone2_cracked.png, projectiles_phone.png).
+        있으면 PixelLab에 시작 그림(init_image)으로 보내 그 모양을 따르게 한다. 없으면 None"""
+        from PIL import Image
+        base = self.paths.root / "data" / "reference"
+        f = next((c for c in ([base / f"{aid}_{variant}_{an}.png"] if variant else []) + [base / f"{aid}_{an}.png"] if c.exists()), None)
+        if f is None:
+            return None
+        img = Image.open(f).convert("RGBA")
+        if img.size != (w, h):
+            img = img.resize((w, h), Image.NEAREST)
+        log.info("[Designer/Sprite] 참고 그림을 시작 그림으로 씀: %s.%s ← %s", aid, an, f.name)
+        return img
+
     def run_pixellab(self, out, plan: dict, pl) -> dict:
         """설계표대로 PixelLab에서 바탕 그림을 만든다. 돌려줌: {"base": 시트마다 바탕(캐릭터 id·첫 프레임), "images": 배경 매니페스트}"""
         from PIL import Image
-        jobs = {}
+        from .pixellab_plan import DERIVE, SAME_BODY
+        jobs, later = {}, []
         with ThreadPoolExecutor(max_workers=6) as ex:
             for aid, sh in plan["sheets"].items():
                 fw, fh = sh["frame_w"], sh["frame_h"]
                 for v, vdesc in sh["variants"].items():
+                    if sh["kind"] == "character" and aid in SAME_BODY and SAME_BODY[aid][0] in plan["sheets"]:
+                        continue   # 주인공 캐릭터를 그대로 쓴다 (아래)
                     if sh["kind"] == "character":
                         d = sh["description"] + (f". Outfit: {vdesc}" if vdesc else "")
                         jobs[(aid, v, None)] = ex.submit(pl.character, f"{aid}_{v}", d, fw * 2, fh * 2)
                     else:
                         for an, a in sh["animations"].items():
                             d = f"{a['description']}. {('Variant: ' + vdesc + '. ') if vdesc else ''}{sh['description']}"
-                            jobs[(aid, v, an)] = ex.submit(pl.image, f"{aid}_{v}_{an}", d, fw * 2, fh * 2)
+                            ref = self.reference(aid, an, fw * 2, fh * 2, v)
+                            if ref is None and (aid, an) in DERIVE and DERIVE[(aid, an)] in sh["animations"]:
+                                later.append((aid, v, an, d)); continue   # 참고 그림이 없으면 같은 물건 그림에서
+                            jobs[(aid, v, an)] = ex.submit(pl.image, f"{aid}_{v}_{an}", d, fw * 2, fh * 2, True, 1, "side", ref)
             for iid, im in plan["images"].items():
                 jobs[("__image__", iid, None)] = ex.submit(pl.image, iid, im["description"], im["w"], im["h"], im.get("no_background", False), 1, None)
             res = {k: f.result() for k, f in jobs.items()}
+        for aid, v, an, d in later:   # 파생 그림: 같은 시트의 다른 그림을 시작 그림으로 (같은 물건으로 보이게)
+            sh = plan["sheets"][aid]; src = DERIVE[(aid, an)]
+            log.info("[Designer/Sprite] %s.%s ← %s 그림에서 만든다 (같은 물건)", aid, an, src)
+            res[(aid, v, an)] = pl.image(f"{aid}_{v}_{an}", d, sh["frame_w"] * 2, sh["frame_h"] * 2, True, 1, "side", res[(aid, v, src)])
         base, images = {}, {}
         for (aid, v, an), r in res.items():
             if aid == "__image__":
@@ -224,6 +249,12 @@ class SpriteDesignerAgent:
                 b[v] = {"character_id": cid, "first": fit_frame(img, sh["frame_w"], sh["frame_h"]), "raw": img}
             else:
                 b.setdefault(v, {})[an] = {"first": fit_frame(r, sh["frame_w"], sh["frame_h"]), "raw": r}
+        for aid, (src, sv, _) in SAME_BODY.items():   # 같은 몸: 주인공 캐릭터 id와 바탕 그림 (정장 색은 시트를 묶은 뒤 바꾼다)
+            if aid in plan["sheets"] and src in base and sv in base[src]:
+                sh = plan["sheets"][aid]; raw = base[src][sv]["raw"]
+                base[aid] = {v: {"character_id": base[src][sv]["character_id"], "first": fit_frame(raw, sh["frame_w"], sh["frame_h"]), "raw": raw}
+                             for v in sh["variants"]}
+                log.info("[Designer/Sprite] %s: %s(%s) 캐릭터를 그대로 쓴다 (디자인 통일)", aid, src, sv)
         log.info("[Designer/Sprite] PixelLab 바탕 그림: 시트 %d종, 배경 %d장", len(base), len(images))
         return {"base": base, "images": images}
 ```
@@ -1154,4 +1185,259 @@ def main(argv=None) -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
+```
+
+### `stairs_agents/recolour.py`
+
+```python
+"""같은 몸, 다른 정장: 주인공(player) 그림의 정장 색만 다른 색으로 바꾼다 (경쟁 사원 · 행인을 주인공에서 만든다).
+
+정장 색 찾기: 프레임마다 몸통·다리 띠(키의 35~95%)에서 피부(붉은 기) · 외곽선과 머리카락(아주 어두움) · 셔츠(아주 밝음)를 뺀 색.
+그 색들과 같은 색(거리 SAME 안)의 픽셀을 목표 색의 명암 단계로 바꾼다. 밝기 비율을 지켜 음영은 그대로 남는다.
+"""
+from __future__ import annotations
+
+SAME = 14   # 정장 색으로 볼 색 거리
+HEAD = 0.27  # 키의 위쪽 이만큼은 머리라 바꾸지 않는다
+
+
+def _lum(c):
+    return 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]
+
+
+def _is_suit(c) -> bool:
+    r, g, b = c[:3]
+    L = _lum(c)
+    if L > 200 or L < 20:          # 셔츠 · 빛 · 가장 어두운 외곽선
+        return False
+    if L < 38 and b < r + 8:       # 어두운데 푸른 기가 없으면 외곽선 · 검은 머리 (남색 바지는 남는다)
+        return False
+    if r > b + 22 and r >= g:      # 피부 · 갈색 · 붉은 것
+        return False
+    return True
+
+
+def suit_colours(img, frame_w: int, frame_h: int) -> set:
+    """시트(행=변형, 열=프레임)의 프레임마다 몸통 띠에서 정장 색을 모은다"""
+    px = img.load(); out = set()
+    for fy in range(0, img.height, frame_h):
+        for fx in range(0, img.width, frame_w):
+            ys = [y for y in range(fy, fy + frame_h) for x in range(fx, fx + frame_w) if px[x, y][3] > 0]
+            if not ys:
+                continue
+            top, bot = min(ys), max(ys); h = bot - top + 1
+            for y in range(top + int(h * 0.35), top + int(h * 0.95)):
+                for x in range(fx, fx + frame_w):
+                    c = px[x, y]
+                    if c[3] > 0 and _is_suit(c):
+                        out.add(c[:3])
+    return out
+
+
+def recolour(img, frame_w: int, frame_h: int, target: tuple):
+    """정장 색을 target(RGB)의 명암으로 바꾼 새 그림을 돌려준다"""
+    img = img.convert("RGBA").copy()
+    suit = suit_colours(img, frame_w, frame_h)
+    if not suit:
+        return img
+    ref = sorted(_lum(c) for c in suit)[len(suit) // 2] or 1
+    px = img.load(); cache = {}
+    head = set()   # 프레임마다 키의 위 27%(머리 · 머리카락)는 바꾸지 않는다
+    for fy in range(0, img.height, frame_h):
+        for fx in range(0, img.width, frame_w):
+            ys = [y for y in range(fy, fy + frame_h) for x in range(fx, fx + frame_w) if px[x, y][3] > 0]
+            if ys:
+                top = min(ys); cut = top + int((max(ys) - top + 1) * HEAD)
+                head.update((x, y) for y in range(fy, cut) for x in range(fx, fx + frame_w))
+    for y in range(img.height):
+        for x in range(img.width):
+            c = px[x, y]
+            if c[3] == 0 or (x, y) in head:
+                continue
+            k = c[:3]
+            if k not in cache:
+                hit = _is_suit(k) and any(sum((a - b) ** 2 for a, b in zip(k, s)) <= SAME * SAME for s in suit)
+                f = _lum(k) / ref
+                cache[k] = tuple(max(0, min(255, round(t * f))) for t in target) if hit else None
+            if cache[k] is not None:
+                px[x, y] = cache[k] + (c[3],)
+    return img
+```
+
+### `stairs_agents/designer_cutscene.py`
+
+```python
+"""Designer › 컷신 그림 (사람이 정함 2026-12-02: 컷신 그림을 게임 아트로 다시 그린다).
+
+컷신(intro · runstart · ending)의 그림 — 시트 cs_hero · cs_paper · cs_fx · cs_boom · cs_button · cs_hand 와 배경 cs_* — 을
+PixelLab 이전 그림(data/reference/pre_pixellab, Unity 판이 쓰는 그림)을 시작 그림(init_image)으로 삼아 PixelLab으로 다시 그린다.
+ - 시작 그림의 구도를 따르므로 장면 · 순서 · 이야기의 큰 줄기(기승전결)는 그대로다 (금기: 스토리보드).
+ - 사람은 민얼굴, 옆에서 본 납작한 2D, 게임과 같은 16비트 픽셀 · 03 팔레트.
+ - PixelLab 크기 한도(400px)를 넘는 그림은 절반으로 줄여 그리고 가장 가까운 픽셀로 키운다.
+결과는 design_out에 같은 파일 이름 · 같은 프레임 배치로 저장하고 manifest(sprites · images)에 넣는다 — 게임 코드의 정의와 그대로 맞는다.
+PixelLab을 쓸 수 없으면(오류) 그 그림은 넘기고, Publisher가 PixelLab 이전 파일로 채운다.
+"""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+from PIL import Image
+
+from .pixellab_plan import PERSON, STYLE
+from .util import log
+
+REFERENCE = ("data", "reference", "pre_pixellab")
+MAX = 400
+WHAT = {   # 장면 이름 → 무엇을 그린 그림인지 (구도는 시작 그림이 정한다)
+    "cs_hero": "the hero office worker in different story poses", "cs_paper": "a restructuring notice paper held up",
+    "cs_fx": "small cutscene effects: sparks, dust, speed lines", "cs_boom": "a cartoon explosion burst",
+    "cs_button": "a big red button", "cs_hand": "a hand reaching to press a button",
+    "cs_office_night": "an empty office at night", "cs_office_fg": "office desks in the foreground",
+    "cs_desk_close": "a close-up of an office desk", "cs_desk_morning": "an office desk in the morning",
+    "cs_rage_bg": "a dramatic red background for an angry moment", "cs_window_tall": "a tall office window with the city outside",
+    "cs_ceo_room": "the CEO office", "cs_tower_night": "the company tower at night",
+    "cs_office_morning": "the office in the morning", "cs_office_morning_fg": "office foreground in the morning",
+    "cs_ceo_fg": "the CEO office foreground", "cs_button_close": "a close-up of the big red button",
+}
+PEOPLE = {"cs_hero", "cs_hand"}
+
+
+def _desc(name: str) -> str:
+    who = (" " + PERSON) if name in PEOPLE else " Any people are " + PERSON
+    return (f"Cutscene art for a Korean office story: {WHAT.get(name, name)}. Keep the exact composition, layout and story moment "
+            f"of the start image, redraw it in the game's art style.{who}. Completely flat 2D side view, no depth, no text or letters. {STYLE}")
+
+
+def _fit(img: Image.Image, w: int, h: int) -> tuple[Image.Image, int]:
+    """PixelLab 한도에 맞게 줄인 시작 그림과 그 배율"""
+    k = 1
+    while w // k > MAX or h // k > MAX:
+        k *= 2
+    return img.resize((max(16, w // k), max(16, h // k)), Image.NEAREST), k
+
+
+def run_pixellab(root: Path, out: Path, pl, workers: int = 6) -> dict:
+    from concurrent.futures import ThreadPoolExecutor
+    ref = root.joinpath(*REFERENCE)
+    try:
+        d = json.loads((ref / "sprite_definition.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {"sprites": {}, "images": {}}
+    jobs = {}   # (종류, id, 칸) → future
+    sheets = {}
+    with ThreadPoolExecutor(max_workers=workers) as ex:
+        for sid, sp in d.get("sprites", {}).items():
+            if not sid.startswith("cs_") or not (ref / sp["file"]).exists():
+                continue
+            src = Image.open(ref / sp["file"]).convert("RGBA"); fw, fh = sp["frame_w"], sp["frame_h"]; sheets[sid] = (sp, src)
+            for row in range(src.height // fh):
+                for col in range(src.width // fw):
+                    frame = src.crop((col * fw, row * fh, (col + 1) * fw, (row + 1) * fh))
+                    if frame.getbbox():
+                        init, _ = _fit(frame, fw, fh)
+                        jobs[("s", sid, (row, col))] = ex.submit(pl.image, f"{sid}_{row}_{col}", _desc(sid), init.width, init.height, True, 1, "side", init)
+        for iid, im in d.get("images", {}).items():
+            if not iid.startswith("cs_") or not (ref / im["file"]).exists():
+                continue
+            src = Image.open(ref / im["file"]).convert("RGBA"); init, _ = _fit(src, src.width, src.height)
+            jobs[("i", iid, src.size)] = ex.submit(pl.image, iid, _desc(iid), init.width, init.height, False, 1, None, init)
+        res = {}
+        for key, f in jobs.items():
+            try:
+                res[key] = f.result()
+            except Exception as e:   # PixelLab 오류는 그 그림만 넘긴다 (Publisher가 PixelLab 이전 파일로)
+                log.warning("[Designer/Cutscene] %s 실패, 넘김: %s", key[1], str(e)[:120])
+    sprites, images = {}, {}
+    for sid, (sp, src) in sheets.items():
+        cells = {k[2]: v for k, v in res.items() if k[0] == "s" and k[1] == sid}
+        need = sum(1 for k in jobs if k[0] == "s" and k[1] == sid)
+        if len(cells) != need:   # 한 칸이라도 실패하면 시트를 통째로 PixelLab 이전 파일에 맡긴다
+            continue
+        fw, fh = sp["frame_w"], sp["frame_h"]; sheet = Image.new("RGBA", src.size, (0, 0, 0, 0))
+        for (row, col), got in cells.items():
+            sheet.alpha_composite(got.convert("RGBA").resize((fw, fh), Image.NEAREST), (col * fw, row * fh))
+        sheet.save(out / sp["file"])
+        sprites[sid] = {k2: sp[k2] for k2 in ("file", "frame_w", "frame_h", "variants", "animations")} | {"native_density": True}
+    for (kind, iid, size), got in res.items():
+        if kind != "i":
+            continue
+        im = d["images"][iid]; got.convert("RGBA").resize(size, Image.NEAREST).save(out / im["file"])
+        images[iid] = {k2: im[k2] for k2 in ("file", "w", "h", "density") if k2 in im}
+    log.info("[Designer/Cutscene] 컷신 그림: 시트 %d종, 배경 %d장 (PixelLab 요청 %d개, PixelLab 이전 그림을 시작 그림으로)",
+             len(sprites), len(images), len(jobs))
+    return {"sprites": sprites, "images": images}
+```
+
+### `stairs_agents/design_reference.py`
+
+```python
+"""PR #5 디자인 참고 시트 (data/design_reference — README 참고)를 Designer와 Designer QA가 쓰게 한다 (사람이 정함 2026-12-02).
+
+사람이 정한 쓰임:
+ - 사람(characters): 그대로 따른다 — 색 · 옷 · 실루엣 · 비율. 8방향 띠에서 동쪽(오른쪽을 봄, 3번째 칸)이 게임의 옆모습.
+ - 물건 · 소품 · 계단(items · stairs): 그대로 따른다 — data/reference/<시트>_<동작>.png · stairs_<구역>_<동작>.png로 잘라 두었고
+   PixelLab 시작 그림(init_image)이 된다. 계단 zone4 · zone5는 이름으로 맞춘다 (참고의 층 범위는 쓰지 않는다).
+ - 배경(backgrounds): 분위기 참고만 — 시작 그림으로 쓰지 않는다 (원근이 있는 그림이라 옆모습 게임 배경과 다르다).
+Claude(설계표 쓰기 · Designer QA 검토)에게는 이 그림들을 보기 좋게 키우거나 줄인 사본으로 보여 준다.
+"""
+from __future__ import annotations
+
+from pathlib import Path
+
+DIR = ("data", "design_reference")
+RANK_FILE = {"사원": "player_sawon", "대리": "player_daeri", "과장": "player_gwajang", "간부": "player_gandbu", "CEO": "player_CEO"}
+EAST = 2   # 8방향 띠: 남 → 남동 → 동 → 동북 → 북 → 북서 → 서 → 남서
+
+
+def char_east(root: Path, aid: str, variant: str | None = None):
+    """사람 참고의 옆모습(동쪽) 한 칸. 없으면 None"""
+    from PIL import Image
+    name = RANK_FILE.get(variant or "사원", "player_sawon") if aid == "player" else aid
+    f = root.joinpath(*DIR, "characters", f"{name}_8dir.png")
+    if not f.exists():
+        return None
+    im = Image.open(f).convert("RGBA"); w = im.width // 8
+    return im.crop((EAST * w, 0, (EAST + 1) * w, im.height))
+
+
+def review_images(root: Path, out: Path) -> list[str]:
+    """Claude에게 보여 줄 참고 그림: 사람 띠(4배) · 물건 모음(4배) · 계단 띠(4배) · 배경 축소본(분위기). 돌려줌: 파일 경로 목록"""
+    from PIL import Image
+    src = root.joinpath(*DIR)
+    if not src.exists():
+        return []
+    out.mkdir(parents=True, exist_ok=True)
+    paths = []
+
+    def strip(files, name, z=4, pad=4):
+        ims = [Image.open(f).convert("RGBA") for f in files]
+        if not ims:
+            return
+        W = max(i.width for i in ims) * z; H = sum(i.height * z + pad for i in ims)
+        c = Image.new("RGBA", (W, H), (60, 62, 68, 255)); y = 0
+        for i in ims:
+            c.alpha_composite(i.resize((i.width * z, i.height * z), Image.NEAREST), (0, y)); y += i.height * z + pad
+        c.save(out / name); paths.append(str(out / name))
+    strip(sorted((src / "characters").glob("*.png")), "ref_characters.png")
+    items = sorted((src / "items").glob("*.png"))
+    if items:
+        ims = [Image.open(f).convert("RGBA") for f in items]; z = 4
+        W = sum(i.width * z + 8 for i in ims); H = max(i.height for i in ims) * z
+        c = Image.new("RGBA", (W, H), (60, 62, 68, 255)); x = 0
+        for i in ims:
+            c.alpha_composite(i.resize((i.width * z, i.height * z), Image.NEAREST), (x, 0)); x += i.width * z + 8
+        c.save(out / "ref_items.png"); paths.append(str(out / "ref_items.png"))
+    strip(sorted((src / "stairs").glob("*.png")), "ref_stairs.png")
+    for f in sorted((src / "backgrounds").glob("*.png")):
+        im = Image.open(f).convert("RGB"); im.thumbnail((640, 360))
+        p = out / f"ref_mood_{f.stem}.png"; im.save(p); paths.append(str(p))
+    return paths
+
+
+NOTE = ("# 첨부한 그림 (PR #5 디자인 참고, data/design_reference)\n"
+        "- ref_characters: 사람 8방향 띠 (사원 · 대리 · 과장 · 간부 · CEO · 경쟁 사원 · 행인). 그대로 따른다: 색 · 정장 · 실루엣 · 비율. "
+        "게임은 옆모습(3번째 칸, 오른쪽을 봄)만 쓴다. 민얼굴 · 같은 몸 규칙은 금기라 그대로다.\n"
+        "- ref_items · ref_stairs: 물건 · 소품 · 계단 그대로 따른다 (시작 그림으로도 보낸다). 계단은 구역 이름으로 맞춘다 (zone4 임원층 · zone5 CEO실).\n"
+        "- ref_mood_*: 구역 배경의 분위기 · 색만 참고한다 (원근이 있는 그림이다 — 게임 배경은 옆에서 본 납작한 2D로 그린다).")
 ```

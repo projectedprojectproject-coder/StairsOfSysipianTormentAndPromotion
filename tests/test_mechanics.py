@@ -26,10 +26,14 @@ class ValidateTest(unittest.TestCase):
         del spec["floors"][49]
         self.assertTrue(any("floors" in p for p in validate(spec)))
 
-    def test_review_floor_with_attacks_fails(self):
+    def test_promotion_review_gimmick_fails(self):
+        # 금기: 요청하지 않은 승급 심사 장치 (심사 표시 · 공격 없는 쉬는 층)
         spec = replay_spec()
-        spec["floors"][39]["attackInterval"] = 1.0
-        self.assertTrue(any("40층" in p for p in validate(spec)))
+        spec["floors"][39]["review"] = True
+        self.assertTrue(any("40층" in p and "승급 심사" in p for p in validate(spec)))
+        spec = replay_spec()
+        spec["floors"][19]["attackInterval"] = None
+        self.assertTrue(any("20층" in p and "공격이 없음" in p for p in validate(spec)))
 
     def test_threat_too_early_fails(self):
         spec = replay_spec()

@@ -1,0 +1,13 @@
+{
+ "w": 48,
+ "h": 48,
+ "params": {
+  "description": "a closed brown leather briefcase, wider than tall, flat side-on outline, small handle on top and two metal clasps, one highlight line, no text. single flying or falling office item, drawn completely flat in 2D as a side-on or front-on outline, no depth, no perspective, no 3D shading, no text, no letters. Only three tones per object (base, shadow, highlight), no blended in-between pixels. 16-bit pixel art for an office action game, dark corporate mood, muted cold palette (slate grey #5A5F66, olive #8A9A5B, red accent #A13D3D, near-black #1E1F22, off-white #E8E6DF), single colour dark outline",
+  "w": 48,
+  "h": 48,
+  "no_background": true,
+  "seed": 1,
+  "view": "side",
+  "init": null
+ }
+}

@@ -1,0 +1,13 @@
+{
+ "w": 320,
+ "h": 180,
+ "params": {
+  "description": "open-plan office, flat 2D side-on scene with a straight horizontal floor line: a long row of desks with monitors and office chairs, a green potted plant and a red coffee mug on a desk, exposed pipes and fluorescent strips on the ceiling, a wide window band showing a pale grey city skyline, cold blue-grey mood. No staircase, no depth lines. 16-bit pixel art, muted cold palette (slate grey #5A5F66, olive #8A9A5B, red accent #A13D3D, near-black #1E1F22, off-white #E8E6DF), single color dark outline, no characters, no text",
+  "w": 320,
+  "h": 180,
+  "no_background": false,
+  "seed": 1,
+  "view": null,
+  "init": null
+ }
+}

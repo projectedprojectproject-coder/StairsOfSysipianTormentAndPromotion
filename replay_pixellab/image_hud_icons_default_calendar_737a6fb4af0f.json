@@ -1,0 +1,13 @@
+{
+ "w": 48,
+ "h": 48,
+ "params": {
+  "description": "A small wall calendar page with a red top strip and two binder rings, blank grid squares and no numbers. Minimal geometric pixel HUD icons, each a completely flat 2D front-facing shape with a dark #1E1F22 outline, no depth, no perspective, no 3D shading, no letters or numbers, few flat shading steps, palette slate grey #5A5F66, olive #8A9A5B, red accent #A13D3D, near-black #1E1F22, off-white #E8E6DF. 16-bit pixel art for a Korean office action game",
+  "w": 48,
+  "h": 48,
+  "no_background": true,
+  "seed": 1,
+  "view": "side",
+  "init": null
+ }
+}

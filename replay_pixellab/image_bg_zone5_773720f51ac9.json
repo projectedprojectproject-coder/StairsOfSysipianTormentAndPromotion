@@ -1,0 +1,13 @@
+{
+ "w": 320,
+ "h": 180,
+ "params": {
+  "description": "100층 CEO실, 유일한 따뜻한 조명 (03): the CEO room, a huge desk and a high-backed empty chair seen from the side, floor-to-ceiling window with the city far below, the only warm amber lamp light in the whole game, golden glow on dark wood, still dark and lonely, empty centre for gameplay. 16-bit side-view pixel art for a Korean office action game, dark corporate office mood, muted cold palette (slate grey #5A5F66, olive #8A9A5B, red accent #A13D3D, near-black #1E1F22, off-white #E8E6DF), single color dark outline. full scene background, no people, no characters",
+  "w": 320,
+  "h": 180,
+  "no_background": false,
+  "seed": 1,
+  "view": null,
+  "init": null
+ }
+}

@@ -1,0 +1,13 @@
+{
+ "w": 176,
+ "h": 48,
+ "params": {
+  "description": "the plain darker body of the stair block only, one flat solid slab in the zone colour with the same outline and size as the full block, no top band. Variant: dark crimson red block (executive floors) with a slightly chipped worn top edge, red top band. one chunky stair block, a single flat slab that fills the whole frame width and height, drawn flat 2D from the side like a simple game platform block and not a realistic staircase; a lighter top band for the tread on the top third and a darker body on the lower two thirds, a few small rivet dots on the body, thick dark outline; every zone and every variant uses exactly the same block silhouette and the same band-to-body proportion; 16-bit pixel art, dark corporate mood, no depth, no volume shading, no text",
+  "w": 176,
+  "h": 48,
+  "no_background": true,
+  "seed": 1,
+  "view": "side",
+  "init": "8b8273535a21"
+ }
+}

@@ -1,0 +1,13 @@
+{
+ "w": 320,
+ "h": 180,
+ "params": {
+  "description": "floors 41-60, an empty meeting room seen from the side: one long bare table, rows of empty chairs, a blank projector screen on the far wall, a dark window, a single cold overhead light, large empty space, lonely and silent mood. Flat 2D side-view layers, no characters, no text. 16-bit pixel art, muted cold palette (slate grey #5A5F66, olive #8A9A5B, red accent #A13D3D, near-black #1E1F22, off-white #E8E6DF), single colour dark outline",
+  "w": 320,
+  "h": 180,
+  "no_background": false,
+  "seed": 1,
+  "view": null,
+  "init": null
+ }
+}

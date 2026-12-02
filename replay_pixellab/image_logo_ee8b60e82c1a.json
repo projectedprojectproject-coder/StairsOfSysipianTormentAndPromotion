@@ -1,0 +1,13 @@
+{
+ "w": 160,
+ "h": 48,
+ "params": {
+  "description": "Game title logo in the earlier pre-PixelLab style: a corporate-emblem parody on a transparent background. A small blocky square emblem with an ascending stair-step shape in red #A13D3D on the left, beside heavy chunky off-white #E8E6DF pixel lettering of the four-syllable Korean title romanised as Seunggeup-ui Gyedan, with a dark #1E1F22 outline and a slate grey #5A5F66 drop shadow, flat and clean. Completely flat 2D, no depth, no perspective, no 3D shading. 16-bit pixel art for a Korean office action game, dark corporate mood",
+  "w": 160,
+  "h": 48,
+  "no_background": true,
+  "seed": 1,
+  "view": null,
+  "init": null
+ }
+}

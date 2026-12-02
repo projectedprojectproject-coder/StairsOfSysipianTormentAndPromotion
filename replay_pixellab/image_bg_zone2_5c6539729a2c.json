@@ -1,0 +1,13 @@
+{
+ "w": 320,
+ "h": 180,
+ "params": {
+  "description": "floors 21 to 40, a wide open-plan office seen from the side: long shared desks in a row, dark monitors, a big window wall with a night city skyline, ceiling light strips, a muted olive-grey tint, busy but joyless. Calm in the middle so the stairs read clearly. Flat 2D, X and Y axes only, no depth, no perspective, no 3D shading. 16-bit pixel art for a Korean office action game, dark corporate office mood, muted cold palette (slate grey #5A5F66, olive #8A9A5B, red accent #A13D3D, near-black #1E1F22, off-white #E8E6DF), single colour dark outline. full scene background, no people, no text",
+  "w": 320,
+  "h": 180,
+  "no_background": false,
+  "seed": 1,
+  "view": null,
+  "init": null
+ }
+}

@@ -1,0 +1,13 @@
+{
+ "w": 320,
+ "h": 180,
+ "params": {
+  "description": "Practice mode background: a stair-less office seen from the side. A flat back wall with a window, a fluorescent ceiling light, a wall clock and a few pinned notices; slate partitions and a monitor at the hero's height; a flat floor line exactly at y 256 in the 640x360 image (feet height), the floor drawn as a plain horizontal band below it. The center area x 250~390 (640x360 coordinates) must be left empty and calm for the hero; the game adds props on the floor. Flat pixel shading, no gradients. 16-bit side-view pixel art for a Korean office action game, palette slate grey #5A5F66, olive #8A9A5B, red accent #A13D3D, near-black #1E1F22, off-white #E8E6DF, single color dark outline. full scene background, no characters",
+  "w": 320,
+  "h": 180,
+  "no_background": false,
+  "seed": 1,
+  "view": null,
+  "init": null
+ }
+}

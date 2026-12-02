@@ -1,0 +1,15 @@
+{
+ "w": 320,
+ "h": 180,
+ "params": {
+  "description": "Lobby background: a wide open-plan cubicle office seen flat from the side, drawn at small human scale for 24 pixel tall characters: office chairs only 14 pixels tall, desks 11 pixels tall, monitors 6 pixels, potted plants 12 pixels, all furniture standing on one floor line near the bottom. A thin ceiling strip with long fluorescent tubes at the very top, a tall plain back wall with a row of large dark night windows, many small cubicle rows in the distance, one blank whiteboard on the right wall, one desk with a warm glowing lamp, empty chairs. Cool blue-grey with one warm lamp glow. The left side and the bottom stay simple and dark because interface elements cover them. Completely flat 2D side view, no perspective, no depth, no 3D shading, no text, no people. 16-bit pixel art for a Korean office action game, dark corporate mood, palette slate grey #5A5F66, olive #8A9A5B, red accent #A13D3D, near-black #1E1F22, off-white #E8E6DF. Full scene background",
+  "w": 320,
+  "h": 180,
+  "no_background": false,
+  "seed": 2,
+  "view": null,
+  "init": "9c7664a68de3",
+  "init_strength": 130,
+  "guidance": 9
+ }
+}

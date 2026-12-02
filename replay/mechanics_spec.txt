@@ -477,9 +477,11 @@
       "floor": 20,
       "stairs": 6,
       "drainMult": 0,
-      "attackInterval": null,
-      "mix": {},
-      "review": true
+      "attackInterval": 1.168,
+      "mix": {
+        "paper": 1.0
+      },
+      "review": false
     },
     {
       "floor": 21,
@@ -694,9 +696,12 @@
       "floor": 40,
       "stairs": 6,
       "drainMult": 0,
-      "attackInterval": null,
-      "mix": {},
-      "review": true
+      "attackInterval": 1.063,
+      "mix": {
+        "paper": 0.5,
+        "rival": 0.5
+      },
+      "review": false
     },
     {
       "floor": 41,
@@ -927,9 +932,13 @@
       "floor": 60,
       "stairs": 6,
       "drainMult": 0,
-      "attackInterval": null,
-      "mix": {},
-      "review": true,
+      "attackInterval": 1.011,
+      "mix": {
+        "paper": 0.3,
+        "rival": 0.3,
+        "clipboard": 0.4
+      },
+      "review": false,
       "ending": "normal"
     },
     {

@@ -1,0 +1,59 @@
+{
+ "file": "projectiles.png",
+ "frame_w": 32,
+ "frame_h": 32,
+ "variants": {
+  "default": 0
+ },
+ "animations": {
+  "document": {
+   "frames": [
+    0,
+    1
+   ],
+   "fps": 6
+  },
+  "clipboard": {
+   "frames": [
+    2,
+    3
+   ],
+   "fps": 6
+  },
+  "phone": {
+   "frames": [
+    4,
+    5
+   ],
+   "fps": 6
+  },
+  "monitor": {
+   "frames": [
+    6,
+    7
+   ],
+   "fps": 6
+  },
+  "coffee": {
+   "frames": [
+    8,
+    9
+   ],
+   "fps": 6
+  },
+  "suitcase": {
+   "frames": [
+    10,
+    11
+   ],
+   "fps": 6
+  },
+  "suitcase_open": {
+   "frames": [
+    12,
+    13
+   ],
+   "fps": 6
+  }
+ }
+}

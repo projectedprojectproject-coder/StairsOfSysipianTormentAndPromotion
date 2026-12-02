@@ -1,0 +1,13 @@
+{
+ "w": 320,
+ "h": 180,
+ "params": {
+  "description": "Practice mode background: a plain office hall without stairs seen from the side. The wall has a window, fluorescent lights, a round clock with no numbers, and blank pinned notices. Partitions and monitors match the hero's height, and the floor line sits at about y 256 of 360 (at 2x density). Keep the centre area from x 250 to 390 empty and calm. Props are added later by the game. 16-bit flat 2D pixel art for a Korean office action game, dark corporate office mood, muted cold palette (slate grey #5A5F66, olive #8A9A5B, red accent #A13D3D, near-black #1E1F22, off-white #E8E6DF), single color dark outline. No people, no text",
+  "w": 320,
+  "h": 180,
+  "no_background": false,
+  "seed": 1,
+  "view": null,
+  "init": null
+ }
+}

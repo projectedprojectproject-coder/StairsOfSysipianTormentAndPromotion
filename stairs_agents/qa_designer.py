@@ -18,6 +18,7 @@ from PIL import Image, ImageDraw
 from . import concept
 from .contract import check_manifest, load_contract
 from .qa_animation import AnimationQAAgent
+from .qa_ratio import RatioQAAgent
 from .qa_parts import stage
 from .qa_sound import SoundQAAgent
 from .qa_sprite import SpriteQAAgent
@@ -170,18 +171,22 @@ class DesignerQAAgent:
             rep.check(f"{aid} 소리", ok and peak < 0.999, f"{dur:.2f}초, 최대 {peak:.0%}", "low", aid,
                       "반복 음악은 2초 이상, 효과음은 0.02초 이상, 소리가 잘리지 않게 음량을 낮춘다")
 
-        # ---- 하위 QA: Sprite QA(현실의 사람·물건) · Animation QA(관절 뒤틀림·분리) · Sounds QA(잘 들리는지). 고칠 점은 [표시]로 하위 Designer에게
+        # ---- 하위 QA: Sprite QA(현실의 사람·물건) · Animation QA(관절 뒤틀림·분리) · Sounds QA(잘 들리는지) · Ratio QA(게임 속 비율). 고칠 점은 [표시]로 하위 Designer에게
         staged = stage(p)
-        for sub in (SpriteQAAgent, AnimationQAAgent, SoundQAAgent):
+        for sub in (SpriteQAAgent, AnimationQAAgent, SoundQAAgent, RatioQAAgent):
             r = sub(self.llm, p).run(round_no=round_no, assets=staged)
             rep.issues.extend(r["issues"])
             rep.check(f"{sub.__name__.replace('QAAgent', '')} QA", r["verdict"] == "pass", f"판정 {r['verdict']}, 문제 {len(r['issues'])}개 (qa_out/{r['target']}_qa.md)", "mid")
         contact = self._contact(pairs, sheets, man, out)
         rep.metrics["대조표"] = str(contact.relative_to(p.root)) if contact.is_relative_to(p.root) else str(contact)
         imgs = [contact] + [p.data / "concept" / v for v in (concept.load_regions().get("images") or {}).values()]
+        from .design_reference import NOTE, review_images   # PR #5 디자인 참고 (사람 · 물건 · 계단은 따를 것, 배경은 분위기)
+        ref_imgs = review_images(p.root, p.out / "design_reference_view")
+        imgs += ref_imgs
         user = ("# Designer 규칙 검사 결과\n" + json.dumps(rep.to_dict(), ensure_ascii=False, indent=1) +
                 "\n\n첫 이미지는 대조표(왼쪽 컨셉에서 뽑은 참고, 오른쪽 Designer 프레임)와 시트 미리보기다. "
-                "나머지는 컨셉 원본이다. 위 출력 형식으로 검토하라.")
+                "나머지는 컨셉 원본이다." + ("\n\n" + NOTE + "\n사람 · 물건 · 계단이 이 참고와 다르면 고칠 점으로 적는다." if ref_imgs else "") +
+                " 위 출력 형식으로 검토하라.")
         ask_review(self.llm, p, rep, self.name, user, images=[str(i) for i in imgs if Path(i).exists()], round_no=round_no)
         return save(p, rep, "Designer QA 보고서", t0)
 

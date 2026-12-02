@@ -22,8 +22,8 @@
   "sprites": {
     "player": {
       "file": "player.png",
-      "frame_w": 64,
-      "frame_h": 96,
+      "frame_w": 96,
+      "frame_h": 104,
       "variants": {
         "사원": 0,
         "대리": 1,
@@ -34,159 +34,197 @@
       "animations": {
         "idle": {
           "frames": [
-            17,
-            18
-          ],
-          "fps": 2
-        },
-        "step": {
-          "frames": [
-            2
-          ],
-          "fps": 8
-        },
-        "parry_left": {
-          "frames": [
+            0,
+            1,
+            2,
             3
-          ],
-          "fps": 1
-        },
-        "parry_right": {
-          "frames": [
-            4
-          ],
-          "fps": 1
-        },
-        "hit": {
-          "frames": [
-            5
-          ],
-          "fps": 1
-        },
-        "box_exit": {
-          "frames": [
-            6,
-            7
           ],
           "fps": 3
         },
-        "proud": {
+        "step": {
+          "frames": [
+            4,
+            5,
+            6,
+            7
+          ],
+          "fps": 10
+        },
+        "parry_left": {
           "frames": [
             8
           ],
           "fps": 1
         },
-        "climb_r": {
+        "parry_right": {
           "frames": [
-            19,
-            20
+            9
           ],
-          "fps": 14
+          "fps": 1
         },
-        "climb_l": {
+        "hit": {
           "frames": [
-            21,
-            20
+            10
           ],
-          "fps": 14
+          "fps": 1
         },
-        "down": {
+        "box_exit": {
           "frames": [
-            22,
-            23
+            11,
+            12,
+            13,
+            14
           ],
-          "fps": 8
+          "fps": 4
+        },
+        "proud": {
+          "frames": [
+            15
+          ],
+          "fps": 1
         },
         "parry_hit_left": {
           "frames": [
-            13,
-            14,
-            3
+            16,
+            16,
+            8
           ],
           "fps": 18
         },
         "parry_hit_right": {
           "frames": [
-            15,
-            16,
-            4
+            17,
+            17,
+            9
           ],
           "fps": 18
         },
         "parry_left2": {
           "frames": [
-            24
+            18
           ],
           "fps": 1
         },
         "parry_hit_left2": {
           "frames": [
-            25,
-            26,
-            24
+            19,
+            19,
+            18
           ],
           "fps": 18
         },
         "parry_left3": {
           "frames": [
-            27
+            20
           ],
           "fps": 1
         },
         "parry_hit_left3": {
           "frames": [
-            28,
-            29,
-            27
+            21,
+            21,
+            20
           ],
           "fps": 18
         },
         "parry_right2": {
           "frames": [
-            30
+            22
           ],
           "fps": 1
         },
         "parry_hit_right2": {
           "frames": [
-            31,
-            32,
-            30
+            23,
+            23,
+            22
           ],
           "fps": 18
         },
         "parry_right3": {
           "frames": [
-            33
+            24
           ],
           "fps": 1
         },
         "parry_hit_right3": {
           "frames": [
-            34,
-            35,
-            33
+            25,
+            25,
+            24
           ],
           "fps": 18
+        },
+        "climb_r": {
+          "frames": [
+            4,
+            5,
+            6,
+            7
+          ],
+          "fps": 10
+        },
+        "climb_l": {
+          "frames": [
+            4,
+            5,
+            6,
+            7
+          ],
+          "fps": 10
+        },
+        "down": {
+          "frames": [
+            4,
+            5,
+            6,
+            7
+          ],
+          "fps": 10
         }
       }
     },
     "rival": {
       "file": "rival.png",
-      "frame_w": 64,
-      "frame_h": 96,
+      "frame_w": 96,
+      "frame_h": 104,
       "variants": {
         "default": 0
       },
       "animations": {
         "walk": {
           "frames": [
-            16,
-            17,
-            18,
-            19
+            0,
+            1,
+            2,
+            3
           ],
-          "fps": 10
+          "fps": 8
+        },
+        "climb": {
+          "frames": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "fps": 14
+        },
+        "leave": {
+          "frames": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "fps": 8
+        },
+        "down": {
+          "frames": [
+            0,
+            1
+          ],
+          "fps": 8
         },
         "attack": {
           "frames": [
@@ -195,35 +233,12 @@
           ],
           "fps": 6
         },
-        "leave": {
+        "idle": {
           "frames": [
             6,
             7,
             8,
             9
-          ],
-          "fps": 8
-        },
-        "climb": {
-          "frames": [
-            20,
-            21,
-            22,
-            23
-          ],
-          "fps": 10
-        },
-        "down": {
-          "frames": [
-            24,
-            25
-          ],
-          "fps": 8
-        },
-        "idle": {
-          "frames": [
-            26,
-            27
           ],
           "fps": 2
         }
@@ -231,8 +246,8 @@
     },
     "projectiles": {
       "file": "projectiles.png",
-      "frame_w": 48,
-      "frame_h": 48,
+      "frame_w": 64,
+      "frame_h": 64,
       "variants": {
         "default": 0
       },
@@ -263,27 +278,28 @@
             6,
             7
           ],
-          "fps": 5
+          "fps": 6
         },
         "coffee": {
           "frames": [
             8,
             9
           ],
-          "fps": 4
+          "fps": 6
         },
         "suitcase": {
           "frames": [
             10,
             11
           ],
-          "fps": 4
+          "fps": 6
         },
         "suitcase_open": {
           "frames": [
-            12
+            12,
+            13
           ],
-          "fps": 1
+          "fps": 6
         }
       }
     },
@@ -442,8 +458,8 @@
     },
     "commuter": {
       "file": "commuter.png",
-      "frame_w": 40,
-      "frame_h": 80,
+      "frame_w": 56,
+      "frame_h": 84,
       "variants": {
         "default": 0
       },
@@ -455,7 +471,7 @@
             2,
             3
           ],
-          "fps": 6
+          "fps": 8
         }
       }
     },
@@ -476,7 +492,7 @@
             0,
             1
           ],
-          "fps": 6
+          "fps": 8
         }
       }
     },
@@ -498,7 +514,7 @@
             2,
             3
           ],
-          "fps": 6
+          "fps": 8
         },
         "idle": {
           "frames": [
@@ -512,14 +528,14 @@
             6,
             7
           ],
-          "fps": 1
+          "fps": 2
         },
         "type": {
           "frames": [
             8,
             9
           ],
-          "fps": 6
+          "fps": 4
         },
         "phone": {
           "frames": [
@@ -581,8 +597,8 @@
     },
     "cs_hero": {
       "file": "cs_hero.png",
-      "frame_w": 256,
-      "frame_h": 384,
+      "frame_w": 128,
+      "frame_h": 192,
       "variants": {
         "default": 0
       },
@@ -707,14 +723,12 @@
           ],
           "fps": 1
         }
-      },
-      "density": 4,
-      "note": "컷신 (4배 밀도: 논리 크기 = 프레임/4, 게임은 pixel_scale/density 배로 그린다)"
+      }
     },
     "cs_paper": {
       "file": "cs_paper.png",
-      "frame_w": 800,
-      "frame_h": 480,
+      "frame_w": 400,
+      "frame_h": 240,
       "variants": {
         "default": 0
       },
@@ -731,9 +745,7 @@
           ],
           "fps": 1
         }
-      },
-      "density": 4,
-      "note": "컷신 (4배 밀도: 논리 크기 = 프레임/4, 게임은 pixel_scale/density 배로 그린다)"
+      }
     },
     "cs_fx": {
       "file": "cs_fx.png",
@@ -797,9 +809,7 @@
           ],
           "fps": 1
         }
-      },
-      "density": 2,
-      "note": "컷신 (2배 밀도: 논리 크기 = 프레임/2, 게임은 pixel_scale/density 배로 그린다)"
+      }
     },
     "cs_boom": {
       "file": "cs_boom.png",
@@ -870,14 +880,12 @@
           ],
           "fps": 14
         }
-      },
-      "density": 2,
-      "note": "컷신 (2배 밀도: 논리 크기 = 프레임/2, 게임은 pixel_scale/density 배로 그린다)"
+      }
     },
     "cs_button": {
       "file": "cs_button.png",
-      "frame_w": 192,
-      "frame_h": 160,
+      "frame_w": 96,
+      "frame_h": 80,
       "variants": {
         "default": 0
       },
@@ -894,14 +902,12 @@
           ],
           "fps": 1
         }
-      },
-      "density": 4,
-      "note": "컷신 (4배 밀도: 논리 크기 = 프레임/4, 게임은 pixel_scale/density 배로 그린다)"
+      }
     },
     "cs_hand": {
       "file": "cs_hand.png",
-      "frame_w": 480,
-      "frame_h": 480,
+      "frame_w": 240,
+      "frame_h": 240,
       "variants": {
         "default": 0
       },
@@ -936,41 +942,39 @@
           ],
           "fps": 1
         }
-      },
-      "density": 4,
-      "note": "컷신 (4배 밀도: 논리 크기 = 프레임/4, 게임은 pixel_scale/density 배로 그린다)"
+      }
     }
   },
   "images": {
     "bg_zone1": {
       "file": "bg_zone1.png",
-      "w": 1280,
-      "h": 720
+      "w": 640,
+      "h": 360
     },
     "bg_zone2": {
       "file": "bg_zone2.png",
-      "w": 1280,
-      "h": 720
+      "w": 640,
+      "h": 360
     },
     "bg_zone3": {
       "file": "bg_zone3.png",
-      "w": 1280,
-      "h": 720
+      "w": 640,
+      "h": 360
     },
     "bg_zone4": {
       "file": "bg_zone4.png",
-      "w": 1280,
-      "h": 720
+      "w": 640,
+      "h": 360
     },
     "bg_zone5": {
       "file": "bg_zone5.png",
-      "w": 1280,
-      "h": 720
+      "w": 640,
+      "h": 360
     },
     "title_bg": {
       "file": "title_bg.png",
-      "w": 1280,
-      "h": 720
+      "w": 640,
+      "h": 360
     },
     "logo": {
       "file": "logo.png",
@@ -979,102 +983,90 @@
     },
     "bg_lobby": {
       "file": "bg_lobby.png",
-      "w": 1280,
-      "h": 720
+      "w": 640,
+      "h": 360
     },
     "bg_result": {
       "file": "bg_result.png",
-      "w": 1280,
-      "h": 720
+      "w": 640,
+      "h": 360
     },
     "bg_practice": {
       "file": "bg_practice.png",
-      "w": 1280,
-      "h": 720
+      "w": 640,
+      "h": 360
     },
     "cs_office_night": {
       "file": "cs_office_night.png",
       "w": 640,
       "h": 360,
-      "density": 2,
-      "note": "컷신 배경 (2배 밀도: 논리 크기 = w/2 x h/2)"
+      "density": 2
     },
     "cs_office_fg": {
       "file": "cs_office_fg.png",
       "w": 640,
       "h": 360,
-      "density": 2,
-      "note": "컷신 배경 (2배 밀도: 논리 크기 = w/2 x h/2)"
+      "density": 2
     },
     "cs_desk_close": {
       "file": "cs_desk_close.png",
       "w": 640,
       "h": 360,
-      "density": 2,
-      "note": "컷신 배경 (2배 밀도: 논리 크기 = w/2 x h/2)"
+      "density": 2
     },
     "cs_desk_morning": {
       "file": "cs_desk_morning.png",
       "w": 640,
       "h": 360,
-      "density": 2,
-      "note": "컷신 배경 (2배 밀도: 논리 크기 = w/2 x h/2)"
+      "density": 2
     },
     "cs_rage_bg": {
       "file": "cs_rage_bg.png",
       "w": 640,
       "h": 360,
-      "density": 2,
-      "note": "컷신 배경 (2배 밀도: 논리 크기 = w/2 x h/2)"
+      "density": 2
     },
     "cs_window_tall": {
       "file": "cs_window_tall.png",
       "w": 640,
       "h": 720,
-      "density": 2,
-      "note": "컷신 배경 (2배 밀도: 논리 크기 = w/2 x h/2)"
+      "density": 2
     },
     "cs_ceo_room": {
       "file": "cs_ceo_room.png",
       "w": 640,
       "h": 360,
-      "density": 2,
-      "note": "컷신 배경 (2배 밀도: 논리 크기 = w/2 x h/2)"
+      "density": 2
     },
     "cs_tower_night": {
       "file": "cs_tower_night.png",
       "w": 640,
       "h": 360,
-      "density": 2,
-      "note": "컷신 배경 (2배 밀도: 논리 크기 = w/2 x h/2)"
+      "density": 2
     },
     "cs_office_morning": {
       "file": "cs_office_morning.png",
       "w": 640,
       "h": 360,
-      "density": 2,
-      "note": "컷신 배경 (2배 밀도: 논리 크기 = w/2 x h/2)"
+      "density": 2
     },
     "cs_office_morning_fg": {
       "file": "cs_office_morning_fg.png",
       "w": 640,
       "h": 360,
-      "density": 2,
-      "note": "컷신 배경 (2배 밀도: 논리 크기 = w/2 x h/2)"
+      "density": 2
     },
     "cs_ceo_fg": {
       "file": "cs_ceo_fg.png",
       "w": 640,
       "h": 360,
-      "density": 2,
-      "note": "컷신 배경 (2배 밀도: 논리 크기 = w/2 x h/2)"
+      "density": 2
     },
     "cs_button_close": {
       "file": "cs_button_close.png",
       "w": 640,
       "h": 360,
-      "density": 2,
-      "note": "컷신 배경 (2배 밀도: 논리 크기 = w/2 x h/2)"
+      "density": 2
     }
   },
   "sounds": {
@@ -1261,66 +1253,77 @@
       }
     },
     "sfx_cue_stapler": {
+      "loop": false,
       "files": {
         "mp3": "sfx_cue_stapler.mp3",
         "ogg": "sfx_cue_stapler.ogg"
       }
     },
     "sfx_cue_sticky": {
+      "loop": false,
       "files": {
         "mp3": "sfx_cue_sticky.mp3",
         "ogg": "sfx_cue_sticky.ogg"
       }
     },
     "sfx_cue_airplane": {
+      "loop": false,
       "files": {
         "mp3": "sfx_cue_airplane.mp3",
         "ogg": "sfx_cue_airplane.ogg"
       }
     },
     "sfx_gaze_warn": {
+      "loop": false,
       "files": {
         "mp3": "sfx_gaze_warn.mp3",
         "ogg": "sfx_gaze_warn.ogg"
       }
     },
     "sfx_gaze_laser": {
+      "loop": false,
       "files": {
         "mp3": "sfx_gaze_laser.mp3",
         "ogg": "sfx_gaze_laser.ogg"
       }
     },
     "sfx_vanish": {
+      "loop": false,
       "files": {
         "mp3": "sfx_vanish.mp3",
         "ogg": "sfx_vanish.ogg"
       }
     },
     "sfx_escalator": {
+      "loop": false,
       "files": {
         "mp3": "sfx_escalator.mp3",
         "ogg": "sfx_escalator.ogg"
       }
     },
     "sfx_parry_perfect": {
+      "loop": false,
       "files": {
         "mp3": "sfx_parry_perfect.mp3",
         "ogg": "sfx_parry_perfect.ogg"
       }
     },
     "sfx_cue_chair": {
+      "loop": false,
       "files": {
         "mp3": "sfx_cue_chair.mp3",
         "ogg": "sfx_cue_chair.ogg"
       }
     },
     "sfx_chair_hop": {
+      "loop": false,
       "files": {
         "mp3": "sfx_chair_hop.mp3",
         "ogg": "sfx_chair_hop.ogg"
       }
     },
     "sfx_cue_envelope": {
+      "loop": false,
       "files": {
         "mp3": "sfx_cue_envelope.mp3",
         "ogg": "sfx_cue_envelope.ogg"

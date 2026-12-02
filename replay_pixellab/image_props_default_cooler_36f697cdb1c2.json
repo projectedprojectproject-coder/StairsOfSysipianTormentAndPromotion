@@ -1,0 +1,13 @@
+{
+ "w": 64,
+ "h": 96,
+ "params": {
+  "description": "an office water cooler, taller than wide: muted grey-blue water bottle on top, body in grey or cream with an olive #8A9A5B tint, a small tap, one highlight line. office floor prop drawn as a flat 2D front-facing shape with no depth and no 3D volume shading, base resting on the floor line, no text. Only three tones per prop (base, shadow, highlight), no blended in-between pixels. 16-bit pixel art for an office action game, dark corporate mood, muted cold palette (slate grey #5A5F66, olive #8A9A5B, red accent #A13D3D, near-black #1E1F22, off-white #E8E6DF), single colour dark outline",
+  "w": 64,
+  "h": 96,
+  "no_background": true,
+  "seed": 1,
+  "view": "side",
+  "init": null
+ }
+}

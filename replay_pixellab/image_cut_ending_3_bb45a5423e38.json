@@ -1,0 +1,13 @@
+{
+ "w": 320,
+ "h": 180,
+ "params": {
+  "description": "ending cutscene cut 3 (back to floor 1): the ground-floor stair entrance again, identical to the runstart scene, a faceless new employee in a navy suit with a white ID badge (blank face, NO eyes, NO nose, NO mouth, NO ears) stepping onto the first stair with a briefcase, a cardboard box and the burgundy suit lying behind as a hint of the cycle. 16-bit pixel art, dark corporate mood, palette slate grey #5A5F66, olive #8A9A5B, red accent #A13D3D, near-black #1E1F22, off-white #E8E6DF, single color dark outline. no text",
+  "w": 320,
+  "h": 180,
+  "no_background": false,
+  "seed": 1,
+  "view": null,
+  "init": null
+ }
+}

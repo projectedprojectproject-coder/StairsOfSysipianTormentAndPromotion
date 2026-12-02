@@ -187,7 +187,7 @@ PixelLab(픽셀 아트 생성 AI)으로 이 하위 에이전트의 에셋을 다
 - 물건·아이콘: `create_image_pixflux`(no_background) 또는 `create_1_direction_object`. 배경: 320x180으로 만들어 2배로 키운다. 색 수가 많으면 `reduce_colors`로 03 팔레트에 맞춘다.
 """,
         "prompts": ["prompts/designer_sprites.md"],
-        "sources": ["stairs_agents/designer_sprite.py", "stairs_agents/render.py", "stairs_agents/concept.py"],
+        "sources": ["stairs_agents/designer_sprite.py", "stairs_agents/render.py", "stairs_agents/concept.py", "stairs_agents/recolour.py", "stairs_agents/designer_cutscene.py", "stairs_agents/design_reference.py"],
     },
     {
         "file": "stairs-designer-animation.md",
@@ -382,7 +382,7 @@ python -m stairs_agents qa-sound --replay replay
 ```
 """,
         "prompts": ["prompts/qa_sound.md"],
-        "sources": ["stairs_agents/qa_sound.py", "tools/qa/sound_qa.py"],
+        "sources": ["stairs_agents/qa_sound.py", "tools/qa/sound_qa.py", "stairs_agents/qa_ratio.py", "stairs_agents/finish_assets.py"],
     },
     {
         "file": "stairs-developer.md",
@@ -499,12 +499,12 @@ python -m stairs_agents publisher
 ```
 """,
         "prompts": [],
-        "sources": ["stairs_agents/publisher.py"],
+        "sources": ["stairs_agents/publisher.py", "stairs_agents/publisher_fill.py"],
     },
     {
         "file": "stairs-pipeline.md",
         "name": "stairs-pipeline",
-        "description": "승급의 계단 에이전트 파이프라인 조율자. Designer와 Developer를 동시에 실행한 뒤 Publisher를 실행하고, LLM 호출(API/재생/기록), 경로, 에셋 계약, 명령줄, LangGraph 꼴 그래프(graph.py)와 n8n 워크플로(사람 검토가 들어간 디자인 루프, 에이전트 서버)를 담당한다. 전체 파이프라인·n8n 워크플로를 실행하거나 공통 계층을 고칠 때 사용한다.",
+        "description": "승급의 계단 에이전트 파이프라인 조율자. Designer와 Developer를 동시에 실행한 뒤 Publisher를 실행하고, LLM 호출(API/재생/기록), 경로, 에셋 계약, 명령줄, 에이전트 그래프(graph.py, 노드 안의 Planner · Designer 사슬은 LangGraph)와 n8n 워크플로(사람 검토가 들어간 디자인 루프, 에이전트 서버)를 담당한다. 전체 파이프라인·n8n 워크플로를 실행하거나 공통 계층을 고칠 때 사용한다.",
         "tools": "Read, Grep, Glob, Bash, Edit, Write, mcp__n8n__start_run, mcp__n8n__get_status, mcp__n8n__submit_plan_review, mcp__n8n__submit_design_review",
         "body": """# 파이프라인 (조율과 공통 계층)
 
@@ -519,7 +519,7 @@ python -m stairs_agents publisher
 | `util.py` | 경로, 문서 읽기, 응답 파싱 |
 | `contract.py` | `docs/ASSET_LIST.md`의 에셋 ID·변형·애니메이션 이름을 읽어 세 에이전트가 같은 기준으로 검사 |
 | `__main__.py` | 명령줄 |
-| `graph.py` | LangGraph 꼴 상태 그래프: 노드(state → state), 간선, 조건 간선(QA 판정·사람의 결정), 끼어들기(사람 검토). n8n 워크플로의 원본 |
+| `graph.py` | 맨 위 상태 그래프 (n8n이 노드 하나씩 부름; Planner · Designer 설계표 사슬은 노드 안에서 LangGraph): 노드(state → state), 간선, 조건 간선(QA 판정·사람의 결정), 끼어들기(사람 검토). n8n 워크플로의 원본 |
 | `server.py` | 에이전트 HTTP 서버 (`serve`): n8n이 `POST /node/<이름>`으로 노드를 부르고, `/review`가 사람 검토 화면 |
 | `review.py` | 사람 검토 화면(동작 미리보기·배경·소리·QA 문제)과 n8n 양식 요약 |
 

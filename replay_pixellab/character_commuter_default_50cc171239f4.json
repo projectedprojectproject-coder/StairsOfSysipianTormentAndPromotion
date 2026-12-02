@@ -1,0 +1,10 @@
+{
+ "character_id": "702d8edc-b80f-4e3b-a52e-30430ce22677",
+ "params": {
+  "description": "Tired Korean office commuter in a pure side profile, carrying a briefcase in one hand. Completely faceless: a blank smooth skin-coloured face with NO eyes, NO eyebrows, NO nose, NO mouth and NO ears; tiredness is shown only by slumped shoulders and a slightly forward-hanging back. One clearly visible head centred above the torso, made of a skin-coloured face area plus a dark #1E1F22 hair mass, joined to the shoulders by a short skin-coloured neck and separated from them by a skin or shade line. The head keeps the same size and position in every walk frame, bobbing only slightly, never merging with the shoulders or the bag, never cut off, never sunk below the shoulder line. Two arms with hands attached at the shoulders, two legs, 4-5 heads tall, dull grey-blue suit with a light and a shade tone. Completely flat 2D using only X and Y axes, no depth, no perspective, no 3D shading, few flat shading steps, hard pixel edges. Thin near-black #1E1F22 outline. 16-bit pixel art for a Korean office action game, dark corporate mood, muted cold palette (slate grey #5A5F66, olive #8A9A5B, red accent #A13D3D, near-black #1E1F22, off-white #E8E6DF). Outfit: dull grey-blue suit, brown briefcase",
+  "w": 40,
+  "h": 80,
+  "view": "side",
+  "seed": 1
+ }
+}

@@ -1,0 +1,13 @@
+{
+ "w": 160,
+ "h": 48,
+ "params": {
+  "description": "Game logo for a Korean office action game: a chunky blocky pixel-art wordmark in Korean Hangul spelling the title \"Staircase of Promotion\", styled like a parody of a corporate logo, off-white #E8E6DF characters with a red #A13D3D underline bar shaped like a rising staircase of three steps, thick near-black #1E1F22 outline. Flat 2D, transparent background, very few colours. 16-bit pixel art, muted cold palette (slate grey #5A5F66, olive #8A9A5B, red accent #A13D3D, near-black #1E1F22, off-white #E8E6DF)",
+  "w": 160,
+  "h": 48,
+  "no_background": true,
+  "seed": 1,
+  "view": null,
+  "init": null
+ }
+}

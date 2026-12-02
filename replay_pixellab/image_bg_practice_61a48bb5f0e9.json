@@ -1,0 +1,13 @@
+{
+ "w": 320,
+ "h": 180,
+ "params": {
+  "description": "a plain office with no stairs seen from the side: back wall with a window, a fluorescent light, a round wall clock with no numbers, blank pinned notices, grey partitions and monitors sized to a standing worker's height, a flat floor line at about 71 percent of the image height, the central 40 to 60 percent width kept empty and clear. Flat 2D, no props on the floor, no people, no characters, no text. 16-bit pixel art, muted cold palette (slate grey #5A5F66, olive #8A9A5B, red accent #A13D3D, near-black #1E1F22, off-white #E8E6DF), single colour dark outline",
+  "w": 320,
+  "h": 180,
+  "no_background": false,
+  "seed": 1,
+  "view": null,
+  "init": null
+ }
+}

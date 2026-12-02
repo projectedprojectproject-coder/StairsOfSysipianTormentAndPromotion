@@ -1,0 +1,13 @@
+{
+ "w": 48,
+ "h": 48,
+ "params": {
+  "description": "Paper coffee cup taller than wide, off-white cup body with a dark brown lid and a red #A13D3D sleeve band, a small steam curl above, no text. Office-attack object drawn as a completely flat 2D side-view shape, no depth, no perspective, no 3D shading, no text or letters. Few flat shading steps, hard pixel edges, no blended colours, thin near-black #1E1F22 outline. 16-bit pixel art for a Korean office action game, dark corporate mood, muted cold palette (slate grey #5A5F66, olive #8A9A5B, red accent #A13D3D, near-black #1E1F22, off-white #E8E6DF)",
+  "w": 48,
+  "h": 48,
+  "no_background": true,
+  "seed": 1,
+  "view": "side",
+  "init": null
+ }
+}

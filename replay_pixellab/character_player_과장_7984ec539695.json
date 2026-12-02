@@ -1,0 +1,10 @@
+{
+ "character_id": "b54bf358-542b-4f7f-a157-252d8008a862",
+ "params": {
+  "description": "The hero: a young office worker, slim build, short black hair, wearing a plain business suit with a small square ID badge on the chest. Drawn completely flat in 2D, pure side view, no depth and no 3D shading. Faceless: one blank smooth skin-coloured face area with only a soft flat shade, NO eyes, NO eyebrows, NO nose, NO mouth, NO ears, and a clear boundary between hair and skin. Realistic human anatomy, 4-5 heads tall: exactly one head sitting on a short neck centred above the shoulders, two arms with two hands growing from the shoulders, two legs. Elbows bend forward only, knees bend backward only, and the head, hands and feet never detach from the body. Mood is shown by posture only. The head is always a distinct hair-and-skin block, even when crouching, and arms never hide it. 16-bit pixel art for a Korean office action game, dark corporate office mood, muted cold palette (slate grey #5A5F66, olive #8A9A5B, red accent #A13D3D, near-black #1E1F22, off-white #E8E6DF), one single dark outline colour, small clean palette with no stray blended colours. Outfit: charcoal suit, blue ID badge",
+  "w": 64,
+  "h": 96,
+  "view": "side",
+  "seed": 1
+ }
+}

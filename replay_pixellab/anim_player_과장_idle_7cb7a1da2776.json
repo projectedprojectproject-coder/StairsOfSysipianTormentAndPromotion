@@ -1,0 +1,11 @@
+{
+ "frames": 4,
+ "w": 128,
+ "h": 128,
+ "params": {
+  "character_id": "5c156516-a421-408d-847e-5334e9154330",
+  "action": "standing still upright, relaxed arms at the sides, only a tiny one-pixel up-and-down breathing of the torso and shoulders",
+  "n": 4,
+  "direction": "east"
+ }
+}

@@ -61,8 +61,9 @@ touches: art_quality · animation_quality · sound_quality · bugfix · performa
 
 ## 규칙 — 바꿀 수 없는 것 (어떤 요청이 와도)
 1. **게임플레이 메카닉**: 조작·판정·수치(남은 일수·하트·점수·콤보·속도·타이밍)·위협 종류와 나오는 층·레벨 진행·승급 조건·모드 규칙. 기획서 04, mechanics.json, game.js CONFIG.
-2. **캐릭터 디자인**: 사람의 생김새·체형(4~5등신)·민얼굴(이목구비 없음)·머리 모양·정장 색과 직급 색·옷차림. 기획서 03.
-3. **스토리보드**: 이야기·줄거리·컷신 대본(장면 순서·자막·카메라·인트로/시작/엔딩 흐름). 기획서 02, game.js CUTSCENES.
+2. **캐릭터 디자인**: 사람의 생김새·체형(PR #5 디자인 참고 비율, 약 3.5등신)·민얼굴(이목구비 없음)·머리 모양·정장 색과 직급 색·옷차림. 기획서 03.
+3. **스토리보드**: 이야기의 큰 줄기(기승전결: 입사 → 구조조정 통보 → 간부 승급 → 명단 → CEO → 다시 1층)와 결과 화면 판정 문구. 기획서 02.
+   컷신(intro · runstart · ending)은 다시 만들 수 있다: 그림, 장면 구성 · 순서 · 길이 · 자막 · 카메라 모두 바꿔도 된다. 단 컷신이 이야기의 큰 줄기와 다른 이야기를 하면 안 되고, 컷신 안의 사람도 민얼굴이다.
 
 이 셋을 바꾸는 일은 계획에 넣지 않는다. 사람의 요청이 이것을 바꾸라고 하면, 그 일을 tasks에 넣지 말고 rejected에 이유와 함께 적는다.
 이 셋을 **그대로 따르는** 일(기획서와 다르게 된 것을 기획서대로 되돌림, 같은 디자인 안에서 깨진 그림·잘린 프레임을 고침)은 괜찮다.
@@ -102,6 +103,9 @@ agent는 mechanics, designer_sprite, designer_animation, designer_sound, develop
 """Planner 에이전트.
 
 역할 (에이전트 맵): 이번 차례에 에이전트들이 할 일을 계획으로 정리하고, Figma의 '에이전트 계획' 페이지에 올려 다른 에이전트가 읽게 한다.
+짜는 법 (LangGraph 그래프 PlannerAgent.graph, LLM Parallelization — 나누어 동시에): 영역(LANES: mechanics · designer · developer · publish_qa)마다 Send로 Claude를 동시에 불러
+  초안을 짠다(planner_lane_<영역>) → 합치기(planner_merge: 겹친 일을 하나로, id T1…) → 금기 검사(enforce) → 순서 맞추기(fix_order).
+  영역별 응답이 없으면 한 번에 짠다(planner_plan).
 규칙 (plan_rules.py): 게임플레이 메카닉 · 캐릭터 디자인 · 스토리보드는 바꿀 수 없다. 이것을 건드리는 일은 계획에 넣지 않고 거절 목록에 남긴다.
 입력: docs/GDD.md, docs/ASSET_LIST.md, 지난 QA 보고서(output/qa_out/*.json), 사람이 준 요청(--request)
 출력: output/plan/plan.json (에이전트가 읽는 원본), docs/PLAN.md (Figma를 못 읽을 때 읽는 사본),
@@ -112,6 +116,8 @@ from __future__ import annotations
 import json
 import shutil
 import time
+import operator
+from typing import Annotated, TypedDict
 
 from .llm import LLMError, ReplayClient
 from .plan_rules import AGENTS, ALLOWED, AREAS, FROZEN, TABOOS, enforce, taboo_lines
@@ -177,6 +183,8 @@ def plan_context(paths: Paths, agent: str | None = None) -> str:
     lines = ["# 이번 계획 (Planner, Figma '에이전트 계획' 페이지와 같다)", f"목표: {plan.get('goal', '')}",
              "## 금기 — 바꿀 수 없는 것 (어기는 결과물은 QA와 사람 검토에서 되돌린다)"] + [f"- {t}" for t in taboo_lines()] + ["## 네 일"]
     lines += [f"- [{t['id']}] {t['title']} — {t.get('detail', '')} (끝: {t.get('done_when', '')}, 먼저: {', '.join(t.get('depends_on', [])) or '-'})" for t in mine] or ["- 없음"]
+    if plan.get("request"):
+        lines += ["## 사람의 요청 (그대로 — 네 일과 함께 지킨다. 금기가 앞선다)", plan["request"]]
     return "\n".join(lines)
 
 
@@ -392,6 +400,99 @@ def save_plan(paths: Paths, plan: dict) -> dict:
     return plan
 
 
+# ---------------------------------------------------------------- 나란히 짜기 (LLM Parallelization: sectioning)
+# 영역(lane)마다 Claude를 한 번씩 동시에 불러 그 에이전트들의 일만 짜게 하고(planner_lane_<lane>),
+# 합치기(planner_merge)가 겹친 일을 하나로 하고 id를 T1…로 다시 매긴다. 순서(depends_on)는 마지막에 코드(fix_order)가 맞춘다.
+LANES = {
+    "mechanics": ["mechanics"],
+    "designer": ["designer_sprite", "designer_animation", "designer_sound"],
+    "developer": ["developer"],
+    "publish_qa": ["publisher", "qa"],
+}
+RANK = {"mechanics": 0, "designer_sprite": 0, "designer_sound": 0, "developer": 0, "designer_animation": 1, "publisher": 2, "qa": 3}
+AFTER = {"designer_animation": ["designer_sprite"], "publisher": ["designer_sprite", "designer_animation", "designer_sound", "developer"],
+         "qa": ["publisher"]}   # qa_planner.AFTER와 같다: 이 에이전트의 일은 (있으면) 저 에이전트들의 일 뒤에
+
+
+def _merge_dicts(a: dict, b: dict) -> dict:
+    return {**(a or {}), **(b or {})}
+
+
+class PlanState(TypedDict, total=False):
+    """Planner 그래프의 상태. drafts · failed는 동시에 도는 lane 노드가 함께 쓰므로 합치는 법(reducer)을 단다"""
+    base: str
+    sfx: str
+    system: str
+    lane: str
+    drafts: Annotated[dict, _merge_dicts]
+    failed: Annotated[list, operator.add]
+    raw: dict
+    how: str
+    plan: dict
+
+
+import re as _re
+CHECKER = _re.compile(r"(검사기|검사 ?(추가|파일|정리|기준)|오탐|시험 추가|QA 도구)")
+
+
+def is_checker_task(t: dict) -> bool:
+    """검사기를 고치는 QA 일 — 그 검사기로 확인하는 일보다 먼저 돌아야 하므로 'QA는 Publisher 뒤' 순서에서 뺀다
+    (최종 QA · 화면 QA처럼 결과물을 보는 QA 일만 Publisher 뒤)"""
+    if t.get("agent") != "qa" or _re.search(r"(최종|전체|재검사|재실행)", t.get("title", "")):
+        return False
+    return bool(CHECKER.search(f"{t.get('title', '')} {t.get('detail', '')[:80]}"))
+
+
+def rank_of(t: dict) -> int:
+    return 0 if is_checker_task(t) else RANK.get(t.get("agent"), 0)
+
+
+def fix_order(plan: dict) -> dict:
+    """depends_on을 에이전트 순서대로 맞춘다 (Sprite → Animation, Designer·Developer → Publisher → QA).
+    거꾸로 가리키는 것(예: Publisher 일이 QA 일을 기다림)은 빼서 순환을 끊고, 빠진 선행 일을 넣는다."""
+    tasks = plan.get("tasks", [])
+    by = {t.get("id"): t for t in tasks}
+    for t in tasks:
+        r = rank_of(t)
+        deps = [d for d in t.get("depends_on", []) if d in by and d != t.get("id") and rank_of(by[d]) <= r]
+        if not is_checker_task(t):
+            for o in tasks:
+                if o.get("agent") in AFTER.get(t.get("agent"), []) and not is_checker_task(o) and o.get("id") not in deps and o.get("id") != t.get("id"):
+                    deps.append(o["id"])
+        t["depends_on"] = deps
+    return plan
+
+
+def _lane_ask(base: str, lane: str, agents: list) -> str:
+    return (base + f"\n\n# 이번에 네가 맡은 영역: {lane}\n"
+            f"아래 에이전트의 일만 짠다: {', '.join(agents)}. 다른 에이전트의 일은 쓰지 않는다 (다른 영역은 동시에 따로 짠다).\n"
+            f"id는 {lane}-1, {lane}-2 … 로 쓰고, depends_on에는 이 영역 안의 id만 쓴다 (영역 사이 순서는 합칠 때 맞춘다).\n"
+            "맡은 에이전트에 할 일이 없으면 tasks를 비운다. 출력 형식은 같다 (goal, tasks, rejected).")
+
+
+MERGE_ASK = ("# 합치기\n위는 영역마다 따로 짠 계획 초안이다. 하나의 계획으로 합쳐라.\n"
+             "- 겹치거나 같은 일을 하는 것은 하나로 합친다. 지어낸 일을 더하지 않는다.\n"
+             "- id를 T1, T2 … 로 다시 매기고, depends_on도 새 id로 바꾼다. 영역 사이 순서도 적는다 "
+             "(Animation은 Sprite 뒤, Publisher는 Designer·Developer 뒤, QA는 Publisher 뒤).\n"
+             "- 초안의 rejected는 모두 남긴다. goal은 한 줄로 다시 쓴다.\n"
+             "출력 형식은 같다 (goal, tasks, rejected).")
+
+
+def concat_drafts(drafts: dict) -> dict:
+    """합치기 응답이 없을 때: 영역별 초안을 차례로 이어 붙이고 id를 T1…로 다시 매긴다"""
+    tasks, rejected, goals, new_id = [], [], [], {}
+    for lane, d in drafts.items():
+        goals += [d["goal"]] if d.get("goal") else []
+        rejected += d.get("rejected", [])
+        for t in d.get("tasks", []):
+            new_id[(lane, t.get("id"))] = f"T{len(tasks) + 1}"
+            tasks.append({**t, "id": f"T{len(tasks) + 1}", "_lane": lane})
+    for t in tasks:
+        t["depends_on"] = [new_id[(t["_lane"], x)] for x in t.get("depends_on", []) if (t["_lane"], x) in new_id]
+        t.pop("_lane")
+    return {"goal": " · ".join(goals[:2]) or "이번 차례의 계획", "tasks": tasks, "rejected": rejected}
+
+
 def drop_tasks(plan: dict, ids) -> dict:
     """사람이 뺀 일: tasks에서 빼서 dropped로 (다른 일의 depends_on에서도 뺀다)"""
     ids = {str(i).strip() for i in ids if str(i).strip()}
@@ -423,25 +524,84 @@ class PlannerAgent:
             parts.append("# 사람의 요청\n" + request)
         return "\n\n".join(parts)
 
+    def graph(self):
+        """Planner의 LangGraph 그래프 (LLM Parallelization — 나누어 동시에):
+            START ─Send×4→ lane (영역마다 초안, 동시에) → collect ─┬ 모두 됨 → merge (합치기) ─┐
+                                                                └ 하나라도 실패 → single (한 번에) ─┴→ order (금기 검사 · 순서) → END"""
+        from langgraph.graph import END, START, StateGraph
+        from langgraph.types import Send
+        llm, name = self.llm, self.name
+
+        def lane(st: dict) -> dict:
+            ln = st["lane"]
+            try:
+                d = extract_json(llm.complete(name, f"lane_{ln}{st['sfx']}", st["system"], _lane_ask(st["base"], ln, LANES[ln])))
+            except (LLMError, ValueError) as e:
+                if not isinstance(llm, ReplayClient):
+                    log.warning("[Planner] 영역 %s 초안 실패: %s", ln, str(e)[:120])
+                return {"failed": [ln]}
+            d["tasks"] = [t for t in d.get("tasks", []) if t.get("agent") in LANES[ln]]   # 영역 밖 에이전트의 일은 버린다
+            return {"drafts": {ln: d}}
+
+        def collect(st: dict) -> dict:
+            if not st.get("failed"):
+                log.info("[Planner] 영역별 초안 (동시에 %d개): %s", len(st["drafts"]),
+                         ", ".join(f"{k} {len(v.get('tasks', []))}개" for k, v in st["drafts"].items()))
+            return {}
+
+        def merge(st: dict) -> dict:
+            drafts = {k: st["drafts"][k] for k in LANES if k in st["drafts"]}
+            ask = st["base"] + "\n\n# 영역별 초안\n" + json.dumps(drafts, ensure_ascii=False, indent=1) + "\n\n" + MERGE_ASK
+            try:
+                raw = extract_json(llm.complete(name, f"merge{st['sfx']}", st["system"], ask))
+            except (LLMError, ValueError) as e:   # 합치기 응답이 없으면 코드로 이어 붙인다
+                log.warning("[Planner] 합치기 응답 없음, 초안을 이어 붙임: %s", str(e)[:120])
+                raw = concat_drafts(drafts)
+            return {"raw": raw, "how": "parallel"}
+
+        def single(st: dict) -> dict:
+            if not isinstance(llm, ReplayClient):
+                log.warning("[Planner] 영역별 초안이 다 오지 않아 한 번에 짠다 (실패: %s)", ", ".join(st.get("failed", [])))
+            try:
+                raw = extract_json(llm.complete(name, "plan" + st["sfx"], st["system"], st["base"] + "\n\n위 근거로 이번 차례의 계획을 JSON으로 써라."))
+            except LLMError as e:
+                if not isinstance(llm, ReplayClient):
+                    raise
+                log.warning("[Planner] 재생 응답이 없어 기본 계획을 씀: %s", e)
+                raw = json.loads(json.dumps(DEFAULT_PLAN))
+            return {"raw": raw, "how": "single"}
+
+        def order(st: dict) -> dict:
+            return {"plan": fix_order(enforce(st["raw"]))}
+
+        g = StateGraph(PlanState)
+        for n, f in (("lane", lane), ("collect", collect), ("merge", merge), ("single", single), ("order", order)):
+            g.add_node(n, f)
+        g.add_conditional_edges(START, lambda st: [Send("lane", {**st, "lane": ln}) for ln in LANES], ["lane"])
+        g.add_edge("lane", "collect")
+        g.add_conditional_edges("collect", lambda st: "single" if st.get("failed") else "merge", ["merge", "single"])
+        g.add_edge("merge", "order"); g.add_edge("single", "order"); g.add_edge("order", END)
+        return g.compile()
+
     def run(self, request: str = "", feedback: str | None = None, round_no: int = 1, drop: list | None = None) -> dict:
-        """feedback: Planner QA · 사람 검토가 돌려준 고칠 점. drop: 사람이 뺀 일의 id (다시 짠 계획에서도 뺀다)"""
+        """feedback: Planner QA · 사람 검토가 돌려준 고칠 점. drop: 사람이 뺀 일의 id (다시 짠 계획에서도 뺀다)
+        짜는 법: LangGraph 그래프(self.graph) — 영역별 초안을 동시에(Send) → 합치기 → 금기 검사(enforce) → 순서 맞추기(fix_order).
+        영역별 응답이 다 오지 않으면(재생 파일이 없을 때 등) 한 번에 짠다(planner_plan)."""
         t0 = time.time()
         out = self.paths.out / "plan"
         if out.exists():
             shutil.rmtree(out)
         out.mkdir(parents=True)
-        ask = self._context(request) + "\n\n위 근거로 이번 차례의 계획을 JSON으로 써라."
+        base = self._context(request)
         if feedback:
-            ask += "\n\n" + feedback
-        try:
-            raw = extract_json(self.llm.complete(self.name, "plan" + (f"_r{round_no}" if round_no > 1 else ""), load_prompt(self.paths, "planner"), ask))
-        except LLMError as e:
-            if not isinstance(self.llm, ReplayClient):
-                raise
-            log.warning("[Planner] 재생 응답이 없어 기본 계획을 씀: %s", e)
-            raw = json.loads(json.dumps(DEFAULT_PLAN))
-        plan = enforce(raw)
+            base += "\n\n" + feedback
+        sfx = f"_r{round_no}" if round_no > 1 else ""
+        res = self.graph().invoke({"base": base, "sfx": sfx, "system": load_prompt(self.paths, "planner")})
+        plan = res["plan"]
         plan["round"] = round_no
+        plan["how"] = res["how"]
+        if request:
+            plan["request"] = request   # 다른 에이전트도 사람의 요청을 그대로 읽는다 (plan_context)
         if drop:
             plan = drop_tasks(plan, drop)
         save_plan(self.paths, plan)
@@ -469,8 +629,8 @@ import re
 
 FROZEN = {
     "gameplay_mechanics": "게임플레이 메카닉 — 조작·판정·수치(남은 일수·하트·점수·콤보·속도·타이밍)·위협 종류와 나오는 층·레벨 진행·승급 조건·모드 규칙 (기획서 04, mechanics.json, game.js CONFIG)",
-    "character_design": "캐릭터 디자인 — 사람의 생김새·체형(4~5등신)·민얼굴·머리 모양·정장 색과 직급 색·옷차림 (기획서 03 캐릭터 디자인)",
-    "storyboard": "스토리보드 — 이야기·줄거리·컷신 대본(장면 순서·자막·카메라·인트로/시작/엔딩 흐름) (기획서 02 스토리, game.js CUTSCENES)",
+    "character_design": "캐릭터 디자인 — 사람의 생김새·체형(PR #5 디자인 참고 비율, 약 3.5등신)·민얼굴·머리 모양·정장 색과 직급 색·옷차림 (기획서 03 캐릭터 디자인)",
+    "storyboard": "스토리보드 — 이야기의 큰 줄기(기승전결: 입사 → 구조조정 통보 → 간부 승급 → 명단 → CEO → 다시 1층)와 결과 화면 판정 문구 (기획서 02 스토리)",
 }
 # 금기 (Taboos): 얼린 영역마다 '하면 안 되는 것'을 구체적으로. Figma · docs/PLAN.md · 에이전트 요청에 계획과 늘 함께 붙는다
 # (기획서 docs/GDD.md 02 · 03 · 04, game.js CONFIG · CUTSCENES 그대로)
@@ -480,23 +640,27 @@ TABOOS = {
         "기획서 04 수치를 바꾸지 않는다: 하트 3 · 남은 일수 최대 30일(1일 ≈ 0.33초) · 계단 1칸 +1일 · 패링 성공 +1.5일 · 패링 판정 0.20초 · 공격 예고 1.0초",
         "위협 4종과 나오는 층을 바꾸지 않는다: 서류 1층~ · 경쟁 사원 21층~(1번 막으면 퇴장) · 결재판 41층~(좌우 동시) · 전화기 61층~ — 새 위협·장애물을 더하거나 빼지 않는다",
         "레벨 진행을 바꾸지 않는다: 승급 20 · 40 · 60 · 100층, 60층 노말 엔딩, 100층 CEO 엔딩 뒤 1층부터 순환",
+        "승급 층은 오르는 순간 하트 1 회복 · 직급 상승뿐이다 — 승급 심사 · 쉬어 가는 층 · 공격 없는 층 · 시험 같은 장치를 넣지 않는다 (요청하지 않은 기능)",
         "점수 · 콤보 배수 · 게임 오버 조건(남은 일수 0 또는 하트 0 = 구조조정) · 모드(보통 · 무한 · 연습) 규칙을 바꾸지 않는다",
     ],
     "character_design": [
-        "사람은 모두 4~5등신, 단순한 픽셀 실루엣 — 체형 비율을 바꾸지 않는다",
+        "사람은 모두 PR #5 디자인 참고 시트(data/design_reference/characters)의 비율 — 주인공 · 경쟁 사원 약 3.5등신, 단순한 픽셀 실루엣 (사람이 정함 2026-12-02, 이전 4~5등신) — 체형 비율을 바꾸지 않는다",
         "사람은 모두 민얼굴(불특정 다수): 눈 · 코 · 입 · 귀를 그리지 않는다, 표정 대신 자세로 마음을 보인다",
         "직급은 정장 색과 사원증으로만 구분한다 — 직급별 정장 색 · 사원증 · 머리 모양 · 옷차림을 바꾸지 않는다",
+        "주인공 · 경쟁 사원 · 행인은 같은 몸(주인공의 몸 · 머리 · 머리 모양)이고 정장 색으로만 다르다 — 경쟁 사원 빨간 정장 #A13D3D, 행인 회색 정장 (디자인 통일, 2026-12-02)",
         "주인공 · 경쟁 사원 · 직원 · 행인의 생김새를 새로 정하지 않는다 (같은 디자인 안에서 깨진 프레임만 고친다)",
     ],
     "storyboard": [
         "이야기(기승전결)를 바꾸지 않는다: 입사 → 구조조정 1개월 통보 → 60층 간부 승급(노말 엔딩) → 명단에 남아 있음을 앎 → 100층 CEO → 체제는 그대로, 1층부터 다시",
-        "컷신(intro · runstart · ending)의 장면 순서 · 길이 · 자막 · 카메라 · 소리 신호를 바꾸지 않는다 (game.js CUTSCENES)",
-        "장면을 더하거나 빼지 않는다, 긴 컷신 · 튜토리얼을 넣지 않는다 (기획서 00 '하지 않을 것')",
+        "컷신(intro · runstart · ending)은 다시 만들 수 있지만 이야기의 큰 줄기는 그대로 둔다 — 컷신이 다른 이야기를 하게 만들지 않는다",
+        "긴 컷신 · 튜토리얼을 넣지 않는다 (기획서 00 '하지 않을 것')",
         "결과 화면의 판정 문구(구조조정 대상 · 승급 · 노말 엔딩 · CEO 취임)를 바꾸지 않는다",
     ],
 }
 ALLOWED = [
     "같은 디자인 안에서 깨진 프레임 · 잘림 · 이음매 · 해상도를 고친다 (컷신 픽셀 늘리기 포함)",
+    "컷신(intro · runstart · ending)을 다시 만든다: 그림을 게임 아트 그림체(16비트 픽셀 · 03 팔레트 · 이목구비 없는 민얼굴 사람)로, 장면 구성 · 순서 · 길이 · 자막 · 카메라 · 소리 신호도 바꿀 수 있다 — 이야기의 큰 줄기만 그대로",
+    "사람 그림을 민얼굴 규칙대로 고친다 (이목구비를 없앤다)",
     "기획서와 다르게 동작하는 버그를 기획서대로 고친다",
     "소리의 역할은 그대로 두고 크기 · 구별 · 찢어짐을 고친다",
     "QA 검사기 · 시험 · 문서 · 빌드 · 도구를 고친다",
@@ -517,6 +681,7 @@ AREAS = {
     "bugfix": "버그 고침 (기획서와 다르게 동작하는 것을 기획서대로)",
     "performance": "성능",
     "ui_polish": "화면 다듬기 (배치·글자 — 화면 구성은 기획서 05 그대로)",
+    "cutscene": "컷신 (그림·장면 구성·순서·길이·자막·카메라를 다시 만들 수 있음 — 이야기의 큰 줄기는 그대로)",
     "qa": "QA 검사기·시험",
     "docs": "문서",
     "build": "빌드·배포 (웹 판·Unity 판)",
@@ -525,13 +690,27 @@ AREAS = {
 AREAS.update({k: v for k, v in FROZEN.items()})
 
 # 바꾸는 말 (한국어 활용형까지: 바꾼다·바꿀·늘린·줄인 …). '수정·고침'은 기획서대로 되돌리는 버그 고침에도 쓰여서 넣지 않는다
-CHANGE = (r"(바꾸|바꿔|바꾼|바꿀|바꿈|바뀌|바뀐|변경|조정|늘리|늘려|늘린|늘릴|늘림|줄이|줄여|줄인|줄일|줄임|키우|키워|키운|키움|추가|더하|더한|없애|없앤|없앨|없앰|삭제|빼고|뺀다|뺄|"
+CHANGE = (r"(바꾸|바꿔|바꾼|바꿀|바꿈|바뀌|바뀐|변경|(?<!구조)조정|늘리|늘려|늘린|늘릴|늘림|줄이|줄여|줄인|줄일|줄임|키우|키워|키운|키움|추가|더하|더한|없애|없앤|없앨|없앰|삭제|빼고|뺀다|뺄|"
           r"새로 (만들|만든|정하|정한|짜|짠|쓰|쓴)|다시 (정하|정한|짜|짠|쓰|쓴)|교체|re-?balance|tweak|change|modify|alter|replace|redesign|rewrite|add |remove )")
 SUBJECT = {
     "gameplay_mechanics": r"(메카닉|게임 ?규칙|판정|수치|난이도|밸런스|남은 일수|D-day|하트|점수|콤보|배수|속도|타이밍|패링 시간|막기 시간|위협|장애물 ?(종류|순서|층|개수)|나오는 층|레벨 진행|층 구성|승급 ?(조건|층)|모드 규칙|CONFIG|mechanics\.json|조작|입력 키)",
-    "character_design": r"(캐릭터 ?(디자인|외형|생김새)|외형|생김새|체형|등신|얼굴|이목구비|민얼굴|머리 ?(모양|색|스타일)|헤어|정장 ?색|직급 ?색|옷차림|의상|복장)",
-    "storyboard": r"(스토리보드|스토리|줄거리|이야기|(엔딩|인트로|오프닝|컷신)[^.,]{0,8}(내용|흐름|순서|장면|대본|자막|카메라)|장면 순서|자막|대사|CUTSCENES)",
+    "character_design": r"(캐릭터 ?(디자인|외형|생김새)|외형|생김새|체형|등신|얼굴|이목구비|민얼굴|표정|(?<![가-힣])(눈|코|입|귀|눈썹)(?=[과와을를이가·,\s]|$)|머리 ?(모양|색|스타일)|헤어|정장 ?색|직급 ?색|옷차림|의상|복장)",
+    "storyboard": r"(스토리보드|스토리|줄거리|이야기|기승전결|결말)",
 }
+# 절(clause) 나누기: 문장 부호와 이음말(…고 · …며 · …지만 · …면서) 뒤에서 자른다. 바꾸는 말과 얼린 대상이 같은 절에 있을 때만 본다
+CLAUSE = r"(?<!\d)\.|\.(?!\d)|[,;:\n()]+|(?:고|며|지만|면서)\s+"   # 0.3초 같은 숫자의 점에서는 자르지 않는다
+# 그대로 두는 절 ("순서는 바꾸지 않는다" · "그대로 둔다" · "유지한다")은 바꾸는 일이 아니다
+KEEP = r"(지\s*않|지\s*말|그대로|유지|건드리지|손대지)"
+# 민얼굴 규칙을 따르는 절 (이목구비를 없앤다 · 민얼굴로 그린다)은 캐릭터 디자인을 바꾸는 일이 아니다. '민얼굴을 없앤다'는 해당하지 않는다
+FACELESS = r"((이목구비|눈\s*·?\s*코|(?<!민)얼굴\s*(요소|픽셀|부위))[^.]{0,20}(없애|없앤|없앨|지우|지운|빼|없이|없는)|민얼굴\s*(로|으로|대로|규칙|화))"
+
+
+# 요청하지 않은 승급 심사 장치 (바꾸는 말이 없어도 거절한다 — '넣지 않는다'처럼 그대로 두는 절은 괜찮다)
+NO_REVIEW = r"(승급\s*심사|심사\s*층|쉬어\s*가는\s*(층|지점)|휴식\s*층|공격\s*없는\s*층|review\s*floor)"
+
+
+def _clauses(text: str) -> list[str]:
+    return [c.strip() for c in re.split(CLAUSE, text) if c and c.strip()]
 
 
 def check_task(task: dict) -> list[str]:
@@ -547,12 +726,28 @@ def check_task(task: dict) -> list[str]:
             why.append(f"알 수 없는 영역 '{t}' (AREAS 중에서 적는다)")
     if not touches:
         why.append("touches(건드리는 영역)가 없음")
-    text = " ".join(str(task.get(k, "")) for k in ("title", "detail", "done_when"))
-    if re.search(CHANGE, text, re.I):
+    text = " . ".join(str(task.get(k, "")) for k in ("title", "detail", "done_when"))
+    hit = {}
+    for c in _clauses(text):
+        if re.search(KEEP, c):
+            continue
+        m = re.search(NO_REVIEW, c, re.I)
+        if m and "no_review" not in hit:
+            hit["no_review"] = m.group(0)
+        if not re.search(CHANGE, c, re.I):
+            continue
         for area, pat in SUBJECT.items():
-            m = re.search(pat, text, re.I)
-            if m:
-                why.append(f"'{m.group(0)}'을(를) 바꾸는 일 — {FROZEN[area]}는 바꿀 수 없다")
+            m = re.search(pat, c, re.I)
+            if not m or area in hit:
+                continue
+            if area == "character_design" and re.search(FACELESS, c):
+                continue
+            hit[area] = m.group(0)
+    for area, word in hit.items():
+        if area == "no_review":
+            why.append(f"'{word}' — 요청하지 않은 승급 심사 장치는 넣지 않는다 (승급 층은 하트 1 회복 · 직급 상승뿐)")
+        else:
+            why.append(f"'{word}'을(를) 바꾸는 일 — {FROZEN[area]}는 바꿀 수 없다")
     return why
 
 
@@ -805,8 +1000,22 @@ class FrozenRules(unittest.TestCase):
     def test_changing_words_are_rejected_whatever_the_area(self):
         for t in ["패링 판정 시간을 0.3초로 늘린다", "하트를 5개로 늘림", "장애물 종류를 하나 추가",           # 메카닉
                   "주인공 머리 모양을 바꾼다", "rival 정장 색을 파랑으로 변경", "사람에게 얼굴을 다시 정한다",  # 캐릭터 디자인
-                  "엔딩 컷신 순서를 바꾼다", "인트로 자막을 새로 짠다", "줄거리를 바꿔 본다"]:                # 스토리보드
+                  "player 시트에 눈과 입을 추가한다", "민얼굴을 없앤다",                                         # 캐릭터 디자인 (얼굴)
+                  "엔딩 이야기를 바꾼다", "기승전결을 새로 짠다", "줄거리를 바꿔 본다",                          # 스토리보드 (큰 줄기)
+                  "순서는 그대로 두고 하트 수를 바꾼다",                                                       # 그대로 두는 절 뒤의 바꾸는 절
+                  "20층에 승급 심사를 넣는다", "승급 층을 공격 없는 층으로 만든다", "40층을 쉬어 가는 층으로"]:   # 요청하지 않은 승급 심사 장치
             self.assertTrue(check_task(task(t, touches=["art_quality"])), t)
+
+    def test_cutscenes_can_be_remade_keeping_the_rough_storyline(self):
+        for t in ["인트로 컷신의 장면 순서와 자막을 바꾼다", "엔딩 컷신 길이를 줄인다", "컷신 장면 그림을 게임 아트 그림체로 다시 그린다"]:
+            self.assertEqual(check_task(task(t, touches=["cutscene"], agent="designer_sprite")), [], t)
+
+    def test_keeping_or_following_a_rule_is_not_a_change(self):
+        for t in ["소리만 키우고 패링 판정 타이밍은 바꾸지 않는다", "화면 배치를 다듬는다. 새 위협·장애물을 더하거나 빼지 않는다",
+                  "눈·코·입·귀 같은 이목구비 픽셀을 없애고 체형은 그대로 둔다", "사람 시트를 민얼굴 규칙대로 바꾼다",
+                  "줄거리는 입사 → 구조조정 통보 → 간부 승급 → 명단 → CEO → 다시 1층을 따른다",
+                  "승급 층에는 승급 심사 장치를 넣지 않는다"]:   # '구조조정'의 '조정'은 바꾸는 말이 아니다
+            self.assertEqual(check_task(task(t, touches=["art_quality"], agent="designer_sprite")), [], t)
 
     def test_following_the_gdd_is_allowed(self):
         for t in ["깨진 막기 프레임을 다시 그린다", "효과음 크기를 줄여 음악과 구별", "컷신 해상도를 키운다",
@@ -857,7 +1066,7 @@ class PlannerRun(unittest.TestCase):
         js = figma_script(enforce(json.loads(json.dumps(DEFAULT_PLAN))))
         self.assertIn("금기 — 바꿀 수 없는 것", js); self.assertIn("금기 (Taboos)", js)
         self.assertIn("plan.json (에이전트가 읽는 것)", js)
-        self.assertIn("패링 판정 0.20초", js); self.assertIn("민얼굴", js); self.assertIn("CUTSCENES", js)
+        self.assertIn("패링 판정 0.20초", js); self.assertIn("민얼굴", js); self.assertIn("기승전결", js)
         self.assertNotIn(".resize(w, 10)", js)   # 높이를 고정해 찌그러뜨리던 것
 
     def test_reading_from_figma_always_carries_taboos(self):
@@ -1013,7 +1222,7 @@ class RulesBackup(unittest.TestCase):
             self.assertIn("민얼굴", plan_context(p, "designer"))   # 백업 파일도 없으면 원본에서
             write_rules(p)
             ctx = plan_context(p, "developer")
-            self.assertIn("RULES.txt", ctx); self.assertIn("패링 판정 0.20초", ctx); self.assertIn("CUTSCENES", ctx)
+            self.assertIn("RULES.txt", ctx); self.assertIn("패링 판정 0.20초", ctx); self.assertIn("기승전결", ctx)
 
     def test_planner_writes_backup_and_planner_qa_checks_it(self):
         from stairs_agents.qa_planner import PlannerQAAgent

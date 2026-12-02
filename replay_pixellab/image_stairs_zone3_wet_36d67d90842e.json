@@ -1,0 +1,13 @@
+{
+ "w": 176,
+ "h": 48,
+ "params": {
+  "description": "the same single flat slab covered with a damp sheen: pale blue-grey highlight streaks and a few flat puddle shapes on the top surface, a faint electric blue-white spark mark, nothing sticking up. Variant: empty meeting room: pale slate-grey slab with olive edge. A single flat platform slab for one zigzag stair step in an office tower. Olive #8A9A5B top surface with a one-pixel lighter #A9B77A top edge, darker olive #5E6B3C front face, shadow and supports in #1E1F22 and #5A5F66. Clean flat colours, no noise texture. 16-bit side-view pixel art for a Korean office action game, dark corporate office mood, muted cold palette, thin single-colour dark outline. Completely flat 2D side view, no depth",
+  "w": 176,
+  "h": 48,
+  "no_background": true,
+  "seed": 1,
+  "view": "side",
+  "init": null
+ }
+}

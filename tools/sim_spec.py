@@ -95,7 +95,7 @@ class Sim:
                     step_in_floor += 1
                     if step_in_floor >= f["stairs"]:
                         step_in_floor, floor = 0, floor + 1
-                        if f.get("review"):
+                        if f["floor"] in C.get("promoteFloors", [20, 40, 60, 100]):   # 승급 층: 하트 1 회복 (승급 심사 장치는 없다)
                             hearts = min(C["maxHearts"], hearts + C["promoteHeal"])
                         if floor_heal and "floorHeal" in C:
                             hearts = min(C["maxHearts"], hearts + C["floorHeal"])

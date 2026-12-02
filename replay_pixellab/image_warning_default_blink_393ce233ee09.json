@@ -1,0 +1,13 @@
+{
+ "w": 32,
+ "h": 48,
+ "params": {
+  "description": "a bold off-white #E8E6DF exclamation mark on a red accent #A13D3D rounded rectangle badge with a near-black outline; the second frame is the same badge dimmed to slate grey #5A5F66 with the mark in near-black. 16-bit pixel art for a dark corporate office game, an attack warning exclamation mark drawn completely flat in 2D, X and Y axes only, no depth, single dark outline #1E1F22, flat colour fills, no gradients, using only the exact palette colours red accent #A13D3D, off-white #E8E6DF, slate grey #5A5F66 and near-black #1E1F22",
+  "w": 32,
+  "h": 48,
+  "no_background": true,
+  "seed": 1,
+  "view": "side",
+  "init": null
+ }
+}

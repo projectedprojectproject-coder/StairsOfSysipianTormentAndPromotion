@@ -1,0 +1,13 @@
+{
+ "w": 32,
+ "h": 48,
+ "params": {
+  "description": "two frames: bright red exclamation mark, then the same mark dimmed to dark red with a thinner light outline, so it appears to blink. An attack warning symbol: a bold exclamation mark shape, red #A13D3D fill with an off-white #E8E6DF outline and a near-black #1E1F22 outer edge, flat 2D, chunky pixel shape, transparent background, centred. 16-bit pixel art for a Korean office action game",
+  "w": 32,
+  "h": 48,
+  "no_background": true,
+  "seed": 1,
+  "view": "side",
+  "init": null
+ }
+}

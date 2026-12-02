@@ -1,0 +1,13 @@
+{
+ "w": 320,
+ "h": 180,
+ "params": {
+  "description": "41~60F empty meeting room (03). A bare conference room: a long empty table in the lower part, rows of identical empty chairs, a blank projector screen and a whiteboard with only a few faint lines, a dark window, a single dim ceiling light, hollow and lonely, slate and near-black dominant with sparse olive. Flat pixel shading, no gradients. 16-bit side-view pixel art for a Korean office action game, palette slate grey #5A5F66, olive #8A9A5B, red accent #A13D3D, near-black #1E1F22, off-white #E8E6DF, single color dark outline. full scene background, no characters, keep the center column uncluttered for gameplay",
+  "w": 320,
+  "h": 180,
+  "no_background": false,
+  "seed": 1,
+  "view": null,
+  "init": null
+ }
+}

@@ -1,0 +1,13 @@
+{
+ "w": 320,
+ "h": 180,
+ "params": {
+  "description": "Result screen backdrop: a sunken dim office at night. Two rows of fluorescent ceiling lights, a tall filing cabinet and a shelf with cardboard boxes on the left, an empty office chair, and on the right a single lit window and a desk. The centre is a quiet empty dark wall. Gloomy blue-grey mood. 16-bit pixel art, muted cold palette (slate grey #5A5F66, olive #8A9A5B, red accent #A13D3D, near-black #1E1F22, off-white #E8E6DF), thin single-colour dark outline. Full scene background, empty of people, no text. Completely flat 2D side view, no depth",
+  "w": 320,
+  "h": 180,
+  "no_background": false,
+  "seed": 1,
+  "view": null,
+  "init": null
+ }
+}

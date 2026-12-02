@@ -1,0 +1,13 @@
+{
+ "w": 320,
+ "h": 180,
+ "params": {
+  "description": "1~20F partition office (03). Side view of a cramped office floor: low slate grey cubicle partitions in a row, desks with dull monitors and paper stacks, a flickering fluorescent ceiling light, a drab wall clock, near-black #1E1F22 shadows, olive accents on the partitions, dull and repetitive bureaucratic mood. Flat pixel shading, no gradients. 16-bit side-view pixel art for a Korean office action game, palette slate grey #5A5F66, olive #8A9A5B, red accent #A13D3D, near-black #1E1F22, off-white #E8E6DF, single color dark outline. full scene background, no characters, keep the center column calm and uncluttered for gameplay",
+  "w": 320,
+  "h": 180,
+  "no_background": false,
+  "seed": 1,
+  "view": null,
+  "init": null
+ }
+}

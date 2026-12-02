@@ -1,0 +1,13 @@
+{
+ "w": 48,
+ "h": 48,
+ "params": {
+  "description": "the note flutters in the air: frame one with the curled corner up, frame two with the note slightly tilted and the corner down. Variant: light green note. A square sticky note (post-it) flying, drawn flat in 2D, blank with no writing, one slightly curled corner and a darker strip along the top edge where the glue is, single colour dark outline, limited shading, transparent background, centred in the frame. 16-bit pixel art for a Korean office action game, dark corporate office mood",
+  "w": 48,
+  "h": 48,
+  "no_background": true,
+  "seed": 1,
+  "view": "side",
+  "init": null
+ }
+}

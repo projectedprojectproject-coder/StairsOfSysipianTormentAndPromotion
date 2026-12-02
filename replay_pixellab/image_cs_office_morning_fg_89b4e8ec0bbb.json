@@ -1,0 +1,15 @@
+{
+ "w": 320,
+ "h": 180,
+ "params": {
+  "description": "Cutscene art for a Korean office story: office foreground in the morning. Keep the exact composition, layout and story moment of the start image, redraw it as detailed, moody, gritty pixel art: muted desaturated bureaucratic palette, heavy dithering and surface texture, strong directional light with deep shadows, clear foreground, midground and background layers for depth, chunky but richly detailed shapes and clothing folds. Any people are faceless: completely blank smooth skin face with NO eyes, NO eyebrows, NO nose, NO mouth and NO ears (everyone is an anonymous office worker), realistic human anatomy: exactly one head on a neck centred over the shoulders, two arms with two hands from the shoulders, two legs, about 3.5 heads tall exactly like the reference character sheets, body language only. No text or letters. 16-bit side-view pixel art for a Korean office action game, dark corporate office mood, muted cold palette (slate grey #5A5F66, olive #8A9A5B, red accent #A13D3D, near-black #1E1F22, off-white #E8E6DF), single color dark outline",
+  "w": 320,
+  "h": 180,
+  "no_background": false,
+  "seed": 1,
+  "view": null,
+  "init": "7a0bb543f0cf",
+  "init_strength": 140,
+  "guidance": 10
+ }
+}

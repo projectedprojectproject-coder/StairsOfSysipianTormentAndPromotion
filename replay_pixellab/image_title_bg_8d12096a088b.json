@@ -1,0 +1,13 @@
+{
+ "w": 320,
+ "h": 180,
+ "params": {
+  "description": "title screen night cityscape seen from the side: a dark forest of tall skyscrapers in layered near-black and slate silhouettes with a few dim windows, and in the exact centre the tallest headquarters tower whose top floors alone glow with warm light, the only warm light in the picture. The street at the bottom is a perfectly flat, horizontal road with a pavement edge and kerb line, no slope. The bottom area of the road is left clear and empty. 16-bit flat 2D pixel art, X and Y axes only, no depth, single dark outline, restricted palette of slate grey #5A5F66, olive #8A9A5B, red accent #A13D3D, near-black #1E1F22, off-white #E8E6DF plus a few warm amber shades for the tower light. Full scene background, no people, no text",
+  "w": 320,
+  "h": 180,
+  "no_background": false,
+  "seed": 1,
+  "view": null,
+  "init": null
+ }
+}

@@ -1,0 +1,13 @@
+{
+ "w": 176,
+ "h": 48,
+ "params": {
+  "description": "the same slab as the tile with a glossy wet surface: pale blue-grey water sheen streaks, a small puddle and a few drips on the edge, only water, no fire, no flame, no sparks, no orange or red glow. Variant: olive-grey open office slab. one stair step drawn as a single chunky slab block, one footplate per cell, not a realistic staircase shape. Flat horizontal slab with a lighter top edge and a darker body, filling nearly the whole cell height, drawn flat in 2D, side view, X and Y axes only, no depth, no perspective, no 3D shading. Every cell and every zone has exactly the same width, height and proportions. Colours follow the floor mood: zone1 cool slate grey partition office #5A5F66; zone2 muted olive-grey open office #8A9A5B; zone3 cold dark slate empty meeting room; zone4 near-black executive floor with a dark burgundy carpet strip; zone5 warm dark wood tone, the only warm one. 16-bit pixel art for a Korean office action game, dark corporate office mood, palette slate grey #5A5F66, olive #8A9A5B, red accent #A13D3D, near-black #1E1F22, off-white #E8E6DF, single colour dark outline",
+  "w": 176,
+  "h": 48,
+  "no_background": true,
+  "seed": 1,
+  "view": "side",
+  "init": "1231103e7fd0"
+ }
+}

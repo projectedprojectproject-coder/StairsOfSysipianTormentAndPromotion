@@ -1,0 +1,10 @@
+{
+ "character_id": "f96532ef-32b9-4fcd-938e-54e5e1e78a32",
+ "params": {
+  "description": "Rival Korean office worker, slightly taller than the hero, one clean head with slicked-back dark hair, clearly separated from the shoulders by a short skin-coloured neck. Completely faceless: a blank smooth skin-coloured face with NO eyes, NO eyebrows, NO nose, NO mouth and NO ears; aggression is shown only by posture. Wears a single-colour red #A13D3D business suit, jacket and trousers, with one darker shade tone. Realistic human anatomy, 4-5 heads tall: two arms with hands attached at the shoulders, two legs, foot baseline constant in every frame. Completely flat 2D side view using only X and Y axes, no depth, no perspective, no 3D shading. Few flat shading steps, hard pixel edges, no blended colours, thin near-black #1E1F22 outline. 16-bit pixel art for a Korean office action game, dark corporate mood, muted cold palette (slate grey #5A5F66, olive #8A9A5B, red accent #A13D3D, near-black #1E1F22, off-white #E8E6DF). Outfit: red #A13D3D business suit",
+  "w": 64,
+  "h": 96,
+  "view": "side",
+  "seed": 1
+ }
+}

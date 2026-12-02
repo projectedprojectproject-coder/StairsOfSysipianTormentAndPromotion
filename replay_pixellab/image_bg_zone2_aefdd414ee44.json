@@ -1,0 +1,13 @@
+{
+ "w": 320,
+ "h": 180,
+ "params": {
+  "description": "Floors 21 to 40, a wide open-plan office seen from the side: long rows of shared desks with monitors, low dividers, a large window wall with a dark city skyline, cold fluorescent strips overhead, a slightly busier but still joyless mood. Dark base #1E1F22, slate grey #5A5F66 desks, olive #8A9A5B accents. 16-bit flat 2D pixel art, single dark outline colour, small clean palette. Full scene background, empty of people, no text",
+  "w": 320,
+  "h": 180,
+  "no_background": false,
+  "seed": 1,
+  "view": null,
+  "init": null
+ }
+}

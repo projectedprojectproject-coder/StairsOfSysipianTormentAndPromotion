@@ -1,0 +1,13 @@
+{
+ "w": 320,
+ "h": 180,
+ "params": {
+  "description": "Floors 1 to 20, a cramped partition office seen from the side: rows of low grey cubicle partitions, desks with old monitors and stacked papers, buzzing fluorescent ceiling lights, a dull slate grey wall and a worn carpet floor, restrained and repetitive, bureaucratic bleakness. Dark base colour #1E1F22 with slate grey #5A5F66 shapes and a few olive #8A9A5B accents. 16-bit flat 2D pixel art, single dark outline colour, small clean palette. Full scene background, empty of people, no text",
+  "w": 320,
+  "h": 180,
+  "no_background": false,
+  "seed": 1,
+  "view": null,
+  "init": null
+ }
+}

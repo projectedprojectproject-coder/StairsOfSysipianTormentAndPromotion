@@ -1,0 +1,10 @@
+{
+ "character_id": "7a56515e-9899-4ea7-ad31-6beecd196c58",
+ "params": {
+  "description": "young Korean office worker (the hero), slim, short black hair, simple flat pixel silhouette, 4-5 heads tall. Same design as replay_pixellab/_faceless_ref player_사원_faceless; only suit color and ID badge color change per rank (03 character design). FACELESS: completely blank smooth skin-tone face with NO eyes, NO eyebrows, NO nose, NO mouth and NO ears (an anonymous everyman), mood shown only by posture. Realistic human anatomy: exactly one head on a short neck centred over the shoulders, two arms ending in two hands that start at the shoulders, two legs; elbows bend only forward, knees bend only backward, hands, feet and head never detach from the body. Feet stay on the same baseline in every frame and the body center stays on the same x so frames do not jitter. Side-view 16-bit pixel art for a Korean office action game, dark corporate office mood, muted cold palette (slate grey #5A5F66, olive #8A9A5B, red accent #A13D3D, near-black #1E1F22, off-white #E8E6DF), single color dark outline, transparent background. Outfit: dark burgundy three-piece suit, gold ID badge on the chest",
+  "w": 64,
+  "h": 96,
+  "view": "side",
+  "seed": 1
+ }
+}

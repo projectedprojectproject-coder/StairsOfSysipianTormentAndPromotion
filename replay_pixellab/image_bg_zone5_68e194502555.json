@@ -1,0 +1,13 @@
+{
+ "w": 320,
+ "h": 180,
+ "params": {
+  "description": "Floor 100: the CEO office seen from the side, a big desk, a high-backed chair, a wide window onto a night skyline, and the only warm lighting in the game: a warm amber glow from a desk lamp and ceiling light against otherwise dark cold walls. 16-bit flat 2D pixel art for a Korean office action game, dark corporate office mood, muted cold palette (slate grey #5A5F66, olive #8A9A5B, red accent #A13D3D, near-black #1E1F22, off-white #E8E6DF) plus a warm amber glow, single color dark outline. Full scene background, no people, no text",
+  "w": 320,
+  "h": 180,
+  "no_background": false,
+  "seed": 1,
+  "view": null,
+  "init": null
+ }
+}

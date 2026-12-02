@@ -1,6 +1,9 @@
 """Planner 에이전트.
 
 역할 (에이전트 맵): 이번 차례에 에이전트들이 할 일을 계획으로 정리하고, Figma의 '에이전트 계획' 페이지에 올려 다른 에이전트가 읽게 한다.
+짜는 법 (LangGraph 그래프 PlannerAgent.graph, LLM Parallelization — 나누어 동시에): 영역(LANES: mechanics · designer · developer · publish_qa)마다 Send로 Claude를 동시에 불러
+  초안을 짠다(planner_lane_<영역>) → 합치기(planner_merge: 겹친 일을 하나로, id T1…) → 금기 검사(enforce) → 순서 맞추기(fix_order).
+  영역별 응답이 없으면 한 번에 짠다(planner_plan).
 규칙 (plan_rules.py): 게임플레이 메카닉 · 캐릭터 디자인 · 스토리보드는 바꿀 수 없다. 이것을 건드리는 일은 계획에 넣지 않고 거절 목록에 남긴다.
 입력: docs/GDD.md, docs/ASSET_LIST.md, 지난 QA 보고서(output/qa_out/*.json), 사람이 준 요청(--request)
 출력: output/plan/plan.json (에이전트가 읽는 원본), docs/PLAN.md (Figma를 못 읽을 때 읽는 사본),
@@ -11,6 +14,8 @@ from __future__ import annotations
 import json
 import shutil
 import time
+import operator
+from typing import Annotated, TypedDict
 
 from .llm import LLMError, ReplayClient
 from .plan_rules import AGENTS, ALLOWED, AREAS, FROZEN, TABOOS, enforce, taboo_lines
@@ -76,6 +81,8 @@ def plan_context(paths: Paths, agent: str | None = None) -> str:
     lines = ["# 이번 계획 (Planner, Figma '에이전트 계획' 페이지와 같다)", f"목표: {plan.get('goal', '')}",
              "## 금기 — 바꿀 수 없는 것 (어기는 결과물은 QA와 사람 검토에서 되돌린다)"] + [f"- {t}" for t in taboo_lines()] + ["## 네 일"]
     lines += [f"- [{t['id']}] {t['title']} — {t.get('detail', '')} (끝: {t.get('done_when', '')}, 먼저: {', '.join(t.get('depends_on', [])) or '-'})" for t in mine] or ["- 없음"]
+    if plan.get("request"):
+        lines += ["## 사람의 요청 (그대로 — 네 일과 함께 지킨다. 금기가 앞선다)", plan["request"]]
     return "\n".join(lines)
 
 
@@ -291,6 +298,99 @@ def save_plan(paths: Paths, plan: dict) -> dict:
     return plan
 
 
+# ---------------------------------------------------------------- 나란히 짜기 (LLM Parallelization: sectioning)
+# 영역(lane)마다 Claude를 한 번씩 동시에 불러 그 에이전트들의 일만 짜게 하고(planner_lane_<lane>),
+# 합치기(planner_merge)가 겹친 일을 하나로 하고 id를 T1…로 다시 매긴다. 순서(depends_on)는 마지막에 코드(fix_order)가 맞춘다.
+LANES = {
+    "mechanics": ["mechanics"],
+    "designer": ["designer_sprite", "designer_animation", "designer_sound"],
+    "developer": ["developer"],
+    "publish_qa": ["publisher", "qa"],
+}
+RANK = {"mechanics": 0, "designer_sprite": 0, "designer_sound": 0, "developer": 0, "designer_animation": 1, "publisher": 2, "qa": 3}
+AFTER = {"designer_animation": ["designer_sprite"], "publisher": ["designer_sprite", "designer_animation", "designer_sound", "developer"],
+         "qa": ["publisher"]}   # qa_planner.AFTER와 같다: 이 에이전트의 일은 (있으면) 저 에이전트들의 일 뒤에
+
+
+def _merge_dicts(a: dict, b: dict) -> dict:
+    return {**(a or {}), **(b or {})}
+
+
+class PlanState(TypedDict, total=False):
+    """Planner 그래프의 상태. drafts · failed는 동시에 도는 lane 노드가 함께 쓰므로 합치는 법(reducer)을 단다"""
+    base: str
+    sfx: str
+    system: str
+    lane: str
+    drafts: Annotated[dict, _merge_dicts]
+    failed: Annotated[list, operator.add]
+    raw: dict
+    how: str
+    plan: dict
+
+
+import re as _re
+CHECKER = _re.compile(r"(검사기|검사 ?(추가|파일|정리|기준)|오탐|시험 추가|QA 도구)")
+
+
+def is_checker_task(t: dict) -> bool:
+    """검사기를 고치는 QA 일 — 그 검사기로 확인하는 일보다 먼저 돌아야 하므로 'QA는 Publisher 뒤' 순서에서 뺀다
+    (최종 QA · 화면 QA처럼 결과물을 보는 QA 일만 Publisher 뒤)"""
+    if t.get("agent") != "qa" or _re.search(r"(최종|전체|재검사|재실행)", t.get("title", "")):
+        return False
+    return bool(CHECKER.search(f"{t.get('title', '')} {t.get('detail', '')[:80]}"))
+
+
+def rank_of(t: dict) -> int:
+    return 0 if is_checker_task(t) else RANK.get(t.get("agent"), 0)
+
+
+def fix_order(plan: dict) -> dict:
+    """depends_on을 에이전트 순서대로 맞춘다 (Sprite → Animation, Designer·Developer → Publisher → QA).
+    거꾸로 가리키는 것(예: Publisher 일이 QA 일을 기다림)은 빼서 순환을 끊고, 빠진 선행 일을 넣는다."""
+    tasks = plan.get("tasks", [])
+    by = {t.get("id"): t for t in tasks}
+    for t in tasks:
+        r = rank_of(t)
+        deps = [d for d in t.get("depends_on", []) if d in by and d != t.get("id") and rank_of(by[d]) <= r]
+        if not is_checker_task(t):
+            for o in tasks:
+                if o.get("agent") in AFTER.get(t.get("agent"), []) and not is_checker_task(o) and o.get("id") not in deps and o.get("id") != t.get("id"):
+                    deps.append(o["id"])
+        t["depends_on"] = deps
+    return plan
+
+
+def _lane_ask(base: str, lane: str, agents: list) -> str:
+    return (base + f"\n\n# 이번에 네가 맡은 영역: {lane}\n"
+            f"아래 에이전트의 일만 짠다: {', '.join(agents)}. 다른 에이전트의 일은 쓰지 않는다 (다른 영역은 동시에 따로 짠다).\n"
+            f"id는 {lane}-1, {lane}-2 … 로 쓰고, depends_on에는 이 영역 안의 id만 쓴다 (영역 사이 순서는 합칠 때 맞춘다).\n"
+            "맡은 에이전트에 할 일이 없으면 tasks를 비운다. 출력 형식은 같다 (goal, tasks, rejected).")
+
+
+MERGE_ASK = ("# 합치기\n위는 영역마다 따로 짠 계획 초안이다. 하나의 계획으로 합쳐라.\n"
+             "- 겹치거나 같은 일을 하는 것은 하나로 합친다. 지어낸 일을 더하지 않는다.\n"
+             "- id를 T1, T2 … 로 다시 매기고, depends_on도 새 id로 바꾼다. 영역 사이 순서도 적는다 "
+             "(Animation은 Sprite 뒤, Publisher는 Designer·Developer 뒤, QA는 Publisher 뒤).\n"
+             "- 초안의 rejected는 모두 남긴다. goal은 한 줄로 다시 쓴다.\n"
+             "출력 형식은 같다 (goal, tasks, rejected).")
+
+
+def concat_drafts(drafts: dict) -> dict:
+    """합치기 응답이 없을 때: 영역별 초안을 차례로 이어 붙이고 id를 T1…로 다시 매긴다"""
+    tasks, rejected, goals, new_id = [], [], [], {}
+    for lane, d in drafts.items():
+        goals += [d["goal"]] if d.get("goal") else []
+        rejected += d.get("rejected", [])
+        for t in d.get("tasks", []):
+            new_id[(lane, t.get("id"))] = f"T{len(tasks) + 1}"
+            tasks.append({**t, "id": f"T{len(tasks) + 1}", "_lane": lane})
+    for t in tasks:
+        t["depends_on"] = [new_id[(t["_lane"], x)] for x in t.get("depends_on", []) if (t["_lane"], x) in new_id]
+        t.pop("_lane")
+    return {"goal": " · ".join(goals[:2]) or "이번 차례의 계획", "tasks": tasks, "rejected": rejected}
+
+
 def drop_tasks(plan: dict, ids) -> dict:
     """사람이 뺀 일: tasks에서 빼서 dropped로 (다른 일의 depends_on에서도 뺀다)"""
     ids = {str(i).strip() for i in ids if str(i).strip()}
@@ -322,25 +422,84 @@ class PlannerAgent:
             parts.append("# 사람의 요청\n" + request)
         return "\n\n".join(parts)
 
+    def graph(self):
+        """Planner의 LangGraph 그래프 (LLM Parallelization — 나누어 동시에):
+            START ─Send×4→ lane (영역마다 초안, 동시에) → collect ─┬ 모두 됨 → merge (합치기) ─┐
+                                                                └ 하나라도 실패 → single (한 번에) ─┴→ order (금기 검사 · 순서) → END"""
+        from langgraph.graph import END, START, StateGraph
+        from langgraph.types import Send
+        llm, name = self.llm, self.name
+
+        def lane(st: dict) -> dict:
+            ln = st["lane"]
+            try:
+                d = extract_json(llm.complete(name, f"lane_{ln}{st['sfx']}", st["system"], _lane_ask(st["base"], ln, LANES[ln])))
+            except (LLMError, ValueError) as e:
+                if not isinstance(llm, ReplayClient):
+                    log.warning("[Planner] 영역 %s 초안 실패: %s", ln, str(e)[:120])
+                return {"failed": [ln]}
+            d["tasks"] = [t for t in d.get("tasks", []) if t.get("agent") in LANES[ln]]   # 영역 밖 에이전트의 일은 버린다
+            return {"drafts": {ln: d}}
+
+        def collect(st: dict) -> dict:
+            if not st.get("failed"):
+                log.info("[Planner] 영역별 초안 (동시에 %d개): %s", len(st["drafts"]),
+                         ", ".join(f"{k} {len(v.get('tasks', []))}개" for k, v in st["drafts"].items()))
+            return {}
+
+        def merge(st: dict) -> dict:
+            drafts = {k: st["drafts"][k] for k in LANES if k in st["drafts"]}
+            ask = st["base"] + "\n\n# 영역별 초안\n" + json.dumps(drafts, ensure_ascii=False, indent=1) + "\n\n" + MERGE_ASK
+            try:
+                raw = extract_json(llm.complete(name, f"merge{st['sfx']}", st["system"], ask))
+            except (LLMError, ValueError) as e:   # 합치기 응답이 없으면 코드로 이어 붙인다
+                log.warning("[Planner] 합치기 응답 없음, 초안을 이어 붙임: %s", str(e)[:120])
+                raw = concat_drafts(drafts)
+            return {"raw": raw, "how": "parallel"}
+
+        def single(st: dict) -> dict:
+            if not isinstance(llm, ReplayClient):
+                log.warning("[Planner] 영역별 초안이 다 오지 않아 한 번에 짠다 (실패: %s)", ", ".join(st.get("failed", [])))
+            try:
+                raw = extract_json(llm.complete(name, "plan" + st["sfx"], st["system"], st["base"] + "\n\n위 근거로 이번 차례의 계획을 JSON으로 써라."))
+            except LLMError as e:
+                if not isinstance(llm, ReplayClient):
+                    raise
+                log.warning("[Planner] 재생 응답이 없어 기본 계획을 씀: %s", e)
+                raw = json.loads(json.dumps(DEFAULT_PLAN))
+            return {"raw": raw, "how": "single"}
+
+        def order(st: dict) -> dict:
+            return {"plan": fix_order(enforce(st["raw"]))}
+
+        g = StateGraph(PlanState)
+        for n, f in (("lane", lane), ("collect", collect), ("merge", merge), ("single", single), ("order", order)):
+            g.add_node(n, f)
+        g.add_conditional_edges(START, lambda st: [Send("lane", {**st, "lane": ln}) for ln in LANES], ["lane"])
+        g.add_edge("lane", "collect")
+        g.add_conditional_edges("collect", lambda st: "single" if st.get("failed") else "merge", ["merge", "single"])
+        g.add_edge("merge", "order"); g.add_edge("single", "order"); g.add_edge("order", END)
+        return g.compile()
+
     def run(self, request: str = "", feedback: str | None = None, round_no: int = 1, drop: list | None = None) -> dict:
-        """feedback: Planner QA · 사람 검토가 돌려준 고칠 점. drop: 사람이 뺀 일의 id (다시 짠 계획에서도 뺀다)"""
+        """feedback: Planner QA · 사람 검토가 돌려준 고칠 점. drop: 사람이 뺀 일의 id (다시 짠 계획에서도 뺀다)
+        짜는 법: LangGraph 그래프(self.graph) — 영역별 초안을 동시에(Send) → 합치기 → 금기 검사(enforce) → 순서 맞추기(fix_order).
+        영역별 응답이 다 오지 않으면(재생 파일이 없을 때 등) 한 번에 짠다(planner_plan)."""
         t0 = time.time()
         out = self.paths.out / "plan"
         if out.exists():
             shutil.rmtree(out)
         out.mkdir(parents=True)
-        ask = self._context(request) + "\n\n위 근거로 이번 차례의 계획을 JSON으로 써라."
+        base = self._context(request)
         if feedback:
-            ask += "\n\n" + feedback
-        try:
-            raw = extract_json(self.llm.complete(self.name, "plan" + (f"_r{round_no}" if round_no > 1 else ""), load_prompt(self.paths, "planner"), ask))
-        except LLMError as e:
-            if not isinstance(self.llm, ReplayClient):
-                raise
-            log.warning("[Planner] 재생 응답이 없어 기본 계획을 씀: %s", e)
-            raw = json.loads(json.dumps(DEFAULT_PLAN))
-        plan = enforce(raw)
+            base += "\n\n" + feedback
+        sfx = f"_r{round_no}" if round_no > 1 else ""
+        res = self.graph().invoke({"base": base, "sfx": sfx, "system": load_prompt(self.paths, "planner")})
+        plan = res["plan"]
         plan["round"] = round_no
+        plan["how"] = res["how"]
+        if request:
+            plan["request"] = request   # 다른 에이전트도 사람의 요청을 그대로 읽는다 (plan_context)
         if drop:
             plan = drop_tasks(plan, drop)
         save_plan(self.paths, plan)

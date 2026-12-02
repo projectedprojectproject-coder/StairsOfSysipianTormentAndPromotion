@@ -1,0 +1,13 @@
+{
+ "w": 48,
+ "h": 48,
+ "params": {
+  "description": "A shield icon in slate grey with an off-white rim, with a bold chevron pointing left on its face and a blank empty square keycap plate on its lower left, left plain so the game can draw the key on top. Reads as the left parry key. Minimal geometric pixel HUD icons, each a completely flat 2D front-facing shape with a dark #1E1F22 outline, no depth, no perspective, no 3D shading, no letters or numbers, few flat shading steps, palette slate grey #5A5F66, olive #8A9A5B, red accent #A13D3D, near-black #1E1F22, off-white #E8E6DF. 16-bit pixel art for a Korean office action game",
+  "w": 48,
+  "h": 48,
+  "no_background": true,
+  "seed": 1,
+  "view": "side",
+  "init": null
+ }
+}
