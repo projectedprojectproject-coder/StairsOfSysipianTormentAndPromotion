@@ -71,7 +71,8 @@ class PublisherAgent:
             ext = f.suffix.lower().lstrip(".")
             files = {}
             ext_src = next((music_dir / f"{aid}.{x}" for x in EXTERNAL_AUDIO if (music_dir / f"{aid}.{x}").exists()), None)
-            if ext_src:
+            has_ffmpeg = shutil.which("ffmpeg") is not None   # 없으면 변환 대신 원본을 쓴다 (실행이 멈추지 않게)
+            if ext_src and has_ffmpeg:
                 for target in acc_aud:
                     out = f"{aid}.{target}"
                     cmd = ["ffmpeg", "-y", "-loglevel", "error", "-i", str(ext_src), *AUDIO_CODECS[target], str(dst / out)]
@@ -82,6 +83,10 @@ class PublisherAgent:
                 shutil.copy2(src / f, dst / f.name)
                 files[ext] = f.name
                 action = "일치, 복사"
+            elif not has_ffmpeg:
+                shutil.copy2(src / f, dst / f.name)
+                files[ext] = f.name
+                action = f"ffmpeg 없음, 변환하지 않고 원본({ext}) 복사" + (f" — 외부 음악 data/music/{ext_src.name} 건너뜀" if ext_src else "")
             else:
                 for target in acc_aud:
                     out = f"{f.stem}.{target}"
