@@ -2,6 +2,12 @@
 
   python tools/n8n/build_workflow.py [--agent-url http://127.0.0.1:8765] [--check]
 
+n8n Cloud 판 (터널 → 토큰을 검사하는 두 번째 에이전트 서버) → tools/n8n/cloud/ (기본 사본 · share/n8n은 건드리지 않음):
+  python tools/n8n/build_workflow.py --agent-url <터널> --public-agent-url <터널> --auth-credential "Stairs agent token[:id]" \
+      --n8n-url https://<작업 공간>.app.n8n.cloud [--mcp-bearer-credential "이름[:id]"]
+  --auth-credential: 에이전트 서버를 부르는 HTTP 노드가 모두 Header Auth 자격 증명(머리글 X-Stairs-Token)을 쓴다
+  --public-agent-url: init 본문의 agent_url(검토 화면 링크)만 바꾼다. 노드가 부르는 주소는 --agent-url
+
 n8n 노드와 그래프의 대응:
   START                → 시작 양식(Form Trigger) · 시작 웹훅(Webhook POST /webhook/stairs-start)
   에이전트 노드        → HTTP Request (POST <agent-url>/node/<이름>, 본문 = state, 응답 = 새 state)
@@ -25,9 +31,26 @@ sys.path.insert(0, str(ROOT))
 from stairs_agents import graph  # noqa: E402
 
 OUT = Path(__file__).resolve().parent / "stairs_design_loop.json"
+CLOUD_DIR = Path(__file__).resolve().parent / "cloud"   # n8n Cloud 판 (에이전트 서버가 GET /n8n/<이름>.json 으로 내준다)
 F = graph.FORM
 PF = graph.PLAN_FORM
 SHIFT = 900   # 계획 루프 자리만큼 Mechanics부터 오른쪽으로
+
+
+def credential(spec):
+    """'이름' 또는 '이름:id' → n8n 자격 증명 참조 {"name", "id"?} (없으면 None)"""
+    if not spec:
+        return None
+    name, _, cid = spec.partition(":")
+    return {"id": cid, "name": name} if cid else {"name": name}
+
+
+def with_auth(node, auth):
+    """에이전트 서버를 부르는 HTTP 노드에 Header Auth 자격 증명(X-Stairs-Token)을 붙인다. auth가 없으면 그대로"""
+    if auth:
+        node["parameters"] = {**node["parameters"], "authentication": "genericCredentialType", "genericAuthType": "httpHeaderAuth"}
+        node["credentials"] = {"httpHeaderAuth": dict(auth)}
+    return node
 
 
 def http(name, node, url, body, pos, note=""):
@@ -49,7 +72,9 @@ def switch(name, key, routes, pos):
             "position": pos, "id": f"stairs-switch-{key}"}
 
 
-def build(url: str) -> dict:
+def build(url: str, public_url: str | None = None, auth: dict | None = None) -> dict:
+    """url: 노드가 부르는 에이전트 서버. public_url: 검토 화면 링크에 쓰는 바깥 주소 (기본 url). auth: Header Auth 자격 증명 참조"""
+    public_url = public_url or url
     n = []
     n.append({"parameters": {"formTitle": "승급의 계단 — 에이전트 파이프라인 시작",
                              "formDescription": "Planner → Planner QA → 계획 사람 검토 → Mechanics → (Designer 디자인 루프 + 사람 검토) ∥ (Developer 개발 루프) → Publisher. 에이전트 서버: " + url,
@@ -64,7 +89,7 @@ def build(url: str) -> dict:
               "typeVersion": 2, "position": [0, 500], "webhookId": "stairs-start-webhook", "id": "stairs-start-webhook"})
     init_body = ("={{ JSON.stringify({ max_rounds: $json.body?.max_rounds ?? $json['최대 반복'] ?? 3, "
                  "publisher_test: $json.body?.publisher_test ?? ($json['Publisher 동작 확인'] !== '아니오'), "
-                 f"request: $json.body?.request ?? $json['요청'] ?? '', agent_url: '{url}' }}) }}}}")
+                 f"request: $json.body?.request ?? $json['요청'] ?? '', agent_url: '{public_url}' }}) }}}}")
     n.append(http("준비 (init)", "init", url, init_body, [240, 400], "state를 만든다: run_id, max_rounds"))
     n.append(http("Planner", "plan", url, STATE, [420, 400], "안은 LangGraph: 영역 4개를 Send로 동시에 → 합치기 → 순서. 이번 계획 → plan.json · docs/PLAN.md · 금기 백업 docs/rules/RULES.*. 게임플레이 메카닉 · 캐릭터 디자인 · 스토리보드를 바꾸는 일은 거절"))
     n.append(http("Mechanics", "mechanics", url, STATE, [600, 400], "기획서 04 → mechanics.json (계획이 승인된 뒤)"))
@@ -137,6 +162,10 @@ def build(url: str) -> dict:
                   "사람의 고칠 점 · 뺄 일 + Planner QA 고칠 점을 다음 계획에"))
     n.append(switch("계획 결정", "planning.route", [("approve", "승인"), ("revise", "고쳐서 다시"), ("stop", "중단")], [1320, 400]))
 
+    for x in n:
+        if x["type"] == "n8n-nodes-base.httpRequest":   # 모두 에이전트 서버를 부른다 (/node/* · /notify)
+            with_auth(x, auth)
+
     def to(*names):
         return [{"node": x, "type": "main", "index": i} for x, i in names]
     c = {
@@ -184,11 +213,11 @@ def tool(name, desc, method, url, body=None, ph=(), pos=(0, 0)):
             "position": list(pos), "id": f"stairs-mcp-{name}"}
 
 
-def build_mcp(agent: str, n8n: str) -> dict:
+def build_mcp(agent: str, n8n: str, auth: dict | None = None, bearer: dict | None = None) -> dict:
     """Claude Code ↔ n8n: MCP Server Trigger 워크플로. Claude Code(.mcp.json의 n8n)가 이 도구로 실행을 시작하고, 상태를 보고, 사람 검토를 낸다.
     금기는 그대로: 계획 고칠 점도 Planner 규칙 검사를 거친다"""
     taboo = " 게임플레이 메카닉 · 캐릭터 디자인 · 스토리보드는 바꿀 수 없다 (docs/rules/RULES.txt) — 그것을 바꾸라는 요청·고칠 점은 거절된다."
-    nodes = [{"parameters": {"authentication": "none", "path": MCP_PATH, "requireExecuteAccess": False,
+    nodes = [{"parameters": {"authentication": "bearerAuth" if bearer else "none", "path": MCP_PATH, "requireExecuteAccess": False,
                              "instructions": "승급의 계단 에이전트 그래프(n8n 워크플로 stairsDesignLoop01)를 다룬다. start_run으로 시작하고, get_status로 "
                                              "어디서 사람 검토를 기다리는지 보고, submit_plan_review · submit_design_review로 결정한다." + taboo},
               "name": "MCP Server (승급의 계단)", "type": "@n8n/n8n-nodes-langchain.mcpTrigger", "typeVersion": 2,
@@ -211,6 +240,11 @@ def build_mcp(agent: str, n8n: str) -> dict:
              [("decision", "approve | revise | stop", "string"), ("sprite", "스프라이트 고칠 점 (없으면 빈 문자열)", "string"),
               ("animation", "애니메이션 고칠 점 (없으면 빈 문자열)", "string"), ("sound", "사운드 고칠 점 (없으면 빈 문자열)", "string")], (300, 260)),
     ]
+    if bearer:   # MCP 클라이언트(Claude Code)가 Authorization: Bearer <토큰>을 보낸다
+        nodes[0]["credentials"] = {"httpBearerAuth": dict(bearer)}
+    for x in nodes[1:]:
+        if x["parameters"]["url"].startswith(agent):   # 에이전트 서버를 부르는 도구만 (start_run은 n8n 웹훅)
+            with_auth(x, auth)
     con = {n["name"]: {"ai_tool": [[{"node": "MCP Server (승급의 계단)", "type": "ai_tool", "index": 0}]]} for n in nodes[1:]}
     return {"name": "승급의 계단 — MCP 서버 (Claude Code ↔ n8n)", "nodes": nodes, "connections": con,
             "settings": {"executionOrder": "v1"}, "pinData": {}, "active": False, "id": "stairsMcp01",
@@ -221,12 +255,23 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--agent-url", default="http://127.0.0.1:8765")
     ap.add_argument("--n8n-url", default="http://localhost:5678", help="MCP 도구가 부르는 n8n 주소 (시작 웹훅)")
-    ap.add_argument("--out", default=str(OUT))
+    ap.add_argument("--public-agent-url", help="init 본문의 agent_url(검토 화면 링크)만. 노드가 부르는 주소는 --agent-url")
+    ap.add_argument("--auth-credential", metavar="NAME[:ID]", help="에이전트 서버를 부르는 HTTP 노드가 쓸 Header Auth 자격 증명")
+    ap.add_argument("--mcp-bearer-credential", metavar="NAME[:ID]", help="MCP Server Trigger의 Bearer Auth 자격 증명")
+    ap.add_argument("--out", help=f"기본 {OUT.name} (Cloud 판이면 cloud/{OUT.name})")
+    ap.add_argument("--mcp-out", help=f"기본 {MCP_OUT.name} (Cloud 판이면 cloud/{MCP_OUT.name})")
     ap.add_argument("--check", action="store_true")
     a = ap.parse_args()
-    loop = build(a.agent_url.rstrip("/"))
-    outs = {Path(a.out): loop, MCP_OUT: build_mcp(a.agent_url.rstrip("/"), a.n8n_url.rstrip("/"))}
-    if Path(a.out) == OUT:
+    cloud = bool(a.public_agent_url or a.auth_credential or a.mcp_bearer_credential)
+    out = Path(a.out) if a.out else (CLOUD_DIR / OUT.name if cloud else OUT)
+    mcp_out = Path(a.mcp_out) if a.mcp_out else (CLOUD_DIR / MCP_OUT.name if cloud else MCP_OUT)
+    if cloud and {out.resolve(), mcp_out.resolve()} & {OUT.resolve(), MCP_OUT.resolve(), SHARE_OUT.resolve()}:
+        ap.error("Cloud 판은 기본 사본(tools/n8n/*.json · share/n8n) 위에 쓰지 않는다 — --out · --mcp-out 을 tools/n8n/cloud/ 로")
+    auth = credential(a.auth_credential)
+    agent = a.agent_url.rstrip("/")
+    loop = build(agent, (a.public_agent_url or "").rstrip("/") or None, auth)
+    outs = {out: loop, mcp_out: build_mcp(agent, a.n8n_url.rstrip("/"), auth, credential(a.mcp_bearer_credential))}
+    if out == OUT:
         outs[SHARE_OUT] = loop  # 나눠 주는 사본 (share/n8n, 읽는 법은 그 폴더의 README)
     bad = 0
     for path, wf in outs.items():
@@ -236,6 +281,7 @@ def main():
             print(("같음: " if same else "다름: python tools/n8n/build_workflow.py 로 다시 만든다 — ") + path.name)
             bad += not same
         else:
+            path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(text, encoding="utf-8")
             print("saved", path)
     return 1 if bad else 0
