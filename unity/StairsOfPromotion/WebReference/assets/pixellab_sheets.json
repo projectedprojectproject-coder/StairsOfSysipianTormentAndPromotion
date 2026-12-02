@@ -1,0 +1,39 @@
+{
+ "sheets": [
+  "commuter",
+  "player",
+  "rival",
+  "staff"
+ ],
+ "source": "tools/sprites/pixellab_people.py",
+ "character": "49c6a8ae-e3f2-465d-a8bf-82a9b75584b5",
+ "character_faceless": "49c6a8ae-e3f2-465d-a8bf-82a9b75584b5",
+ "faceless_sheets": [
+  "commuter",
+  "player",
+  "rival",
+  "staff"
+ ],
+ "report": {
+  "player": {
+   "cols": 30,
+   "rows": 5,
+   "scale": 1.011
+  },
+  "rival": {
+   "cols": 18,
+   "rows": 1,
+   "scale": 0.989
+  },
+  "staff": {
+   "cols": 12,
+   "rows": 4,
+   "scale": 1.011
+  },
+  "commuter": {
+   "cols": 4,
+   "rows": 1,
+   "scale": 0.876
+  }
+ }
+}
