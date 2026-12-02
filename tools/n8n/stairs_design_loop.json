@@ -100,7 +100,7 @@
     420,
     400
    ],
-   "notes": "이번 계획 → plan.json · docs/PLAN.md · Figma '에이전트 계획'. 게임플레이 메카닉 · 캐릭터 디자인 · 스토리보드를 바꾸는 일은 거절",
+   "notes": "안은 LangGraph: 영역 4개를 Send로 동시에 → 합치기 → 순서. 이번 계획 → plan.json · docs/PLAN.md · 금기 백업 docs/rules/RULES.*. 게임플레이 메카닉 · 캐릭터 디자인 · 스토리보드를 바꾸는 일은 거절",
    "id": "stairs-plan-420-400"
   },
   {
@@ -142,7 +142,7 @@
     1660,
     160
    ],
-   "notes": "index.html · game.js · sprite_definition.json",
+   "notes": "index.html · game.js · sprite_definition.json. STAIRS_KEEP_DEV=1이면 Claude를 부르지 않고 지금 게임 코드(Unity 판의 웹 사본)를 그대로 쓴다",
    "id": "stairs-developer-760-160"
   },
   {
@@ -163,7 +163,7 @@
     1900,
     160
    ],
-   "notes": "판정이 pass가 아니면 고칠 점과 함께 Developer로",
+   "notes": "판정이 pass가 아니면 고칠 점과 함께 Developer로. 최대 반복을 다 쓰면(또는 재생 모드면) 통과로 넘어간다",
    "id": "stairs-developer_qa-1000-160"
   },
   {
@@ -249,7 +249,7 @@
     1660,
     640
    ],
-   "notes": "Designer 조율자: 하위 에이전트 Sprite · Sounds 동시, 그다음 Animation. --art pixellab이면 PixelLab으로",
+   "notes": "Designer 조율자 (--art pixellab): 설계표 사슬(LangGraph: 지시 → 설계표 → 코드 관문 → 고쳐 쓰기) → 승인된 에셋은 얼림(data/approved) → Sprite ∥ Sounds → Animation → 같은 몸(경쟁 사원 · 행인은 주인공의 정장 색만 바꿈) → 컷신 그림 → 마무리(승인 파일 · 예전 크기 · 장애물 돌기 · 효과음 음높이)",
    "id": "stairs-design-760-640"
   },
   {
@@ -263,14 +263,14 @@
      "timeout": 3600000
     }
    },
-   "name": "Designer QA (+ Sprite · Animation · Sounds QA)",
+   "name": "Designer QA (+ Sprite · Animation · Sounds · Ratio QA)",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
    "position": [
     1900,
     640
    ],
-   "notes": "공통 규칙 + 하위 QA 셋. 사람 검토 양식에 넣을 요약(review_html)과 검토 화면 주소(review_url)를 만든다",
+   "notes": "공통 규칙 + 하위 QA 넷: Sprite · Animation · Sounds · Ratio(머리:몸 1:4, 게임 속 크기). 사람 검토 양식에 넣을 요약(review_html)과 검토 화면 주소(review_url)를 만든다",
    "id": "stairs-design_qa-1000-640"
   },
   {
@@ -513,7 +513,7 @@
     3120,
     400
    ],
-   "notes": "변환 · 연결 · Playwright 동작 확인 · zip",
+   "notes": "정의에 맞추기(밀도 · 빠진 동작 · 빠진 그림과 소리는 PixelLab 이전 파일로) → 변환 · 연결 · Playwright 동작 확인 · zip",
    "id": "stairs-publisher-2220-400"
   },
   {
@@ -975,14 +975,14 @@
    "main": [
     [
      {
-      "node": "Designer QA (+ Sprite · Animation · Sounds QA)",
+      "node": "Designer QA (+ Sprite · Animation · Sounds · Ratio QA)",
       "type": "main",
       "index": 0
      }
     ]
    ]
   },
-  "Designer QA (+ Sprite · Animation · Sounds QA)": {
+  "Designer QA (+ Sprite · Animation · Sounds · Ratio QA)": {
    "main": [
     [
      {

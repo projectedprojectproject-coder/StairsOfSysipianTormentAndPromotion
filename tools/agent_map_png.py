@@ -1,4 +1,4 @@
-"""지금의 에이전트 맵을 PNG로 그린다 → agent_map/승급의계단_에이전트맵_v8.png
+"""지금의 에이전트 맵을 PNG로 그린다 → agent_map/승급의계단_에이전트맵_v10.png
 (A 에이전트 파이프라인, B Claude Code 세션의 도구·서브에이전트, C QA run_all.py, D Unity 판, E n8n 에이전트 그래프). 지금 빌드에 있는 파일만 그린다.
 사용: python tools/agent_map_png.py <글꼴 폴더(NotoSansKR-Regular.ttf, NotoSansKR-Bold.ttf)> [출력 png]"""
 import sys
@@ -6,7 +6,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parents[1]
-FONTS = Path(sys.argv[1]); OUT = Path(sys.argv[2]) if len(sys.argv) > 2 else ROOT / 'agent_map' / '승급의계단_에이전트맵_v8.png'
+FONTS = Path(sys.argv[1]); OUT = Path(sys.argv[2]) if len(sys.argv) > 2 else ROOT / 'agent_map' / '승급의계단_에이전트맵_v10.png'
 W, H = 3200, 3560
 img = Image.new('RGB', (W, H), '#FFFFFF'); d = ImageDraw.Draw(img)
 def F(sz, bold=False): return ImageFont.truetype(str(FONTS / ('NotoSansKR-Bold.ttf' if bold else 'NotoSansKR-Regular.ttf')), sz)
@@ -16,15 +16,15 @@ INK, MUTED, OLIVE, RED, DARK, CREAM, PAPER = '#1F2023', '#6E737A', '#6B7A3E', '#
 def text_c(x, y, s, f, fill=INK): d.text((x, y), s, font=f, fill=fill, anchor='mm')
 
 
-def box(x, y, w, h, title, lines=(), kind='plain', badge=None, small=None):
+def box(x, y, w, h, title, lines=(), kind='plain', badge=None, small=None, ts=36, ls=26, ss=22):
     fill, edge, tcol, lcol = {'plain': (CREAM, '#5A5E66', INK, INK), 'qa': (PAPER, OLIVE, INK, INK), 'run': (CREAM, RED, INK, INK),
                               'dark': (DARK, DARK, '#FFFFFF', '#E6E6E6'), 'doc': ('#FFFFFF', '#5A5E66', INK, INK)}[kind]
     d.rounded_rectangle([x, y, x + w, y + h], 22 if kind != 'doc' else 4, fill=fill, outline=edge, width=5 if kind in ('qa', 'run') else 3)
     if kind == 'doc': d.polygon([(x + w - 34, y), (x + w, y + 34), (x + w - 34, y + 34)], fill='#E2E2E2', outline=edge)
     ty = y + 46
-    text_c(x + w / 2, ty, title, F(36, True), tcol)
-    for i, ln in enumerate(lines): text_c(x + w / 2, ty + 50 + i * 36, ln, F(26), lcol)
-    if small: text_c(x + w / 2, ty + (50 + len(lines) * 36 + 2 if lines else 42), small, F(22), MUTED if kind != 'dark' else '#B8B8B8')
+    text_c(x + w / 2, ty, title, F(ts, True), tcol)
+    for i, ln in enumerate(lines): text_c(x + w / 2, ty + 50 + i * 36, ln, F(ls), lcol)
+    if small: text_c(x + w / 2, ty + (50 + len(lines) * 36 + 2 if lines else 42), small, F(ss), MUTED if kind != 'dark' else '#B8B8B8')
     if badge:
         bc = RED if kind == 'run' else OLIVE
         bw = d.textlength(badge, font=F(22, True)) + 36
@@ -61,7 +61,7 @@ def arrow(pts, color='#5A5E66', dash=False, width=5, label=None, lpos=None):
 
 # 제목
 d.text((60, 50), '승급의 계단 에이전트 맵', font=F(64, True), fill=INK)
-d.text((62, 132), 'v8 · 2026-12-01 · 맨 앞에 Planner → Planner QA → 사람 검토. 계획은 docs/PLAN.md · Figma, 금기는 docs/rules/RULES.txt · docx · xlsx 백업. 메카닉 · 캐릭터 디자인 · 스토리보드는 바꿀 수 없다', font=F(30), fill=MUTED)
+d.text((62, 132), 'v10 · 2026-12-02 · unity port stage 3: 승인 에셋 얼림 · 같은 몸(정장 색) · 컷신 그림 · 마무리 · Ratio QA · KEEP_DEV · Publisher 채우기 · 맨 위는 n8n', font=F(30), fill=MUTED)
 
 # 입력
 box(60, 200, 560, 160, '원본 리소스 데이터베이스', ['data/원본리소스_DB.json'], 'doc', small='스타일 · 배경 · 사운드 (Designer 전용)')
@@ -71,26 +71,26 @@ box(2460, 200, 680, 160, '참고 영상 (컷신 그림체)', ['밤 사무실 · 
 
 # A 에이전트 파이프라인 (띠 420~1530)
 band(40, 420, 1560, 1110, 'A. 에이전트 파이프라인 — stairs_agents (python -m stairs_agents run)')
-box(470, 490, 330, 150, '⓪ Planner + QA', ['계획 → QA → 사람 검토'], 'run', None, '금기 백업 docs/rules/RULES.*')
+box(470, 490, 330, 150, '⓪ Planner + QA', ['LangGraph: 영역 4 ∥ → 합치기', '→ QA → 사람 검토'], 'run', None, '금기 백업 docs/rules/RULES.*')
 box(830, 490, 290, 150, '① Mechanics', ['→ mechanics.json'], 'plain', None, 'mechanics.py')
 arrow([(800, 565), (830, 565)], RED)
 # Designer 묶음
 d.rounded_rectangle([70, 680, 1030, 1300], 26, fill='#F1EEE6', outline='#5A5E66', width=4)
 bw_ = d.textlength('② 동시', font=F(22, True)) + 36
 d.rounded_rectangle([90, 696, 90 + bw_, 732], 18, fill=OLIVE); text_c(90 + bw_ / 2, 714, '② 동시', F(22, True), '#FFFFFF')
-text_c(550, 716, 'Designer (조율자)', F(36, True)); d.rounded_rectangle([770, 698, 1016, 734], 18, fill='#FFFFFF', outline=OLIVE, width=3); text_c(893, 716, 'PixelLab · MCP / REST', F(20, True), OLIVE); text_c(550, 760, 'designer.py — Sprite ∥ Sounds, 그다음 Animation', F(23), MUTED)
-for k, (t, ln, sm) in enumerate([('Sprite', '시트 · 배경 → PNG', 'designer_sprite.py'), ('Animation', '프레임 순서 · fps', 'designer_animation.py'), ('Sounds', '음악 · 효과음 → WAV', 'designer_sound.py')]):
-    box(90 + k * 310, 796, 300, 172, t, [ln], 'plain', small=sm)
-for k, (t, ln, sm) in enumerate([('Sprite QA', '현실의 사람 · 물건', 'qa_sprite.py'), ('Animation QA', '관절 뒤틀림 · 분리', 'qa_animation.py'), ('Sounds QA', '잘 들리고 알 수 있나', 'qa_sound.py')]):
-    box(90 + k * 310, 992, 300, 172, t, [ln], 'qa', small=sm)
-    arrow([(240 + k * 310, 968), (240 + k * 310, 992)])
-box(90, 1186, 920, 104, 'Designer QA (공통 규칙 + 하위 QA 묶음)', [], 'qa', small='qa_designer.py · 고칠 점은 [스프라이트] · [애니메이션] · [사운드] 표시로 하위 에이전트에게')
+text_c(550, 716, 'Designer (조율자)', F(36, True)); d.rounded_rectangle([770, 698, 1016, 734], 18, fill='#FFFFFF', outline=OLIVE, width=3); text_c(893, 716, 'PixelLab · MCP / REST', F(20, True), OLIVE); text_c(550, 760, 'designer.py — 사슬(지시 → 설계표 → 관문) → 승인 얼림 → Sprite ∥ Sounds → Animation → 마무리', F(21), MUTED)
+for k, (t, ln, sm) in enumerate([('Sprite', '시트 · 배경 → PNG', 'designer_sprite.py'), ('Animation', '프레임 · fps', 'designer_animation.py'), ('Sounds', '음악 · 효과음', 'designer_sound.py'), ('마무리', '같은 몸 · 컷신 · 크기', 'finish_assets.py')]):
+    box(90 + k * 232, 796, 222, 172, t, [ln], 'plain', small=sm, ts=30, ls=22, ss=18)
+for k, (t, ln, sm) in enumerate([('Sprite QA', '현실의 사람', 'qa_sprite.py'), ('Animation QA', '관절 · 분리', 'qa_animation.py'), ('Sounds QA', '잘 들리나', 'qa_sound.py'), ('Ratio QA', '머리:몸 1:4 · 크기', 'qa_ratio.py')]):
+    box(90 + k * 232, 992, 222, 172, t, [ln], 'qa', small=sm, ts=30, ls=22, ss=18)
+    arrow([(201 + k * 232, 968), (201 + k * 232, 992)])
+box(90, 1186, 920, 104, 'Designer QA (공통 규칙 + 하위 QA 묶음)', [], 'qa', small='qa_designer.py · 하위 QA 넷 · 고칠 점은 [스프라이트] · [애니메이션] · [사운드] 표시로', ss=19)
 arrow([(550, 1164), (550, 1186)])
 arrow([(1010, 1225), (1045, 1225), (1045, 740), (1030, 740)], OLIVE)
 # Developer
-box(1080, 690, 480, 200, 'Developer', ['index.html · game.js', 'sprite_definition.json'], 'plain', '② 동시', 'developer.py')
+box(1080, 690, 480, 200, 'Developer', ['index.html · game.js', 'sprite_definition.json'], 'plain', '② 동시', 'KEEP_DEV=1: 지금 코드 그대로 (developer.py)')
 box(1080, 930, 480, 220, 'Developer QA', ['CONFIG 수치 · 조작 · 화면', '정의 계약 + Claude 코드 검토'], 'qa', 'QA', 'qa_developer.py')
-box(80, 1330, 900, 160, 'Publisher', ['변환 · 연결 · Playwright 동작 확인 · zip'], 'run', '③ 마지막', 'publisher.py')
+box(80, 1330, 900, 160, 'Publisher', ['정의 맞추기 · 변환 · 연결 · Playwright · zip'], 'run', '③ 마지막', 'publisher.py · publisher_fill.py (빠진 것은 PixelLab 이전 파일로)')
 box(1020, 1330, 540, 160, '화면 대조 QA', ['Publisher 화면 ↔ 컨셉 05'], 'qa', 'QA', 'qa_screens.py')
 arrow([(1000, 360), (1000, 490)], label='04', lpos=(1040, 392)); arrow([(720, 360), (720, 490)], label='전체', lpos=(760, 392))
 arrow([(820, 360), (820, 460), (440, 460), (440, 680)])
@@ -114,7 +114,7 @@ box(1680, 1140, 760, 160, '소리 tools/sounds', ['master_sfx.py: 박 강조 · 
 box(1680, 1340, 760, 170, '눈으로 보는 갤러리', ['cs_gallery.py · hazard_gallery.py', '?cs=…&csfreeze=1 · ?demo=<장면>'], 'plain')
 box(2480, 490, 640, 810, '서브에이전트 (.claude/agents)', [], 'qa')
 groups = [('Designer 묶음', ['stairs-designer (조율자)', 'designer-sprite · designer-animation', 'designer-sound']),
-          ('Designer QA 묶음', ['stairs-designer-qa', 'sprite-qa · animation-qa · sound-qa']),
+          ('Designer QA 묶음', ['stairs-designer-qa', 'sprite-qa · animation-qa · sound-qa', '(Ratio QA는 규칙만: qa_ratio.py)']),
           ('파이프라인', ['stairs-planner · planner-qa (계획 · 사람 검토)', 'stairs-mechanics · developer', 'developer-qa · publisher · pipeline']),
           ('문서', ['stairs-docs-factcheck (README 사실 확인)'])]
 y = 600
@@ -162,7 +162,7 @@ box(1720, 2340 + DY, 1100, 130, 'Windows 게임 (웹 판과 같은 규칙 · 화
 arrow([(2940, 2260 + DY), (2940, 2310 + DY), (2270, 2310 + DY), (2270, 2340 + DY)])
 
 # E n8n 에이전트 그래프 (띠 2860~3250)
-band(40, 2860, 3120, 540, 'E. n8n 워크플로 — tools/n8n/stairs_design_loop.json ← stairs_agents/graph.py (LangGraph 꼴: state → 노드 → state)')
+band(40, 2860, 3120, 540, 'E. n8n 워크플로 — tools/n8n/stairs_design_loop.json ← stairs_agents/graph.py (n8n이 노드 하나씩 · Planner · Designer 안은 LangGraph)')
 def sbox(x, y, w, h, title, small=None, kind='plain'):
     fill, edge = {'plain': (CREAM, '#5A5E66'), 'qa': (PAPER, OLIVE), 'run': ('#FBEAEA', RED), 'dark': (DARK, DARK)}[kind]
     d.rounded_rectangle([x, y, x + w, y + h], 16, fill=fill, outline=edge, width=5 if kind in ('qa', 'run') else 3)
@@ -171,8 +171,8 @@ def sbox(x, y, w, h, title, small=None, kind='plain'):
     if small: text_c(x + w / 2, y + h / 2 + 22, small, F(19), '#B8B8B8' if kind == 'dark' else MUTED)
 Y1, Y2, YM, BH = 2958, 3112, 3035, 96
 sbox(70, YM, 230, BH, '시작', '양식 · 웹훅', 'dark'); sbox(320, YM, 150, BH, 'init', 'run_id'); sbox(490, YM, 150, BH, 'Planner', 'PLAN · RULES', 'run'); sbox(660, YM, 150, BH, 'Mechanics', '/node/…')
-sbox(880, Y1, 260, BH, 'Developer'); sbox(1170, Y1, 260, BH, 'Developer QA', None, 'qa'); sbox(1460, Y1, 260, BH, '개발 판정', 'Switch: 통과 · 다시')
-sbox(880, Y2, 260, BH, 'Designer', 'Sprite ∥ Sounds → 동작'); sbox(1170, Y2, 260, BH, 'Designer QA', '+ 하위 QA 셋', 'qa')
+sbox(880, Y1, 260, BH, 'Developer', 'KEEP_DEV: 코드 유지'); sbox(1170, Y1, 260, BH, 'Developer QA', None, 'qa'); sbox(1460, Y1, 260, BH, '개발 판정', 'Switch: 통과 · 다시')
+sbox(880, Y2, 260, BH, 'Designer', '사슬 → … → 마무리'); sbox(1170, Y2, 260, BH, 'Designer QA', '+ 하위 QA 넷', 'qa')
 sbox(1460, Y2, 230, BH, '사람에게 알림', '서명된 양식 주소'); sbox(1720, Y2, 290, BH, '사람 검토 (Wait)', '검토 화면 · 양식', 'run')
 sbox(2040, Y2, 250, BH, '사람의 결정', '승인 · 다시 · 중단')
 sbox(2340, YM, 190, BH, '합류', 'Merge'); sbox(2560, YM, 210, BH, 'Publisher', None, 'run'); sbox(2800, YM, 200, BH, '화면 대조', None, 'qa'); sbox(3030, YM, 110, BH, '끝', None, 'dark')
@@ -207,6 +207,7 @@ for i, (c, dash, lab) in enumerate(items):
     x0 = lx + i * 760
     arrow([(x0, ly + 20), (x0 + 120, ly + 20)], c, dash)
     d.text((x0 + 140, ly + 20), lab, font=F(26), fill=INK, anchor='lm')
-d.text((lx, ly + 70), '실행 순서: ⓪ Planner(계획 → docs/PLAN.md) → Planner QA → 계획 사람 검토 → ① Mechanics → ② (Designer: Sprite ∥ Sounds → Animation → Designer QA → 사람 검토) ∥ (Developer → Developer QA) → ③ Publisher → 화면 대조 QA.  Unity 판은 웹 판과 테스트로 맞댄다 (띠 D).', font=F(24), fill=MUTED, anchor='lm')
+d.text((lx, ly + 62), '실행 순서: ⓪ Planner(영역 4개 동시 → 합치기 → docs/PLAN.md) → Planner QA → 계획 사람 검토 → ① Mechanics → ② (Designer: 설계표 사슬[지시 → 설계표 → 관문 → 고쳐 쓰기] → 승인 얼림 → Sprite ∥ Sounds → Animation → 마무리', font=F(23), fill=MUTED, anchor='lm')
+d.text((lx, ly + 98), '    → Designer QA(+ Ratio QA) → 사람 검토) ∥ (Developer[KEEP_DEV=1이면 지금 코드] → Developer QA) → ③ Publisher(정의 맞추기 · 빠진 것 채우기) → 화면 대조 QA.  Unity 판은 웹 판과 테스트로 맞댄다 (띠 D).', font=F(23), fill=MUTED, anchor='lm')
 band_labels()
 OUT.parent.mkdir(parents=True, exist_ok=True); img.save(OUT); print('saved', OUT, img.size)

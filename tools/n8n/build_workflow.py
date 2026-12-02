@@ -66,17 +66,17 @@ def build(url: str) -> dict:
                  "publisher_test: $json.body?.publisher_test ?? ($json['Publisher 동작 확인'] !== '아니오'), "
                  f"request: $json.body?.request ?? $json['요청'] ?? '', agent_url: '{url}' }}) }}}}")
     n.append(http("준비 (init)", "init", url, init_body, [240, 400], "state를 만든다: run_id, max_rounds"))
-    n.append(http("Planner", "plan", url, STATE, [420, 400], "이번 계획 → plan.json · docs/PLAN.md · Figma '에이전트 계획'. 게임플레이 메카닉 · 캐릭터 디자인 · 스토리보드를 바꾸는 일은 거절"))
+    n.append(http("Planner", "plan", url, STATE, [420, 400], "안은 LangGraph: 영역 4개를 Send로 동시에 → 합치기 → 순서. 이번 계획 → plan.json · docs/PLAN.md · 금기 백업 docs/rules/RULES.*. 게임플레이 메카닉 · 캐릭터 디자인 · 스토리보드를 바꾸는 일은 거절"))
     n.append(http("Mechanics", "mechanics", url, STATE, [600, 400], "기획서 04 → mechanics.json (계획이 승인된 뒤)"))
     # 개발 갈래 (위, 자동 루프)
-    n.append(http("Developer", "developer", url, STATE, [760, 160], "index.html · game.js · sprite_definition.json"))
-    n.append(http("Developer QA", "developer_qa", url, STATE, [1000, 160], "판정이 pass가 아니면 고칠 점과 함께 Developer로"))
+    n.append(http("Developer", "developer", url, STATE, [760, 160], "index.html · game.js · sprite_definition.json. STAIRS_KEEP_DEV=1이면 Claude를 부르지 않고 지금 게임 코드(Unity 판의 웹 사본)를 그대로 쓴다"))
+    n.append(http("Developer QA", "developer_qa", url, STATE, [1000, 160], "판정이 pass가 아니면 고칠 점과 함께 Developer로. 최대 반복을 다 쓰면(또는 재생 모드면) 통과로 넘어간다"))
     n.append(switch("개발 판정", "dev.route", [("pass", "통과"), ("revise", "다시")], [1240, 160]))
     # 디자인 갈래 (아래, 사람이 들어간 루프)
     n.append(http("Designer (Sprite ∥ Sounds → Animation)", "design", url, STATE, [760, 640],
-                  "Designer 조율자: 하위 에이전트 Sprite · Sounds 동시, 그다음 Animation. --art pixellab이면 PixelLab으로"))
-    n.append(http("Designer QA (+ Sprite · Animation · Sounds QA)", "design_qa", url, STATE, [1000, 640],
-                  "공통 규칙 + 하위 QA 셋. 사람 검토 양식에 넣을 요약(review_html)과 검토 화면 주소(review_url)를 만든다"))
+                  "Designer 조율자 (--art pixellab): 설계표 사슬(LangGraph: 지시 → 설계표 → 코드 관문 → 고쳐 쓰기) → 승인된 에셋은 얼림(data/approved) → Sprite ∥ Sounds → Animation → 같은 몸(경쟁 사원 · 행인은 주인공의 정장 색만 바꿈) → 컷신 그림 → 마무리(승인 파일 · 예전 크기 · 장애물 돌기 · 효과음 음높이)"))
+    n.append(http("Designer QA (+ Sprite · Animation · Sounds · Ratio QA)", "design_qa", url, STATE, [1000, 640],
+                  "공통 규칙 + 하위 QA 넷: Sprite · Animation · Sounds · Ratio(머리:몸 1:4, 게임 속 크기). 사람 검토 양식에 넣을 요약(review_html)과 검토 화면 주소(review_url)를 만든다"))
     n.append({"parameters": {"method": "POST", "url": f"{url}/notify", "sendBody": True, "specifyBody": "json",
                              "jsonBody": "={{ JSON.stringify({ run_id: $json.run_id, form_url: $execution.resumeFormUrl }) }}", "options": {"timeout": 60000}},
               "name": "사람에게 알림", "type": "n8n-nodes-base.httpRequest", "typeVersion": 4.2, "position": [1120, 820], "id": "stairs-notify",
@@ -104,7 +104,7 @@ def build(url: str) -> dict:
     # 합류와 마무리
     n.append({"parameters": {"mode": "chooseBranch", "numberInputs": 2, "chooseBranchMode": "waitForAll", "output": "specifiedInput", "useDataOfInput": 2},
               "name": "합류 (JOIN)", "type": "n8n-nodes-base.merge", "typeVersion": 3.2, "position": [1980, 400], "id": "stairs-join"})
-    n.append(http("Publisher", "publisher", url, STATE, [2220, 400], "변환 · 연결 · Playwright 동작 확인 · zip"))
+    n.append(http("Publisher", "publisher", url, STATE, [2220, 400], "정의에 맞추기(밀도 · 빠진 동작 · 빠진 그림과 소리는 PixelLab 이전 파일로) → 변환 · 연결 · Playwright 동작 확인 · zip"))
     n.append(http("화면 대조 QA", "screens_qa", url, STATE, [2460, 400], "Publisher 화면 ↔ 컨셉 05"))
     n.append(http("끝 (finish)", "finish", url, STATE, [2700, 400], "output/graph_runs/<run_id>.json"))
     n.append(http("중단 (finish)", "finish", url, "={{ JSON.stringify({ run_id: $json.run_id }) }}", [1980, 820], "사람이 중단을 골랐거나 최대 반복을 다 씀"))
@@ -153,8 +153,8 @@ def build(url: str) -> dict:
         "Developer": {"main": [to(("Developer QA", 0))]},
         "Developer QA": {"main": [to(("개발 판정", 0))]},
         "개발 판정": {"main": [to(("합류 (JOIN)", 0)), to(("Developer", 0))]},
-        "Designer (Sprite ∥ Sounds → Animation)": {"main": [to(("Designer QA (+ Sprite · Animation · Sounds QA)", 0))]},
-        "Designer QA (+ Sprite · Animation · Sounds QA)": {"main": [to(("사람에게 알림", 0))]},
+        "Designer (Sprite ∥ Sounds → Animation)": {"main": [to(("Designer QA (+ Sprite · Animation · Sounds · Ratio QA)", 0))]},
+        "Designer QA (+ Sprite · Animation · Sounds · Ratio QA)": {"main": [to(("사람에게 알림", 0))]},
         "사람에게 알림": {"main": [to(("사람 검토 (Human in the loop)", 0))]},
         "사람 검토 (Human in the loop)": {"main": [to(("사람 검토 반영", 0))]},
         "사람 검토 반영": {"main": [to(("사람의 결정", 0))]},
