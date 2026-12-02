@@ -14,6 +14,12 @@ Start → init → Planner → Planner QA → plan review (person) ─┬ approv
 
 Two stops wait for a person: the **plan review** and the **design review**. Gameplay mechanics, character design and the storyboard are frozen, and the Planner refuses tasks that change them.
 
+## In this folder
+
+- `n8n_map.html`: open it in a browser. It plays the workflow step by step (it stops at both reviews for your decision) and shows the agent map, in English, Korean and Chinese. It works offline.
+- `agent_map_v10.png`: the whole agent map (v10).
+- `stairs_design_loop.json`: the workflow to import into n8n.
+
 ## See it in n8n
 
 You only need n8n to look at the workflow. Nothing runs until you start it.
@@ -45,4 +51,4 @@ Each node calls the project's agent server, so a run needs the project repositor
 
 Without the agent server, the nodes fail with "connection refused". Looking at the graph still works.
 
-This file is a copy of `tools/n8n/stairs_design_loop.json`. `python tools/n8n/build_workflow.py` rewrites both.
+In the project repository, `python tools/n8n/export_map.py` makes this folder (the JSON is a copy of `tools/n8n/stairs_design_loop.json`).

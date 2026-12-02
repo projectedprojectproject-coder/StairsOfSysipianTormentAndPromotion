@@ -14,6 +14,12 @@
 
 有两处需要等人：**计划审核**和**设计审核**。玩法机制、角色设计和故事板是冻结的，Planner 会拒绝修改它们的任务。
 
+## 本文件夹内容
+
+- `n8n_map.html`：用浏览器打开。可以逐步播放工作流（会在两处审核停下等你决定），并查看代理地图，支持英文、韩文和中文，离线也能打开。
+- `agent_map_v10.png`：完整的代理地图（v10）。
+- `stairs_design_loop.json`：要导入 n8n 的工作流。
+
 ## 在 n8n 中查看
 
 只是查看的话，只需要 n8n。启动之前什么都不会运行。
@@ -45,4 +51,4 @@
 
 没有代理服务器时，节点会以 "connection refused" 失败，但仍然可以查看流程图。
 
-此文件是 `tools/n8n/stairs_design_loop.json` 的副本，`python tools/n8n/build_workflow.py` 会同时重新生成两者。
+在项目仓库中，`python tools/n8n/export_map.py` 会生成本文件夹（JSON 是 `tools/n8n/stairs_design_loop.json` 的副本）。

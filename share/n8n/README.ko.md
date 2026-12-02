@@ -14,6 +14,12 @@
 
 사람을 기다리는 곳은 두 군데다: **계획 사람 검토**와 **디자인 사람 검토**. 게임플레이 메카닉 · 캐릭터 디자인 · 스토리보드는 바꿀 수 없고, Planner는 그것을 바꾸는 일을 거절한다.
 
+## 이 폴더에 있는 것
+
+- `n8n_map.html`: 브라우저로 연다. 워크플로를 한 걸음씩 돌려 보고(검토 두 곳에서 결정을 기다린다) 에이전트 맵을 본다. 영어 · 한국어 · 중국어, 인터넷 없이도 열린다.
+- `agent_map_v10.png`: 전체 에이전트 맵 (v10).
+- `stairs_design_loop.json`: n8n에 가져올 워크플로.
+
 ## n8n에서 보기
 
 보기만 하는 데는 n8n만 있으면 된다. 시작하기 전에는 아무것도 돌지 않는다.
@@ -45,4 +51,4 @@
 
 에이전트 서버가 없으면 노드가 "connection refused"로 실패한다. 그림 보기는 그래도 된다.
 
-이 파일은 `tools/n8n/stairs_design_loop.json`의 사본이다. `python tools/n8n/build_workflow.py`가 둘 다 다시 만든다.
+프로젝트 저장소에서는 `python tools/n8n/export_map.py`가 이 폴더를 만든다 (JSON은 `tools/n8n/stairs_design_loop.json`의 사본).

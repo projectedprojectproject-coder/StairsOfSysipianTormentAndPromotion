@@ -530,8 +530,8 @@ document.getElementById("auto").onchange = e => { if (e.target.checked && S.pend
 document.getElementById("mapZoom").onclick = () => { document.getElementById("mapbox").classList.toggle("full"); render(); };
 document.querySelectorAll("[data-lang]").forEach(b => b.onclick = () => { lang=b.dataset.lang; try{localStorage.setItem("stairs-lang",lang);}catch(e){} render(); });
 
-let wfText = null;
-fetch("stairs_design_loop.json").then(r=>r.ok?r.text():Promise.reject()).then(t=>wfText=t).catch(()=>{});
+let wfText = document.getElementById("wf")?.textContent || null;   // the offline copy (n8n_map.html) carries the JSON inside
+if (!wfText) fetch("stairs_design_loop.json").then(r=>r.ok?r.text():Promise.reject()).then(t=>wfText=t).catch(()=>{});
 document.getElementById("copy").onclick = () => {
   const st=document.getElementById("copyStatus"), ta=document.getElementById("copyArea");
   if (!wfText){ st.textContent = tr("loading"); return; }
