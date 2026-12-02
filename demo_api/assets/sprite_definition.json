@@ -1315,13 +1315,6 @@
         "ogg": "sfx_cue_chair.ogg"
       }
     },
-    "sfx_chair_hop": {
-      "loop": false,
-      "files": {
-        "mp3": "sfx_chair_hop.mp3",
-        "ogg": "sfx_chair_hop.ogg"
-      }
-    },
     "sfx_cue_envelope": {
       "loop": false,
       "files": {

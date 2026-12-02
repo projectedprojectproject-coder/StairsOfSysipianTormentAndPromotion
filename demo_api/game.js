@@ -226,7 +226,7 @@ const IMAGE_IDS = ['bg_zone1', 'bg_zone2', 'bg_zone3', 'bg_zone4', 'bg_zone5', '
                    'cs_office_night', 'cs_office_fg', 'cs_desk_close', 'cs_desk_morning', 'cs_rage_bg', 'cs_window_tall', 'cs_ceo_room', 'cs_ceo_fg', 'cs_button_close', 'cs_tower_night', 'cs_office_morning', 'cs_office_morning_fg'];
 const SOUND_IDS = ['bgm_loop', 'bgm_loop_tense', 'amb_office', 'sfx_step', 'sfx_parry', 'sfx_parry_perfect', 'sfx_hit', 'sfx_warning', 'sfx_promote', 'sfx_gameover', 'sfx_click', 'sfx_phone_ring', 'sfx_cue_clipboard', 'sfx_cue_rival', 'sfx_cue_paper', 'sfx_monitor_shatter', 'sfx_light_flicker', 'sfx_cue_coffee', 'sfx_stair_crack', 'sfx_camera_flash', 'sfx_cue_suitcase', 'bgm_stage1', 'bgm_stage2', 'bgm_stage3', 'bgm_stage4', 'bgm_stage5', 'sfx_electric',
                    'sfx_cue_stapler', 'sfx_cue_sticky', 'sfx_cue_airplane', 'sfx_gaze_warn', 'sfx_gaze_laser', 'sfx_vanish', 'sfx_escalator',
-                   'sfx_cue_chair', 'sfx_chair_hop', 'sfx_cue_envelope',   // 새 장애물마다 다른 소리 (2026-11-25)
+                   'sfx_cue_chair', 'sfx_cue_envelope',   // 새 장애물마다 다른 소리 (2026-11-25)
                    'sfx_cs_type', 'sfx_cs_slam', 'sfx_cs_stamp', 'sfx_cs_rage', 'sfx_cs_whoosh', 'sfx_cs_button', 'sfx_cs_boom', 'sfx_cs_alarm', 'sfx_cs_title'];   // 컷신
 const A = { sprites: {}, images: {} };
 let pending = 0;
@@ -1149,7 +1149,7 @@ window.addEventListener('keydown', function (e) {
   const c = e.code;
   if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space', 'Tab'].indexOf(c) >= 0) e.preventDefault();
   if (e.repeat) return;
-  if (screen === 'cutscene') { if (c === 'Enter' || c === 'NumpadEnter' || c === 'Escape' || c === 'Space') skipCutscene(); return; }
+  if (screen === 'cutscene') { if (cs && cs.gate) { cs.gate = false; return; } if (c === 'Enter' || c === 'NumpadEnter' || c === 'Escape' || c === 'Space') skipCutscene(); return; }   // 첫 입력은 소리를 켜고 인트로 시작
 
   if (c === 'Escape') {
     if (demo) { closeDemo(); return; }
@@ -1197,7 +1197,7 @@ canvas.addEventListener('mousemove', function (e) {
 canvas.addEventListener('mousedown', function (e) {
   unlockAudio();
   canvas.focus();
-  if (screen === 'cutscene') { skipCutscene(); return; }
+  if (screen === 'cutscene') { if (cs && cs.gate) { cs.gate = false; return; } skipCutscene(); return; }
   if (!menuMode()) return;
   const i = hitButton(logicalPos(e));
   if (i >= 0) {
@@ -2258,7 +2258,7 @@ function csShot(t) {   // 지금 장면과 그 장면 안의 시각
 }
 function updateCutscene(dt) {
   if (!cs) { screen = 'title'; return; }
-  if (!assetsReady || cs.freeze) return;                         // 그림이 다 오기 전에는 시작하지 않는다 (freeze: QA용 멈춤)
+  if (!assetsReady || cs.freeze || cs.gate) return;              // 그림이 다 오기 전에는 시작하지 않는다 (freeze: QA용 멈춤, gate: 소리를 켤 첫 입력을 기다림)
   const prev = cs.t; cs.t += dt;
   const shots = CUTSCENES[cs.id].shots; let t0 = 0;
   shots.forEach(function (sh, i) {
@@ -2344,6 +2344,11 @@ function drawCutscene() {
     txt(c[2].slice(0, n), 160, 167, { align: 'center', base: 'middle', size: 8, bold: c[3] === 's', color: c[3] === 's' ? '#F2C46A' : '#E8E6DF' });
   });
   txt('Enter · 건너뛰기', 314, 4, { align: 'right', size: 6, color: '#6E737A', shadow: false });
+  if (cs.gate) {   // 소리를 켤 첫 입력을 기다림
+    rect(0, 0, W, H, '#0B0C0E', 0.85);
+    txt('승급의 계단', 160, 78, { align: 'center', base: 'middle', size: 14, bold: true });
+    txt('아무 키나 누르거나 클릭하면 시작 (소리 켜짐)', 160, 102, { align: 'center', base: 'middle', size: 7, color: '#9AA0A8' });
+  }
 }
 function drawCsCard(kind, t) {
   rect(0, 0, W, H, '#141518');
@@ -2419,7 +2424,10 @@ function frame(now) {
 }
 if (params.has('cs')) {                                          // QA: ?cs=intro&cst=3.2&csfreeze=1 — 컷신의 한 순간을 멈춰 본다
   playCutscene(params.get('cs'), toTitle); cs.t = parseFloat(params.get('cst') || '0'); cs.freeze = params.get('csfreeze') === '1';
-} else if (params.get('nointro') !== '1') playCutscene('intro', toTitle);   // 게임을 켜면 인트로 (건너뛰면 타이틀)
+} else if (params.get('nointro') !== '1') {
+  playCutscene('intro', toTitle);   // 게임을 켜면 인트로 (건너뛰면 타이틀)
+  if (!Snd.muted && !BOT) cs.gate = true;   // 브라우저는 처음 누르기 전엔 소리를 막는다: 키·클릭 한 번으로 소리를 켜고 인트로를 시작 (2026-12-03)
+}
 if (params.has('demo')) { cs = null; toTitle(); openDemo(params.get('demo')); }   // QA: ?demo=wet — 장애물 보기 장면을 바로 연다
 publish();
 requestAnimationFrame(frame);

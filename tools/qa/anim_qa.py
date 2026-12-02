@@ -43,6 +43,8 @@ GROUNDED = {'idle', 'walk', 'climb', 'climb_r', 'climb_l', 'step', 'proud', 'par
 # PixelLab이 그린 시트(tools/sprites/pixellab_people.py가 pixellab_sheets.json에 적음): 몸 안의 어두운 선(옷깃·팔과 몸통 사이·겹친 다리)은
 # 그림의 선이라 '몸을 가르는 외곽선' 검사는 하지 않는다 (그 검사는 upgrade32의 외곽선이 몸을 가르던 일을 잡는 것). 몸이 갈렸는지는 조각 검사·joint_qa가 본다
 _pl = Path(A) / 'pixellab_sheets.json'
+if not _pl.exists():   # 게임 폴더에는 놀이에 필요한 파일만 (2026-12-03): 기록은 저장소의 data/approved
+    _pl = Path(__file__).resolve().parents[2] / 'data' / 'approved' / 'pixellab_sheets.json'
 PIXELLAB = set(json.loads(_pl.read_text(encoding='utf-8')).get('sheets', [])) if _pl.exists() else set()
 for sid in ('player', 'rival', 'staff', 'commuter', 'obstacles'):
     sp = d['sprites'].get(sid)
