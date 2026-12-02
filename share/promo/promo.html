@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Stairs of Promotion (승급의 계단) — itch.io promo sheet</title>
+<style>
+@font-face { font-family: Noto; src: url(fonts/NotoSansKR-Regular.ttf); font-weight: 400; }
+@font-face { font-family: Noto; src: url(fonts/NotoSansKR-Bold.ttf); font-weight: 700; }
+@page { size: 1280px 720px; margin: 0; }
+:root { --ink:#ECE6DA; --dim:#A9A296; --red:#D8423A; --gold:#F0B43C; --bg:#16171B; --panel:#22242A; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { background: var(--bg); color: var(--ink); font-family: Noto, sans-serif; }
+.page { width: 1280px; height: 720px; position: relative; overflow: hidden; page-break-after: always; break-after: page; }
+.page:last-child { page-break-after: auto; break-after: auto; }
+img { image-rendering: pixelated; display: block; }
+.kicker { font-size: 15px; letter-spacing: .22em; text-transform: uppercase; color: var(--gold); font-weight: 700; }
+h2 { font-size: 46px; line-height: 1.1; font-weight: 700; margin: 10px 0 18px; }
+p { font-size: 19px; line-height: 1.55; color: var(--ink); }
+.dim { color: var(--dim); }
+.red { color: var(--red); }
+.foot { position: absolute; left: 56px; right: 56px; bottom: 26px; display: flex; justify-content: space-between; font-size: 13px; color: var(--dim); letter-spacing: .08em; }
+
+/* 1 cover */
+.cover img.bg { position: absolute; inset: 0; width: 1280px; height: 720px; object-fit: cover; object-position: 70% 50%; }
+.cover .shade { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(14,15,18,.94) 0%, rgba(14,15,18,.82) 38%, rgba(14,15,18,0) 66%); }
+.cover .txt { position: absolute; left: 64px; top: 92px; width: 600px; }
+.cover .ko { font-size: 30px; font-weight: 700; color: var(--red); letter-spacing: .06em; }
+.cover h1 { font-size: 82px; line-height: .98; font-weight: 700; margin: 8px 0 26px; }
+.cover .tag { font-size: 27px; line-height: 1.35; font-weight: 700; }
+.cover .sub { margin-top: 18px; font-size: 19px; color: var(--dim); width: 520px; }
+.badge { display: inline-block; margin-top: 34px; padding: 12px 22px; border: 2px solid var(--gold); color: var(--gold); font-weight: 700; font-size: 17px; letter-spacing: .14em; text-transform: uppercase; }
+
+/* 2 story */
+.story { padding: 56px 56px 0; }
+.story .row { display: grid; grid-template-columns: 410px 1fr; gap: 44px; }
+.frames { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.frames figure { background: none; }
+.frames img { width: 100%; height: auto; }
+.frames figcaption { font-size: 13.5px; color: var(--dim); padding: 7px 2px 0; background: var(--bg); line-height: 1.4; }
+
+/* 3 play */
+.play { padding: 48px 56px 0; display: grid; grid-template-columns: 1fr 400px; gap: 40px; }
+.play .shot img { width: 100%; border: 3px solid #000; }
+.play .shot .cap { font-size: 13.5px; color: var(--dim); margin-top: 8px; }
+.keys { margin: 4px 0 20px; }
+.key { display: flex; align-items: center; gap: 14px; margin: 11px 0; font-size: 18px; }
+.kb { min-width: 86px; text-align: center; font-weight: 700; padding: 6px 10px; background: var(--panel); border: 2px solid #3A3D45; border-bottom-width: 4px; border-radius: 6px; }
+ul.rules { list-style: none; }
+ul.rules li { font-size: 16.5px; line-height: 1.45; padding: 7px 0 7px 18px; position: relative; border-top: 1px solid #2E3037; }
+ul.rules li::before { content: ""; position: absolute; left: 0; top: 16px; width: 7px; height: 7px; background: var(--red); }
+
+/* 4 hazards */
+.haz { padding: 44px 56px 0; }
+.haz .head { display: flex; justify-content: space-between; align-items: flex-end; }
+.haz .head p { width: 520px; font-size: 17px; }
+.grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-top: 22px; }
+.grid figure img { width: 100%; height: 158px; object-fit: cover; border: 2px solid #000; }
+.grid figcaption { font-size: 15px; font-weight: 700; padding-top: 7px; }
+.grid figcaption span { display: block; font-weight: 400; font-size: 13px; color: var(--dim); line-height: 1.35; }
+
+/* 5 modes */
+.modes { padding: 48px 56px 0; display: grid; grid-template-columns: 1fr 470px; gap: 44px; }
+.mode { background: var(--panel); padding: 15px 20px; margin-bottom: 12px; border-left: 5px solid var(--red); }
+.mode b { font-size: 19px; }
+.mode p { font-size: 16px; line-height: 1.45; margin-top: 3px; color: var(--dim); }
+.end img { width: 100%; border: 3px solid #000; }
+.end .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+.facts { margin-top: 20px; display: grid; grid-template-columns: 130px 1fr; row-gap: 7px; font-size: 15.5px; }
+.facts dt { color: var(--gold); font-weight: 700; }
+.facts dd { color: var(--ink); }
+</style>
+</head>
+<body>
+
+<!-- 1. Cover -->
+<section class="page cover">
+  <img class="bg" src="img/hero.png" alt="">
+  <div class="shade"></div>
+  <div class="txt">
+    <div class="ko">승급의 계단</div>
+    <h1>Stairs of<br>Promotion</h1>
+    <div class="tag">Thirty days until the layoffs.<br>A hundred floors to the top.<br><span class="red">Start climbing.</span></div>
+    <p class="sub">A pixel-art office survival action game: climb the stairwell, parry the paperwork, don't block the coffee.</p>
+    <div class="badge">Coming to itch.io · Free in your browser</div>
+  </div>
+</section>
+
+<!-- 2. Story -->
+<section class="page story">
+  <div class="row">
+    <div>
+      <div class="kicker">The story</div>
+      <h2 style="font-size:42px">You got the job.<br>Now keep it.</h2>
+      <p>Top school, certificates, three internships, and finally a job at a big company. Then a notice lands on your desk: <b class="red">restructuring in D-30</b>.</p>
+      <p style="margin-top:14px">Get promoted before the days run out, or get cut. So you take the stairs, floor after floor, from staff to CEO, while the whole office throws its work at you.</p>
+      <p class="dim" style="margin-top:14px;font-size:16px">Cutscenes open the game, open each Start Work run, and wait for you at the 100th floor.</p>
+    </div>
+    <div class="frames">
+      <figure><img src="img/notice.png" alt=""><figcaption>The notice: restructuring in D-30.</figcaption></figure>
+      <figure><img src="img/rage.png" alt=""><figcaption>"Thirty days to get promoted, or I'm fired?!"</figcaption></figure>
+      <figure><img src="img/gostart.png" alt=""><figcaption>"I climb again today. All the way to the top."</figcaption></figure>
+      <figure><img src="img/button.png" alt=""><figcaption>Floor 100: the CEO's desk, and one red button.</figcaption></figure>
+    </div>
+  </div>
+  <div class="foot"><span>STAIRS OF PROMOTION · 승급의 계단</span><span>2 / 5</span></div>
+</section>
+
+<!-- 3. How it plays -->
+<section class="page play">
+  <div class="shot">
+    <div class="kicker">How it plays</div>
+    <h2>Climb with the arrows. Parry with Q and E.</h2>
+    <img src="img/play_open.png" alt="">
+    <div class="cap">Endless mode, floor 21, open-plan office: an 11-hit combo, ×4 score, three hearts and D-30 still on the clock.</div>
+  </div>
+  <div style="padding-top:8px">
+    <div class="keys">
+      <div class="key"><span class="kb">← →</span> Step up to the next stair</div>
+      <div class="key"><span class="kb">Q · E</span> Parry left · right</div>
+      <div class="key"><span class="kb">Esc</span> Pause</div>
+    </div>
+    <ul class="rules">
+      <li><b>The clock:</b> you start at D-30 and the days drain fast. Every step and every parry buys time back.</li>
+      <li><b>Hearts:</b> three. A wrong step, a missed parry or a blocked coffee costs one; each new floor gives one back. A cracked or electrified stair ends the run on the spot.</li>
+      <li><b>Timing:</b> every thrown hazard has its own sound cue. Hit the key on the beat; a dead-centre block plays a sharper "perfect" sound.</li>
+      <li><b>Combo:</b> chain parries to raise your score multiplier up to ×10.</li>
+      <li><b>Rank up</b> at floors 20, 40, 60 and 80: Staff → Assistant Manager → Manager → Executive → CEO.</li>
+    </ul>
+  </div>
+  <div class="foot"><span>STAIRS OF PROMOTION · 승급의 계단</span><span>3 / 5</span></div>
+</section>
+
+<!-- 4. Hazards -->
+<section class="page haz">
+  <div class="head">
+    <div><div class="kicker">The office fights back</div><h2 style="margin-bottom:0">Nineteen kinds of trouble.</h2></div>
+    <p class="dim">Clipboards, rivals, phones, monitors, briefcases, staplers that boomerang, sticky notes that keep coming back, and stairs that crack, shock, vanish, reverse or roll you back down. A built-in hazard viewer shows all 24 scenes with the real rules.</p>
+  </div>
+  <div class="grid">
+    <figure><img src="img/hz_airplane.png" alt=""><figcaption>Paper-plane squadron<span>Hold the parry key until the last one.</span></figcaption></figure>
+    <figure><img src="img/hz_chair.png" alt=""><figcaption>Bouncing chair<span>It hops down two stairs at a time.</span></figcaption></figure>
+    <figure><img src="img/hz_sticky.png" alt=""><figcaption>Sticky notes<span>The colour tells you how many more hits.</span></figcaption></figure>
+    <figure><img src="img/hz_suitcase.png" alt=""><figcaption>Briefcase<span>"Tap, tap, BANG!" Block the bang.</span></figcaption></figure>
+    <figure><img src="img/hz_monitor.png" alt=""><figcaption>Falling monitor<span>The lights flicker, then the glass breaks.</span></figcaption></figure>
+    <figure><img src="img/hz_shock.png" alt=""><figcaption>Wet stairs<span>Wait for the current to pass, then cross.</span></figcaption></figure>
+    <figure><img src="img/hz_vanish.png" alt=""><figcaption>Vanishing stairs<span>Here for five seconds, gone for one.</span></figcaption></figure>
+    <figure><img src="img/hz_gaze.png" alt=""><figcaption>The boss's eye<span>Don't move while the laser sweeps past.</span></figcaption></figure>
+  </div>
+  <div class="foot"><span>STAIRS OF PROMOTION · 승급의 계단</span><span>4 / 5</span></div>
+</section>
+
+<!-- 5. Modes & details -->
+<section class="page modes">
+  <div>
+    <div class="kicker">Modes</div>
+    <h2>Three ways to clock in.</h2>
+    <div class="mode"><b>Start Work</b><p>Floors 1 to 100. New hazards join as you climb, the music changes every 20 floors, the scenery at floors 21, 41 and 61, and an ending waits at floor 100.</p></div>
+    <div class="mode"><b>Endless</b><p>Thrown hazards from floor 1, stair traps within the first few floors, and no top floor. Your best floor is saved separately.</p></div>
+    <div class="mode"><b>Practice</b><p>Stand on the office floor and parry with no timer and no game over. It counts your blocks and hits.</p></div>
+    <dl class="facts">
+      <dt>Play</dt><dd>In the browser (Chrome, Edge…), nothing to install. A Windows build is available too.</dd>
+      <dt>Controls</dt><dd>Keyboard; menus also work with the mouse</dd>
+      <dt>Language</dt><dd>Korean</dd>
+      <dt>Share</dt><dd>Save your result screen as an image</dd>
+    </dl>
+  </div>
+  <div class="end">
+    <div class="kicker">What's at the top?</div>
+    <h2 style="font-size:34px">Find out on floor 100.</h2>
+    <img src="img/boom.png" alt="">
+    <div class="two"><img src="img/title.png" alt=""><img src="img/lobby.png" alt=""></div>
+  </div>
+  <div class="foot"><span>STAIRS OF PROMOTION · 승급의 계단 · Coming to itch.io</span><span>5 / 5</span></div>
+</section>
+
+</body>
+</html>
