@@ -151,7 +151,7 @@ svg text{font-family:var(--f-body)}
   <section aria-labelledby="mapH">
     <div class="bar"><h2 id="mapH" data-t="mapH"></h2><button type="button" class="btn" id="mapZoom" style="margin-left:auto"></button></div>
     <p data-t="mapP"></p>
-    <div class="mapbox" id="mapbox"><img src="agent_map_v10.png" width="3200" height="3560" alt="승급의 계단 에이전트 맵 v10" loading="lazy"></div>
+    <div class="mapbox" id="mapbox"><img src="agent_map_v11.png" width="3200" height="3560" alt="승급의 계단 에이전트 맵 v11" loading="lazy"></div>
   </section>
 
   <section aria-labelledby="n8nH">
@@ -187,7 +187,7 @@ en:{
  log_join:"Join is waiting for the other branch.", log_merge:"Both branches are in. On to Publisher.",
  log_out:"Out of rounds ({m}). The run stops.", log_end:"Run finished. Saved output/graph_runs/<run_id>.json.",
  log_stop:"Run stopped.", log_fork:"Mechanics starts Developer and Designer at the same time.", done:"Run over. Press Reset to try other decisions.",
- mapH:"Agent map (v10)", mapP:"The whole system: the agent pipeline, the Claude Code sessions, the QA suite, the Unity port, and the n8n workflow in band E.",
+ mapH:"Agent map (v11)", mapP:"The whole system: the agent pipeline, the Claude Code sessions, the QA suite, the Unity port, and the n8n workflow in band E.",
  zoomIn:"Zoom in", zoomOut:"Fit to width",
  n8nH:"Open the workflow in n8n",
  n8nP:"The workflow is one JSON file. In the project repository it is share/n8n/stairs_design_loop.json, next to a README in English, Korean and Chinese.",
@@ -219,7 +219,7 @@ ko:{
  log_join:"합류가 다른 갈래를 기다린다.", log_merge:"두 갈래가 다 왔다. Publisher로.",
  log_out:"최대 반복({m})을 다 썼다. 실행을 멈춘다.", log_end:"실행 끝. output/graph_runs/<run_id>.json 저장.",
  log_stop:"실행 중단.", log_fork:"Mechanics가 Developer와 Designer를 동시에 시작한다.", done:"실행이 끝났다. 처음부터를 눌러 다른 결정을 해 본다.",
- mapH:"에이전트 맵 (v10)", mapP:"전체 구성: 에이전트 파이프라인, Claude Code 세션, QA 모음, Unity 판, 그리고 띠 E의 n8n 워크플로.",
+ mapH:"에이전트 맵 (v11)", mapP:"전체 구성: 에이전트 파이프라인, Claude Code 세션, QA 모음, Unity 판, 그리고 띠 E의 n8n 워크플로.",
  zoomIn:"크게 보기", zoomOut:"너비에 맞추기",
  n8nH:"n8n에서 워크플로 열기",
  n8nP:"워크플로는 JSON 파일 하나다. 프로젝트 저장소의 share/n8n/stairs_design_loop.json 이고, 옆에 영어 · 한국어 · 중국어 README가 있다.",
@@ -251,7 +251,7 @@ zh:{
  log_join:"合流节点在等待另一条分支。", log_merge:"两条分支都已到达，进入 Publisher。",
  log_out:"轮数已用完（{m}），运行停止。", log_end:"运行结束，已保存 output/graph_runs/<run_id>.json。",
  log_stop:"运行已停止。", log_fork:"Mechanics 同时启动 Developer 和 Designer。", done:"运行结束。点击重来，试试其他决定。",
- mapH:"代理地图（v10）", mapP:"整个系统：代理流水线、Claude Code 会话、QA 套件、Unity 版，以及 E 区的 n8n 工作流。",
+ mapH:"代理地图（v11）", mapP:"整个系统：代理流水线、Claude Code 会话、QA 套件、Unity 版，以及 E 区的 n8n 工作流。",
  zoomIn:"放大", zoomOut:"适应宽度",
  n8nH:"在 n8n 中打开工作流",
  n8nP:"工作流就是一个 JSON 文件。在项目仓库中位于 share/n8n/stairs_design_loop.json，旁边有英文、韩文和中文的 README。",
@@ -279,7 +279,7 @@ const NODES = [
  ["devqa","Developer QA",1900,160,"qa","/node/developer_qa","Developer QA","Developer QA","Checks the code against the spec. Anything short of a pass goes back to the Developer with notes. When the rounds run out, it passes on anyway.","명세대로인지 검사. pass가 아니면 고칠 점과 함께 Developer로. 최대 반복을 다 쓰면 통과로 넘어간다.","按规格检查代码。未通过的带着意见退回 Developer。轮数用完后照样放行。"],
  ["devjudge","개발 판정",2140,160,"switch","Switch","Dev verdict","开发判定","Pass goes to the join. Retry goes back to the Developer. No person is needed in this loop.","통과 → 합류. 다시 → Developer. 이 루프에는 사람이 없다.","通过 → 合流；重做 → 回到 Developer。这个循环不需要人工。"],
  ["design","Designer",1660,640,"agent","chain → finish","Designer","Designer","A LangGraph chain writes the PixelLab plan (instructions, plan, code gate, rewrite). Assets a person approved are frozen. Then Sprite and Sounds run at the same time, then Animation. The rival and commuter reuse the player's body with a different suit colour. Cutscene art is redrawn, and a finishing pass fits sizes to the earlier art, adds spin frames and lowers the effect pitch.","LangGraph 사슬이 PixelLab 설계표를 쓴다 (지시 → 설계표 → 코드 관문 → 고쳐 쓰기). 사람이 승인한 에셋은 얼린다. 그다음 Sprite · Sounds 동시, Animation. 경쟁 사원 · 행인은 주인공의 몸에 정장 색만 바꾼다. 컷신 그림을 다시 그리고, 마무리에서 예전 크기에 맞추고 장애물 돌기 프레임을 더하고 효과음 음높이를 낮춘다.","由 LangGraph 链编写 PixelLab 设计表（指示、设计表、代码关卡、重写）。人已批准的素材会被冻结。随后 Sprite 与 Sounds 同时进行，再进行 Animation。竞争对手和路人沿用主角的身体，只改西装颜色。重绘过场图，最后的收尾步骤会按旧图调整尺寸、给障碍物加旋转帧，并降低音效音高。"],
- ["designqa","Designer QA",1900,640,"qa","+ 4 sub-QA","Designer QA","Designer QA","Shared rules plus four sub-QAs: Sprite, Animation, Sounds and Ratio (head-to-body 1:4, in-game size). Builds the summary shown on the review form.","공통 규칙 + 하위 QA 넷: Sprite · Animation · Sounds · Ratio (머리:몸 1:4, 게임 속 크기). 사람 검토 양식에 넣을 요약을 만든다.","通用规则加四个子 QA：Sprite、Animation、Sounds 和 Ratio（头身比 1:4、游戏内尺寸），并生成审核表单上的摘要。"],
+ ["designqa","Designer QA",1900,640,"qa","+ 4 sub-QA","Designer QA","Designer QA","Shared rules plus four sub-QAs: Sprite, Animation, Sounds and Ratio (head-to-body 1:4, in-game size). Builds the summary shown on the review form. If the Designer could not finish, the error itself goes to the review instead, and a remake starts again from the Designer (not the Planner).","공통 규칙 + 하위 QA 넷: Sprite · Animation · Sounds · Ratio (머리:몸 1:4, 게임 속 크기). 사람 검토 양식에 넣을 요약을 만든다. Designer가 끝나지 못했으면 그 오류를 사람 검토에 올리고, 고쳐서 다시 만들면 Planner가 아니라 Designer부터 한다.","通用规则加四个子 QA：Sprite、Animation、Sounds 和 Ratio（头身比 1:4、游戏内尺寸），并生成审核表单上的摘要。如果 Designer 未能完成，就把错误本身交给人工审核，重做时从 Designer 开始（不重跑 Planner）。"],
  ["notify","사람에게 알림",2020,820,"agent","/notify","Notify a person","通知审核人","Sends the signed design-review form link to the agent server, so the review page (/review) can open it.","서명된 사람 검토 양식 주소를 에이전트 서버에 알린다 (/review의 '결정 양식 열기').","把已签名的设计审核表单链接发给代理服务器，审核页面（/review）即可打开它。"],
  ["wait","사람 검토",2140,640,"human","Wait · form","Design review (person)","设计人工审核","The workflow stops here until a person submits the design form: approve, remake, or stop, with notes per sprite, animation and sound.","사람이 양식을 낼 때까지 멈춘다: 승인, 고쳐서 다시 만들기, 중단. 스프라이트 · 애니메이션 · 사운드 고칠 점을 적는다.","工作流在此暂停，直到有人提交设计表单：批准、重做或停止，并可分别填写精灵、动画和音效的意见。"],
  ["apply","사람 검토 반영",2380,640,"agent","/node/human_review","Apply design review","应用设计审核","Tags the person's notes as [sprite], [animation] or [sound], so only those assets are remade.","사람의 고칠 점을 [스프라이트] · [애니메이션] · [사운드] 표시로 바꿔, 그 에셋만 다시 만들게 한다.","把人的意见标记为 [精灵]、[动画] 或 [音效]，只重做这些素材。"],

@@ -101,7 +101,7 @@ def build(url: str, public_url: str | None = None, auth: dict | None = None) -> 
     n.append(http("Designer (Sprite ∥ Sounds → Animation)", "design", url, STATE, [760, 640],
                   "Designer 조율자 (--art pixellab): 설계표 사슬(LangGraph: 지시 → 설계표 → 코드 관문 → 고쳐 쓰기) → 승인된 에셋은 얼림(data/approved) → Sprite ∥ Sounds → Animation → 같은 몸(경쟁 사원 · 행인은 주인공의 정장 색만 바꿈) → 컷신 그림 → 마무리(승인 파일 · 예전 크기 · 장애물 돌기 · 효과음 음높이)"))
     n.append(http("Designer QA (+ Sprite · Animation · Sounds · Ratio QA)", "design_qa", url, STATE, [1000, 640],
-                  "공통 규칙 + 하위 QA 넷: Sprite · Animation · Sounds · Ratio(머리:몸 1:4, 게임 속 크기). 사람 검토 양식에 넣을 요약(review_html)과 검토 화면 주소(review_url)를 만든다"))
+                  "공통 규칙 + 하위 QA 넷: Sprite · Animation · Sounds · Ratio(머리:몸 1:4, 게임 속 크기). 사람 검토 양식에 넣을 요약(review_html)과 검토 화면 주소(review_url)를 만든다. Designer가 끝나지 못했으면 검사 대신 그 오류를 사람 검토에 올린다 (고쳐서 다시 → Designer부터, Planner는 다시 하지 않음)"))
     n.append({"parameters": {"method": "POST", "url": f"{url}/notify", "sendBody": True, "specifyBody": "json",
                              "jsonBody": "={{ JSON.stringify({ run_id: $json.run_id, form_url: $execution.resumeFormUrl }) }}", "options": {"timeout": 60000}},
               "name": "사람에게 알림", "type": "n8n-nodes-base.httpRequest", "typeVersion": 4.2, "position": [1120, 820], "id": "stairs-notify",

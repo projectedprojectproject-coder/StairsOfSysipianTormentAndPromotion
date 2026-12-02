@@ -17,7 +17,7 @@ Two stops wait for a person: the **plan review** and the **design review**. Game
 ## In this folder
 
 - `n8n_map.html`: open it in a browser. It plays the workflow step by step (it stops at both reviews for your decision) and shows the agent map, in English, Korean and Chinese. It works offline.
-- `agent_map_v10.png`: the whole agent map (v10).
+- `agent_map_v11.png`: the whole agent map (v11).
 - `stairs_design_loop.json`: the workflow to import into n8n.
 
 ## See it in n8n

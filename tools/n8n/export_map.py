@@ -18,7 +18,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 SHARE = ROOT / "share" / "n8n"
-MAP_VERSION = "v10"
+MAP_VERSION = "v11"
 MAP_SRC = ROOT / "agent_map" / f"승급의계단_에이전트맵_{MAP_VERSION}.png"
 MAP_NAME = f"agent_map_{MAP_VERSION}.png"   # 페이지가 부르는 이름 (어느 컴퓨터에서나 깨지지 않게 영문)
 READMES = ("README.md", "README.ko.md", "README.zh.md")

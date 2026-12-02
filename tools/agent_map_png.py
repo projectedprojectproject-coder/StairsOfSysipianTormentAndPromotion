@@ -1,4 +1,4 @@
-"""지금의 에이전트 맵을 PNG로 그린다 → agent_map/승급의계단_에이전트맵_v10.png
+"""지금의 에이전트 맵을 PNG로 그린다 → agent_map/승급의계단_에이전트맵_v11.png
 (A 에이전트 파이프라인, B Claude Code 세션의 도구·서브에이전트, C QA run_all.py, D Unity 판, E n8n 에이전트 그래프). 지금 빌드에 있는 파일만 그린다.
 사용: python tools/agent_map_png.py <글꼴 폴더(NotoSansKR-Regular.ttf, NotoSansKR-Bold.ttf)> [출력 png]"""
 import sys
@@ -6,7 +6,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parents[1]
-FONTS = Path(sys.argv[1]); OUT = Path(sys.argv[2]) if len(sys.argv) > 2 else ROOT / 'agent_map' / '승급의계단_에이전트맵_v10.png'
+FONTS = Path(sys.argv[1]); OUT = Path(sys.argv[2]) if len(sys.argv) > 2 else ROOT / 'agent_map' / '승급의계단_에이전트맵_v11.png'
 W, H = 3200, 3560
 img = Image.new('RGB', (W, H), '#FFFFFF'); d = ImageDraw.Draw(img)
 def F(sz, bold=False): return ImageFont.truetype(str(FONTS / ('NotoSansKR-Bold.ttf' if bold else 'NotoSansKR-Regular.ttf')), sz)
@@ -61,7 +61,7 @@ def arrow(pts, color='#5A5E66', dash=False, width=5, label=None, lpos=None):
 
 # 제목
 d.text((60, 50), '승급의 계단 에이전트 맵', font=F(64, True), fill=INK)
-d.text((62, 132), 'v10 · 2026-12-02 · unity port stage 3: 승인 에셋 얼림 · 같은 몸(정장 색) · 컷신 그림 · 마무리 · Ratio QA · KEEP_DEV · Publisher 채우기 · 맨 위는 n8n', font=F(30), fill=MUTED)
+d.text((62, 132), 'v11 · 2026-12-02 · n8n Cloud(projectstairs) ↔ ngrok ↔ 에이전트 서버 :8766 (X-Stairs-Token) · Designer 오류 → 사람 검토 · 끊긴 응답 다시 시도', font=F(30), fill=MUTED)
 
 # 입력
 box(60, 200, 560, 160, '원본 리소스 데이터베이스', ['data/원본리소스_DB.json'], 'doc', small='스타일 · 배경 · 사운드 (Designer 전용)')
@@ -103,7 +103,7 @@ box(1080, 1176, 480, 124, '사람 검토', [], 'run', small='Human in the loop �
 arrow([(1010, 1238), (1080, 1238)], RED)
 arrow([(550, 1300), (550, 1330)]); arrow([(1100, 1150), (900, 1330)])
 arrow([(980, 1410), (1020, 1410)])
-d.text((80, 1512), 'llm.py: Claude API · 재생 · 기록 · QA 고침 반복 최대 11번', font=F(22), fill=MUTED, anchor='lm')
+d.text((80, 1512), 'llm.py: Claude API · 재생 · 기록 · 끊긴 응답 다시 시도 · QA 고침 반복 최대 11번', font=F(22), fill=MUTED, anchor='lm')
 
 # B Claude Code 세션 (띠 420~1530)
 band(1640, 420, 1520, 1110, 'B. Claude Code 세션 — 웹 판을 이어 만든다')
@@ -172,7 +172,7 @@ def sbox(x, y, w, h, title, small=None, kind='plain'):
 Y1, Y2, YM, BH = 2958, 3112, 3035, 96
 sbox(70, YM, 230, BH, '시작', '양식 · 웹훅', 'dark'); sbox(320, YM, 150, BH, 'init', 'run_id'); sbox(490, YM, 150, BH, 'Planner', 'PLAN · RULES', 'run'); sbox(660, YM, 150, BH, 'Mechanics', '/node/…')
 sbox(880, Y1, 260, BH, 'Developer', 'KEEP_DEV: 코드 유지'); sbox(1170, Y1, 260, BH, 'Developer QA', None, 'qa'); sbox(1460, Y1, 260, BH, '개발 판정', 'Switch: 통과 · 다시')
-sbox(880, Y2, 260, BH, 'Designer', '사슬 → … → 마무리'); sbox(1170, Y2, 260, BH, 'Designer QA', '+ 하위 QA 넷', 'qa')
+sbox(880, Y2, 260, BH, 'Designer', '오류면 → 사람 검토'); sbox(1170, Y2, 260, BH, 'Designer QA', '+ 하위 QA 넷', 'qa')
 sbox(1460, Y2, 230, BH, '사람에게 알림', '서명된 양식 주소'); sbox(1720, Y2, 290, BH, '사람 검토 (Wait)', '검토 화면 · 양식', 'run')
 sbox(2040, Y2, 250, BH, '사람의 결정', '승인 · 다시 · 중단')
 sbox(2340, YM, 190, BH, '합류', 'Merge'); sbox(2560, YM, 210, BH, 'Publisher', None, 'run'); sbox(2800, YM, 200, BH, '화면 대조', None, 'qa'); sbox(3030, YM, 110, BH, '끝', None, 'dark')
@@ -198,7 +198,9 @@ arrow([(810, Y3 + 50), (1010, Y3 + 50)], '#5A5E66', dash=True, label='중단 →
 # Claude Code ↔ n8n (MCP)
 sbox(1180, Y3, 420, BH, 'MCP 서버  /mcp/stairs', 'stairs_mcp.json · Claude Code ↔ n8n', 'qa')
 d.text((1630, Y3 + 30), 'start_run · get_status · submit_plan_review · submit_design_review', font=F(22), fill=INK, anchor='lm')
-d.text((1630, Y3 + 66), '(.mcp.json의 n8n → 시작 웹훅 · 에이전트 서버 /status · /submit → 서명된 검토 양식)', font=F(20), fill=MUTED, anchor='lm')
+d.text((1630, Y3 + 66), '(.mcp.json의 n8n → 시작 웹훅 · /status · /submit)', font=F(20), fill=MUTED, anchor='lm')
+# n8n Cloud 사본 (동료가 보고 고친다)
+sbox(2440, Y3, 700, BH, 'n8n Cloud  projectstairs', '같은 워크플로 → ngrok → 에이전트 서버 :8766 (X-Stairs-Token)', 'run')
 
 # 범례
 lx, ly = 60, 3440
@@ -208,6 +210,6 @@ for i, (c, dash, lab) in enumerate(items):
     arrow([(x0, ly + 20), (x0 + 120, ly + 20)], c, dash)
     d.text((x0 + 140, ly + 20), lab, font=F(26), fill=INK, anchor='lm')
 d.text((lx, ly + 62), '실행 순서: ⓪ Planner(영역 4개 동시 → 합치기 → docs/PLAN.md) → Planner QA → 계획 사람 검토 → ① Mechanics → ② (Designer: 설계표 사슬[지시 → 설계표 → 관문 → 고쳐 쓰기] → 승인 얼림 → Sprite ∥ Sounds → Animation → 마무리', font=F(23), fill=MUTED, anchor='lm')
-d.text((lx, ly + 98), '    → Designer QA(+ Ratio QA) → 사람 검토) ∥ (Developer[KEEP_DEV=1이면 지금 코드] → Developer QA) → ③ Publisher(정의 맞추기 · 빠진 것 채우기) → 화면 대조 QA.  Unity 판은 웹 판과 테스트로 맞댄다 (띠 D).', font=F(23), fill=MUTED, anchor='lm')
+d.text((lx, ly + 98), '    → Designer QA(+ Ratio QA, Designer 오류면 그 오류) → 사람 검토) ∥ (Developer[KEEP_DEV=1이면 지금 코드] → Developer QA) → ③ Publisher(정의 맞추기 · 빠진 것 채우기) → 화면 대조 QA.  Unity 판은 웹 판과 테스트로 맞댄다 (띠 D).', font=F(23), fill=MUTED, anchor='lm')
 band_labels()
 OUT.parent.mkdir(parents=True, exist_ok=True); img.save(OUT); print('saved', OUT, img.size)
