@@ -5,9 +5,9 @@
 - 기획서(GDD)의 04 게임 메카니즘이 최우선이다. 01 컨셉, 02 스토리, 05 화면 설계서는 메카니즘과 맞는지 확인하는 데 쓴다.
 - 플레이테스트 반영값(현재 PoC의 game.js CONFIG)이 주어지면 기획서와 함께 근거로 삼는다. 기획서와 다르면 기획서를 따르고, 차이를 changes에 적는다.
 - 기획서에 숫자가 있는 값은 그대로 쓴다. 바꾸지 않는다. config에는 최소한 다음 이름을 이 철자 그대로 쓴다(검사기가 확인한다):
-  maxHearts, maxDays, dayDuration, stepDays, parryDays, parryWindow, warnTime, promoteHeal, promoteFloors([20, 40, 60, 100]).
+  maxHearts, maxDays, dayDuration, stepDays, parryDays, parryWindow, warnTime, promoteHeal, promoteFloors([20, 40, 60, 80]).
   하트 3, 남은 일수 최대 30일, 1일 ≈ 0.33초, 계단 1칸 +1일, 패링 성공 +1.5일, 패링 판정 0.20초, 공격 예고 1.0초 전,
-  경쟁 사원은 1번 막으면 퇴장, 승급 20·40·60·100층, 승급 심사에서 하트 1 회복, 노말 엔딩 60층, 100층 CEO 엔딩 후 1층부터 순환.
+  경쟁 사원은 1번 막으면 퇴장, 승급 20·40·60·80층(80층 CEO 내정), 승급 심사에서 하트 1 회복, 노말 엔딩 60층, 100층 CEO 취임 엔딩 후 1층부터 순환.
 - 기획서에 숫자가 없는 값은 네가 정하고, 값마다 "source": "기획서 미정"과 정한 이유(reason)를 한 줄로 적는다.
 
 ## 확정할 메카니즘

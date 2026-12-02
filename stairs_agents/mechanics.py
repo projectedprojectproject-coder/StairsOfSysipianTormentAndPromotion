@@ -27,7 +27,7 @@ GDD_FIXED = {
     "warnTime": 1.0,
     "promoteHeal": 1,
 }
-PROMOTE_FLOORS = [20, 40, 60, 100]
+PROMOTE_FLOORS = [20, 40, 60, 80]
 REVIEW_FLOORS = [20, 40, 60]
 THREAT_FIRST_FLOOR = {"paper": 1, "rival": 21, "clipboard": 41, "phone": 61}
 NORMAL_ENDING_FLOOR = 60
