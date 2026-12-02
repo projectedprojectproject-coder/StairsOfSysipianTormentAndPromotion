@@ -170,6 +170,7 @@ def build(url: str) -> dict:
 
 
 MCP_OUT = Path(__file__).resolve().parent / "stairs_mcp.json"
+SHARE_OUT = Path(__file__).resolve().parents[2] / "share" / "n8n" / "stairs_design_loop.json"
 MCP_PATH = "stairs"   # Claude Code가 붙는 주소: <n8n>/mcp/stairs
 
 
@@ -223,7 +224,10 @@ def main():
     ap.add_argument("--out", default=str(OUT))
     ap.add_argument("--check", action="store_true")
     a = ap.parse_args()
-    outs = {Path(a.out): build(a.agent_url.rstrip("/")), MCP_OUT: build_mcp(a.agent_url.rstrip("/"), a.n8n_url.rstrip("/"))}
+    loop = build(a.agent_url.rstrip("/"))
+    outs = {Path(a.out): loop, MCP_OUT: build_mcp(a.agent_url.rstrip("/"), a.n8n_url.rstrip("/"))}
+    if Path(a.out) == OUT:
+        outs[SHARE_OUT] = loop  # 나눠 주는 사본 (share/n8n, 읽는 법은 그 폴더의 README)
     bad = 0
     for path, wf in outs.items():
         text = json.dumps(wf, ensure_ascii=False, indent=1) + "\n"
