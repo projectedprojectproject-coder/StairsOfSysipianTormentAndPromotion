@@ -12,6 +12,7 @@
   GET  /review[?round=N]   사람 검토 화면 (동작 미리보기·배경·소리·QA 문제)
   GET  /files/<경로>        output/design_out 의 파일 (검토 화면과 n8n 양식의 그림·소리)
   GET  /thumb/<시트>.png    시트 미리보기 (동작마다 첫 프레임, n8n 양식의 그림)
+  GET  /n8n/<이름>.json     n8n에 가져올 워크플로 (tools/n8n/cloud/, n8n Cloud의 Import from URL)
   GET  /health · /graph    상태 확인 · 그래프 모양(노드·간선·조건 간선·끼어들기)
   GET  /status             마지막 실행: run_id · 지나온 노드 · 기다리는 사람 검토(plan / design / 없음) · 계획 할 일 · QA 판정
   POST /submit/plan        본문 = {"decision": 승인|고쳐서 다시 짜기|중단 (approve|revise|stop), "notes", "drop", "use_qa"}
@@ -22,11 +23,17 @@
 run_id마다 마지막 state를 서버가 모아 둔다 (STORE, output/graph_runs/<run_id>_state.json). 노드를 부를 때 본문에 없는 키는
 모아 둔 것으로 채운다 — 디자인 갈래와 개발 갈래가 합류(n8n Merge)할 때 다른 갈래의 결과(design · dev)를 잃지 않는다.
 사람 검토(human_review)는 본문에 {"run_id", "form"}만 보내도 된다.
+
+밖에서 부를 때 (n8n Cloud → 터널 → 이 서버): 환경 변수 STAIRS_AGENT_TOKEN을 두면 모든 POST와 GET /status는
+머리글 X-Stairs-Token이 같아야 한다 (n8n의 Header Auth 자격 증명). 검토 화면 · 그림 · /n8n/*.json은 읽기만이라 열어 둔다.
+STAIRS_HOST(기본 127.0.0.1) · STAIRS_PUBLIC_URL(검토 화면 링크에 쓰는 바깥 주소)도 환경 변수로 바꾼다.
 """
 from __future__ import annotations
 
+import hmac
 import json
 import mimetypes
+import os
 import threading
 import traceback
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -44,6 +51,8 @@ STORE: dict[str, dict] = {}
 STORE_LOCK = threading.Lock()
 WAIT: dict = {}   # 지금 기다리는 사람 검토 {"kind": "plan"|"design", "run_id", "round", "form_url"} — /notify가 채우고, 검토 노드가 돌면 비운다
 LAST_RUN: dict = {}
+TOKEN = {"value": ""}   # STAIRS_AGENT_TOKEN (serve가 채운다). 비어 있으면 검사하지 않는다 (localhost)
+CLOUD_DIR = Path(__file__).resolve().parents[1] / "tools" / "n8n" / "cloud"
 # 양식의 결정 칸 (n8n Wait 양식의 선택지와 같아야 한다)
 DECIDE = {"plan": {"approve": "승인", "revise": "고쳐서 다시 짜기", "stop": "중단"},
           "design": {"approve": "승인", "revise": "고쳐서 다시 만들기", "stop": "중단"}}
@@ -113,8 +122,20 @@ def make_handler(ctx: graph.Context):
             self.send_response(code); self.send_header("Content-Type", ctype); self.send_header("Content-Length", str(len(data)))
             self.send_header("Access-Control-Allow-Origin", "*"); self.end_headers(); self.wfile.write(data)
 
+        def _authorized(self) -> bool:
+            want = TOKEN["value"]
+            if not want or hmac.compare_digest(self.headers.get("X-Stairs-Token", ""), want):
+                return True
+            self._send(401, {"error": "X-Stairs-Token이 맞지 않음"})
+            return False
+
         def do_GET(self):
             u = urlparse(self.path); q = parse_qs(u.query)
+            if u.path.startswith("/n8n/") and u.path.endswith(".json"):
+                f = CLOUD_DIR / Path(unquote(u.path[5:])).name
+                return self._send(200, f.read_bytes()) if f.is_file() else self._send(404, {"error": "없음"})
+            if u.path == "/status" and not self._authorized():
+                return
             if u.path == "/health":
                 return self._send(200, {"ok": True, "nodes": list(graph.NODES)})
             if u.path == "/status":
@@ -145,6 +166,8 @@ def make_handler(ctx: graph.Context):
 
         def do_POST(self):
             u = urlparse(self.path)
+            if not self._authorized():
+                return
             if u.path == "/notify":
                 body = json.loads(self.rfile.read(int(self.headers.get("Content-Length") or 0)) or b"{}")
                 st = {"run_id": body.get("run_id"), **_stored(ctx.paths, body.get("run_id"))}
@@ -209,7 +232,9 @@ def make_handler(ctx: graph.Context):
 
 
 def serve(llm, paths, make_designer, port: int = 8765, host: str = "127.0.0.1"):
-    ctx = graph.Context(llm, paths, make_designer, base_url=f"http://{host}:{port}")
+    host = os.environ.get("STAIRS_HOST") or host
+    TOKEN["value"] = os.environ.get("STAIRS_AGENT_TOKEN", "")
+    ctx = graph.Context(llm, paths, make_designer, base_url=(os.environ.get("STAIRS_PUBLIC_URL") or f"http://{host}:{port}").rstrip("/"))
     srv = ThreadingHTTPServer((host, port), make_handler(ctx))
     log.info("에이전트 서버: http://%s:%d (노드 %s, 사람 검토 화면 /review)", host, port, ", ".join(graph.NODES))
     try:
