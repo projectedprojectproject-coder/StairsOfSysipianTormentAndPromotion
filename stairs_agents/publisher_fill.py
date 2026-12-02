@@ -95,10 +95,6 @@ def fill(paths, resolved: dict, manifest: dict, definition: dict, report: dict) 
             if group == "sounds":
                 resolved[group][aid].setdefault("loop", False)
             notes.append(f"{group}.{aid} ← PixelLab 이전 파일")
-    for meta in ("people_faces.json", "pixellab_sheets.json"):   # 사람 시트를 그린 방법 (민얼굴 규칙 QA가 읽는다) — 사람이 승인한 사본
-        src = paths.root / "data" / "approved" / meta
-        if src.exists():
-            shutil.copy2(src, assets / meta)
     if notes:
         log.info("[Publisher] 정의에 맞춤: %d건 (밀도 · 빠진 동작 · PixelLab 이전 파일) — %s", len(notes), "; ".join(notes[:6]))
     return resolved

@@ -167,6 +167,8 @@ def check_faceless_sources():
     얼굴이 10px 남짓이라 눈이 1~2px — 그림만으로는 머리카락 가닥과 구별되지 않아, 그린 방법(민얼굴 캐릭터·민얼굴 그림 코드)으로 확인한다.
     목록에 없으면 문제. 실제 그림은 Sprite QA의 Claude 이미지 검토와 n8n 디자인 루프의 사람 검토가 본다"""
     pf = A / 'people_faces.json'
+    if not pf.exists():   # 게임 폴더에는 놀이에 필요한 파일만 둔다 (2026-12-03): 그린 방법 기록은 저장소의 data/approved
+        pf = Path(__file__).resolve().parents[2] / 'data' / 'approved' / 'people_faces.json'
     decl = json.loads(pf.read_text(encoding='utf-8')).get('faceless', {}) if pf.exists() else {}
     for sid, kind in PEOPLE.items():
         if kind != 'game' or sid not in d['sprites']: continue

@@ -27,6 +27,7 @@ def run(assets):
 def copy_assets(tmp):
     dst = tmp / "assets"
     shutil.copytree(ROOT / "demo_api" / "assets", dst, ignore=shutil.ignore_patterns("*.ogg", "*.mp3", "*.wav"))
+    shutil.copy2(ROOT / "data" / "approved" / "people_faces.json", dst / "people_faces.json")   # 그린 방법 기록 (게임 폴더에는 없다)
     return dst
 
 
