@@ -553,7 +553,7 @@ namespace Stairs.Game
                 int dir = i % 3 == 1 ? -1 : 1; double v = 9 + ((i * 7) % 5) * 1.6, span = W + 28;
                 double x = (((20 + i * 64 + (i % 2) * 17 + dir * v * time) % span) + span) % span - 14;
                 double cat = time * (v / 11) + i * 0.37;
-                DrawSprite("commuter", "default", "walk", cat, x, 179 - Math.Abs(Math.Sin(cat * 7)) * 1.5, new SO { fw = 10, fh = 20, nofb = true, flip = dir < 0 });   // 걸으며 들썩
+                DrawSprite("commuter", "default", "walk", cat, x, 166 - Math.Abs(Math.Sin(cat * 7)) * 1.5, new SO { scale = 24.0 / 19, fw = 10, fh = 20, nofb = true, flip = dir < 0 });   // 걸으며 들썩 (새 타이틀 배경의 거리 위) · 키를 플레이어(24px)에 맞춤 (웹과 같음, 2026-12-03)
             }
         }
         void DrawTitle()
@@ -617,9 +617,7 @@ namespace Stairs.Game
         }
         void DrawLobbyStaff()
         {
-            DrawSprite("staff", "b", "type", time, 172, 129, new SO { fw = 16, fh = 24, nofb = true });                     // 의자에 앉아 타자 (위몸만)
-            DrawSprite("staff", "c", "phone", time, 229, 132, new SO { fw = 16, fh = 24, nofb = true });                    // 서류함 옆에서 전화
-            DrawSprite("staff", "d", time % 6 < 3.5 ? "coffee" : "idle", time, 113, 132, new SO { fw = 16, fh = 24, nofb = true });   // 화분 옆에서 커피
+            // 자리에 앉은 직원 셋은 뺐다 (웹과 같음, 2026-12-02): 새 로비 배경의 책상 · 의자 · 화분 자리와 맞지 않았다
             var w = LobbyWalker(time + 2, 96, 236, 14, 3);                                                                  // 바닥을 오가는 사원
             DrawSprite("staff", "a", w.anim, w.at, JsRound(w.x), 148, new SO { fw = 16, fh = 24, nofb = true, flip = w.dir < 0 });
         }
@@ -627,7 +625,7 @@ namespace Stairs.Game
         {
             // 컨셉 05-2: 형광등 천장의 파티션 사무실(배경 bg_lobby) 위에 층 표시, D-30, 사원증, 화이트보드 기록, 업무 시작
             if (!DrawImg("bg_lobby", 0, 0, W, H, null)) { DrawImg("bg_zone1", 0, 0, W, H, PalBg); Rect(0, 0, W, H, PalBg, 0.5); }
-            DrawLobbyStaff();                                                          // 사무실 사원들 (움직이는 로비)
+            // DrawLobbyStaff(): 로비 사원은 그리지 않는다 (웹과 같음, 2026-12-02, 사람이 정함 — 그림이 새 로비 배경과 맞지 않았다)
             int bestFloor = SaveData.BestFloor, rIdx = 0;
             foreach (var f in C.promoteFloors) if (bestFloor >= f) rIdx++;
             rIdx = Math.Min(rIdx, C.rankNames.Length - 1);
@@ -686,7 +684,7 @@ namespace Stairs.Game
             // 상사의 눈 (배경): 눈은 보이지 않는다. 예고 5초 동안 화면이 붉어지고 먼 배경에 불꽃 하나가 천천히 나타났다 사라졌다 하며
             // (상사의 눈인지 아닌지 모르게), 훑을 때는 그 불꽃에서 거대한 레이저가 부채꼴로 퍼져 화면 전체를 위에서 아래로 쓸어내린다
             var gz = r.Gaze(); double gw = D(C.gazeWidth);
-            if (gz.active) DrawDecoyGlints();                                   // 61층부터: 배경 곳곳의 가짜 불꽃 (진짜와 같은 모양·박자)
+            if (gz.active) { DrawGazeBackdrop(); DrawDecoyGlints(); }          // 61층부터: 레이저 나오는 자리의 반짝이는 배경 + 배경 곳곳의 가짜 불꽃 (진짜와 같은 모양·박자)
             if (gz.warn || gz.sweep)
             {
                 double sx0 = RunSimulation.GazeSrcX(gz.cycle), sy0 = RunSimulation.GazeSrcY;
@@ -883,7 +881,7 @@ namespace Stairs.Game
             double ppx = PlayerScreenX();
             string anim = PlayerAnim();
             var rc = RankColors[r.rankIdx];
-            var po = new SO { scale = ManScale, fw = 16 * ManScale, fh = 28 * ManScale, color = rc, flip = r.facing < 0 && anim != "parry_left" && anim != "parry_right" };
+            var po = new SO { scale = ManScale, fw = 16 * ManScale, fh = 28 * ManScale, color = rc, flip = r.facing < 0 && !anim.StartsWith("parry") };   // 막기 프레임은 막는 쪽을 본다 (왼쪽 · 오른쪽 그림이 따로) — 뒤집지 않는다 (웹과 같음)
             double pdy = 0;
             if (anim == "climb_r" || anim == "climb_l" || anim == "idle")
             {   // 계단을 달려 오르는 몸짓 (막기·맞기 동작은 그대로)
@@ -1097,6 +1095,28 @@ namespace Stairs.Game
             {
                 double P = 1.9 + i * 0.43, e = time + i * 0.71, n = Math.Floor(e / P), u = (e - n * P) / P, fade = Math.Pow(Math.Sin(u * Math.PI), 2);
                 DrawGlint(JsRound(16 + DecoyHash(i, n) * 288), JsRound(14 + DecoyHash(i + 7, n) * 80), 2 + fade * 1.5, fade * 0.9);
+            }
+        }
+        // 레이저가 나오는 두 자리(왼쪽 · 오른쪽) 뒤의 반짝이는 배경 (웹 drawGazeBackdrop, 사람이 정함 2026-12-03): 작은 빛이 늘 반짝여
+        // 진짜 불꽃(상사의 눈)이 그 속에 섞여 눈에 띄지 않게 한다. 그림만 — 박자 · 위치 · 판정은 그대로
+        void DrawGazeBackdrop()
+        {
+            double[] cxs = { 68, 252 };
+            for (int side = 0; side < 2; side++)
+            {
+                double cx = cxs[side];
+                Rect(cx - 46, RunSimulation.GazeSrcY - 22, 92, 44, "#1E1F22", 0.28);
+                Rect(cx - 38, RunSimulation.GazeSrcY - 16, 76, 32, "#2A1E26", 0.22);
+                for (int i = 0; i < 34; i++)
+                {
+                    double hx = DecoyHash(i + side * 50, 3), hy = DecoyHash(i + side * 50 + 13, 5);
+                    double x = JsRound(cx - 44 + hx * 88), y = JsRound(RunSimulation.GazeSrcY - 20 + hy * 40);
+                    double tw = 0.5 + 0.5 * Math.Sin(time * (2.1 + (i % 7) * 0.55) + i * 1.7);
+                    double a = 0.25 + 0.65 * tw * tw;
+                    string col = i % 5 == 0 ? "#FFD0C8" : i % 3 == 0 ? "#FFB27A" : "#E8E6DF";
+                    Rect(x, y, 1, 1, col, a);
+                    if (i % 6 == 0 && tw > 0.7) { Rect(x - 1, y, 3, 1, col, a * 0.6); Rect(x, y - 1, 1, 3, col, a * 0.6); }   // 가끔 작은 십자 빛
+                }
             }
         }
         void DrawGlint(double x, double y, double sz, double a)
