@@ -76,4 +76,4 @@
 
 ## Unity 판
 
-같은 게임의 Unity 판은 `unity` 브랜치(`unity/StairsOfPromotion/`)와 [Unity 판 저장소](https://github.com/projectedprojectproject-coder/StairsofSisipiantormentandpromotionunityport)에 있습니다. 규칙·화면·그림·소리가 웹과 같고, `PlayNow_Windows/StairsOfPromotion.exe`로 바로 할 수 있습니다.
+같은 게임의 Unity 판은 이 저장소의 `unity/StairsOfPromotion/`(main · `unity` 브랜치 모두)과 [Unity 판 저장소](https://github.com/projectedprojectproject-coder/StairsofSisipiantormentandpromotionunityport)에 있습니다. 규칙·화면·그림·소리가 웹과 같고, `PlayNow_Windows/StairsOfPromotion.exe`로 바로 할 수 있습니다.
