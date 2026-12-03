@@ -84,6 +84,9 @@ const CONFIG = {
   parryPoints: 50,         // 기획서 미정: 패링 성공 점수 (콤보 배수 적용)
   floorPoints: 100,        // 기획서 미정: 층 도달 점수 (콤보 배수 적용)
   drainStart: 1.0,         // 기획서 미정: 1층 일수 감소 배속
+  normalTileShare: 0.71,  // 결정(2026-12-03): 보통 모드의 계단 장애물 칸(금 간 · 젖은 · 에스컬레이터 · 사라지는 · 거꾸로)을 모두 합쳐 25% 줄인다 (1~100층 194칸 → 145칸, 종류끼리 겹치지 않게 빼는 순서 때문에 비율은 0.71)
+  normalAttackEase: 1.15, // 결정(2026-12-03): 보통 모드를 조금 쉽게 — 공격 평균 간격 ×1.15
+  normalDrainEnd: 1.2,    // 결정(2026-12-03): 보통 모드 구간 끝 일수 감소 배속 (무한 · 연습은 drainEnd)
   drainEnd: 1.35,          // 기획서 미정: 구간(20층) 끝 일수 감소 배속 (구간마다 1층 값부터 다시 증가)
   attackIntervalStart: 2.4,// 기획서 미정: 구간 첫 층 공격 평균 간격(초)
   attackIntervalEnd: 1.1,  // 기획서 미정: 구간 끝 층 공격 평균 간격(초)
@@ -504,9 +507,9 @@ function diffT(r) {   // 보통은 20층 구간마다, 무한은 60층에 걸쳐
   if (r.mode === 'practice') return CONFIG.practiceDiff;
   return clamp(((r.floor - 1) % 20) / 19, 0, 1);
 }   // 승급 구간(20층)마다 다시 쉬워진다
-function drainMult(r) { return lerp(CONFIG.drainStart, CONFIG.drainEnd, diffT(r)); }
+function drainMult(r) { return lerp(CONFIG.drainStart, r.mode === 'normal' ? CONFIG.normalDrainEnd : CONFIG.drainEnd, diffT(r)); }
 function attackInterval(r) {
-  const base = lerp(CONFIG.attackIntervalStart, CONFIG.attackIntervalEnd, diffT(r));
+  const base = lerp(CONFIG.attackIntervalStart, CONFIG.attackIntervalEnd, diffT(r)) * (r.mode === 'normal' ? CONFIG.normalAttackEase : 1);
   return base * (1 + (r.rng() * 2 - 1) * CONFIG.attackJitter);
 }
 function addText(s, x, y, color) { run.texts.push({ s: s, x: x, y: y, t: 0, color: color || PAL.text }); }
@@ -521,13 +524,14 @@ function keyParry(side) {
   padUntil[side < 0 ? 2 : 3] = time + 0.12;
   doParry(side);
 }
+function tileShare(v) { return v * (run && run.mode === 'normal' && !run.fullTiles ? CONFIG.normalTileShare : 1); }   // 보통 모드는 계단 장애물 칸이 25% 적다 (2026-12-03). 장애물 보기 장면은 그 칸을 보여 주려고 그대로
 // 금 간 계단: 21층부터 일부 칸 (층이 바뀌는 칸은 빼고, 칸 번호로 정해져 매번 같다)
 // 젖은 계단(WET HAZARD): 30층부터 일부 칸 (층이 바뀌는 칸, 금 간 칸은 빼고, 칸 번호로 정해져 매번 같다)
 function isWet(i) {
   if (run && run.mode === 'practice') return false;   // 연습 모드에는 계단 장애물이 없다
   const from = run && run.mode === 'endless' ? 3 : CONFIG.wetFromFloor;
   if (floorOfSteps(i) < from || i % CONFIG.stairsPerFloor === 0 || isCracked(i)) return false;
-  return (((i * 2246822519) >>> 0) % 1000) / 1000 < CONFIG.wetShare;
+  return (((i * 2246822519) >>> 0) % 1000) / 1000 < tileShare(CONFIG.wetShare);
 }
 // 전기 상태: live(지금 흐름), warn(곧 흐름, 불꽃), shockIn(다음에 흐르기까지 초)
 function hz(n) { const x = Math.sin(n * 12.9898) * 43758.5453; return x - Math.floor(x); }   // 그리기용 고정 난수 (0~1, 게임 규칙과 무관)
@@ -550,28 +554,28 @@ function isCracked(i) {
   if (run && run.mode === 'practice') return false;   // 연습 모드에는 계단 장애물이 없다
   const from = run && run.mode === 'endless' ? 2 : CONFIG.crackFromFloor;   // 무한 모드는 2층부터
   if (floorOfSteps(i) < from || i % CONFIG.stairsPerFloor === 0) return false;
-  return (((i * 2654435761) >>> 0) % 1000) / 1000 < CONFIG.crackShare;
+  return (((i * 2654435761) >>> 0) % 1000) / 1000 < tileShare(CONFIG.crackShare);
 }
 // 내려가는 에스컬레이터: 20층부터 일부 칸 (층이 바뀌는 칸, 금 간·젖은 칸은 빼고, 칸 번호로 정해진다)
 function isEscalator(i) {
   if (run && run.mode === 'practice') return false;
   const from = run && run.mode === 'endless' ? 4 : CONFIG.escalatorFromFloor;
   if (floorOfSteps(i) < from || i % CONFIG.stairsPerFloor === 0 || isCracked(i) || isWet(i)) return false;
-  return (((i * 3266489917) >>> 0) % 1000) / 1000 < CONFIG.escalatorShare;
+  return (((i * 3266489917) >>> 0) % 1000) / 1000 < tileShare(CONFIG.escalatorShare);
 }
 // 사라지는 칸: 41층부터 일부 칸 (층이 바뀌는 칸, 다른 장애물 칸은 빼고). 모두 같은 박자로 5초 있고 1초 없어진다
 function isVanish(i) {
   if (run && run.mode === 'practice') return false;
   const from = run && run.mode === 'endless' ? 5 : CONFIG.vanishFromFloor;
   if (floorOfSteps(i) < from || i % CONFIG.stairsPerFloor === 0 || isCracked(i) || isWet(i) || isEscalator(i)) return false;
-  return (((i * 668265263) >>> 0) % 1000) / 1000 < CONFIG.vanishShare;
+  return (((i * 668265263) >>> 0) % 1000) / 1000 < tileShare(CONFIG.vanishShare);
 }
 // 거꾸로 칸: 35층부터 일부 칸 (층이 바뀌는 칸, 다른 계단 장애물 칸은 빼고). 그 칸에서는 반대쪽 화살표를 눌러야 오른다
 function isReverse(i) {
   if (run && run.mode === 'practice') return false;
   const from = run && run.mode === 'endless' ? 6 : CONFIG.reverseFromFloor;
   if (floorOfSteps(i) < from || i % CONFIG.stairsPerFloor === 0 || isCracked(i) || isWet(i) || isEscalator(i) || isVanish(i)) return false;
-  return (((i * 1597334677) >>> 0) % 1000) / 1000 < CONFIG.reverseShare;
+  return (((i * 1597334677) >>> 0) % 1000) / 1000 < tileShare(CONFIG.reverseShare);
 }
 function needDir(i) { return isReverse(i) ? -dirAt(i) : dirAt(i); }   // i번 칸에서 오르려면 눌러야 하는 쪽
 function vanishState(r) {
@@ -1980,6 +1984,7 @@ function demoStart(i) {
   d.idx = (i + DEMOS.length) % DEMOS.length;
   const sc = DEMOS[d.idx];
   const r = makeRun(DEMO_SEED, 'normal');
+  r.fullTiles = true;   // 장면이 고른 칸(금 간 · 젖은 · 사라지는 · 거꾸로 …)이 그대로 있게
   run = d.run = r;
   r.steps = sc.at; r.floor = floorOfSteps(sc.at); r.facing = dirAt(r.steps);
   r.rankIdx = Math.min(CONFIG.rankNames.length - 1, CONFIG.promoteFloors.filter(function (f) { return r.floor >= f; }).length);
