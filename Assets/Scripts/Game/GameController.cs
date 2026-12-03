@@ -1392,6 +1392,7 @@ namespace Stairs.Game
             d.idx = (i % Demos.Length + Demos.Length) % Demos.Length;
             var sc = Demos[d.idx];
             var r = new RunSimulation(C, DemoSeed, GameMode.Normal);
+            r.Stairs.FullTiles = true;   // 장면이 고른 칸(금 간 · 젖은 · 사라지는 · 거꾸로 …)이 그대로 있게 (웹과 같음)
             r.Sfx += Sfx;
             run = d.run = r;
             r.steps = sc.at; r.floor = r.Stairs.FloorOfSteps(sc.at); r.facing = r.Stairs.DirAt(r.steps);

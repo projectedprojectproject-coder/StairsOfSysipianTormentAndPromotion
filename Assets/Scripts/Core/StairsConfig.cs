@@ -61,6 +61,8 @@ namespace Stairs.Core
         public int comboPerMult = 3, maxMult = 10;
         public int stepPoints = 10, parryPoints = 50, floorPoints = 100;
         public float drainStart = 1.0f, drainEnd = 1.35f;
+        // 보통 모드를 조금 쉽게 (웹과 같음, 2026-12-03): 계단 장애물 칸 모두 합쳐 25% 적게(비율 ×0.71), 공격 간격 ×1.15, 구간 끝 일수 감소 배속 1.2
+        public float normalTileShare = 0.71f, normalAttackEase = 1.15f, normalDrainEnd = 1.2f;
         public float attackIntervalStart = 2.4f, attackIntervalEnd = 1.1f, attackJitter = 0.2f;
         public float minAttackGap = 0.8f, firstAttackDelay = 3.0f, parryCooldown = 0.15f;
         public int stairRunMax = 4;
