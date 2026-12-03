@@ -66,28 +66,45 @@ namespace Stairs.Game
         static readonly Color[] RankColors = { WebCanvas.Gray, WebCanvas.Green, WebCanvas.Red, WebCanvas.Text, WebCanvas.Text };
         static readonly string[] StageBgm = { "bgm_stage1", "bgm_stage2", "bgm_stage3", "bgm_stage4", "bgm_stage5" };
 
+        // 사람이 정함 (2026-12-03): 상사 · 인사팀의 수동공격적 말투로, 알려 주는 내용은 그대로 (웹 TIPS와 같음)
         public static readonly Dictionary<string, string> Tips = new Dictionary<string, string>
         {
-            { "clipboard", "결재판은 \"딱… 딱!\"의 두 번째 딱에 맞춰 막으세요" },
-            { "stapler", "스테이플러는 막으면 반대쪽에서 돌아와요. 반대쪽 키로 한 번 더 막으세요" },
-            { "airplane", "종이비행기 편대는 날아오는 쪽 키를 꾹 누르고 있으세요" },
-            { "envelope", "편지 3장은 같은 쪽에서 박자에 맞춰 와요. 한 장씩 세 번 막으세요" },
-            { "chair", "튀어 내려오는 의자는 내 칸에 내려앉을 때만 맞아요. 가만히 서서 오는 쪽 키로 막거나, 다른 칸으로 피하세요" },
-            { "reverse", "보라색 거꾸로 칸에서는 반대쪽 화살표를 눌러야 올라가요" },
-            { "vanish", "사라지는 칸은 5초 있다가 1초 없어져요. 깜박이면 기다렸다가 건너세요" },
-            { "gaze", "빨간 레이저(상사의 눈)가 내 위를 지나갈 때는 오르지 마세요. 가만히 있으면 안전해요" },
-            { "rival", "경쟁 사원이 계단을 쫓아오면 내가 올라온 쪽(뒤쪽) 키로 막으세요" },
-            { "coffee", "커피(× 표시)는 막지 마세요. 그냥 두면 지나갑니다" },
-            { "monitor", "형광등이 깜박이면 모니터! 유리 깨지는 소리 1초 뒤에 떨어집니다" },
-            { "phone", "전화기는 두 번째 벨이 울리는 순간에 막으세요" },
-            { "paper", "서류는 머리 위로 넘어가 반대쪽에서 맞습니다. 맞는 쪽 키로!" },
-            { "sticky", "포스트잇 색은 남은 횟수: 분홍5 파랑4 초록3 노랑2 흰색1" },
-            { "suitcase", "서류가방은 \"펑!\" 하고 터지는 순간에 막으세요" },
-            { "wrong", "다음 계단이 어느 쪽인지 먼저 보고 누르세요. 틀리면 하트 -1" },
-            { "cracked", "금 간 계단에서는 멈추지 마세요. 1.5초면 무너집니다" },
-            { "shock", "젖은 계단은 3초마다 감전! 불꽃이 튀면 건너기 전에 잠깐 기다리세요" },
-            { "days", "오르고 막을수록 남은 일수가 늘어납니다. 쉬지 말고 오르세요" },
+            { "clipboard", "결재판은 두 번째 \"딱\"에 막는 거, 다들 아시던데요" },
+            { "stapler", "스테이플러는 돌아와요. 반대쪽도 막아 주셔야죠" },
+            { "airplane", "비행기 편대는 그쪽 키 꾹 누르고 계시면 되는데요" },
+            { "envelope", "편지는 세 장이에요. 한 장 막고 끝난 줄 아셨어요?" },
+            { "chair", "의자는 내 칸에 내려앉을 때 막으면 돼요. 쉬운 거예요" },
+            { "reverse", "보라색 칸은 반대 화살표예요. 색까지 칠해 드렸잖아요" },
+            { "vanish", "깜박이면 기다렸다 건너세요. 1초면 다시 생겨요" },
+            { "gaze", "레이저 지나갈 땐 가만히 계세요. 눈치 좀 보시고요" },
+            { "rival", "경쟁 사원은 올라온 쪽 키로 막으세요. 뒤도 좀 보시고" },
+            { "coffee", "커피는 막지 마세요. 그냥 보내 드리면 돼요, 그냥" },
+            { "monitor", "형광등 깜박이면 1초 뒤 모니터예요. 말씀드렸을 텐데요" },
+            { "phone", "전화는 두 번째 벨에 받는 거, 기본이잖아요" },
+            { "paper", "서류는 머리 넘어 반대쪽에서 와요. 그쪽 키요, 그쪽" },
+            { "sticky", "포스트잇 색이 남은 횟수예요. 분홍5 파랑4 초록3 노랑2 흰1" },
+            { "suitcase", "서류가방은 \"펑\" 터질 때 막으세요. 타이밍만 보면 돼요" },
+            { "wrong", "다음 계단 방향은 보고 누르셔야죠. 보이시잖아요" },
+            { "cracked", "금 간 계단에서 쉬지 마세요. 1.5초면 무너져요" },
+            { "shock", "불꽃 튀면 기다렸다 건너세요. 감전은 산재 처리 안 돼요" },
+            { "days", "오르고 막아야 일수가 늘어요. 쉬는 건 퇴근하고 하시죠" },
         };
+        // 가끔(TauntChance) 팁 아래에 붙는 비꼬는 한마디 (웹 TAUNTS와 같음, 그림 · 연출만 — 게임 난수와 무관)
+        const float TauntChance = 0.4f;
+        static readonly string[] Taunts =
+        {
+            "이 정도면 인사팀도 할 말이 없겠네요",
+            "다음 분기에는 좀 더 기대해 볼게요",
+            "괜찮아요, 다들 처음엔 그래요. 대부분은요",
+            "수고하셨어요. 짐은 박스에 담아 두시면 돼요",
+            "아, 거기까지 하시는구나",
+            "경쟁 사원은 오늘 야근 안 한대요",
+            "사원증은 1층 안내데스크에 반납해 주세요",
+            "열정은 잘 봤어요. 결과는, 네",
+            "회사는 기다려 주지 않아요. 저도 그렇고요",
+            "다시 하시게요? 의지 하나는 인정할게요",
+        };
+        string resultTaunt;
 
         int PX => catalog ? Mathf.Max(1, catalog.pixelScale) : 1;
 
@@ -242,6 +259,7 @@ namespace Stairs.Game
         void FinishRun()
         {
             result = run.ended;
+            resultTaunt = !result.promoted && Random.value < TauntChance ? Taunts[Random.Range(0, Taunts.Length)] : null;   // 가끔 비꼬는 한마디
             SaveData.Record(result);   // 무한은 최고 층만, 보통은 최고 층·점수 (웹 save와 같은 키)
             resultT0 = time; resultStamped = false;
             if (result.promoted && result.mode == GameMode.Normal && result.floor >= C.finalFloor)
@@ -1561,10 +1579,12 @@ namespace Stairs.Game
             if (!promo)
             {
                 double a = Clamp((rt - 0.5) / 0.3, 0, 1);
-                Rect(40, 137, 240, 14, "#141518", 0.94 * a);   // rect는 알파를 받으면 끝에 1로 되돌리므로 먼저 그린다
-                cv.globalAlpha = (float)a; FrameRect(40, 137, 240, 14, "#E3B65C");
-                Txt("TIP", 50, 144, T(6, "center", "middle", true, Hex("#E3B65C")));
-                Txt(Tips.TryGetValue(r.tip ?? "", out var tip) ? tip : Tips["clipboard"], 164, 144, T(6, "center", "middle", color: PalText));
+                double ty = resultTaunt != null ? 131 : 137, th = resultTaunt != null ? 22 : 14;   // 비꼬는 한마디가 붙으면 두 줄
+                Rect(40, ty, 240, th, "#141518", 0.94 * a);   // rect는 알파를 받으면 끝에 1로 되돌리므로 먼저 그린다
+                cv.globalAlpha = (float)a; FrameRect(40, ty, 240, th, "#E3B65C");
+                Txt("TIP", 50, ty + 7, T(6, "center", "middle", true, Hex("#E3B65C")));
+                Txt(Tips.TryGetValue(r.tip ?? "", out var tip) ? tip : Tips["clipboard"], 166, ty + 7, T(6, "center", "middle", color: PalText));
+                if (resultTaunt != null) Txt(resultTaunt, 166, ty + 16, T(5, "center", "middle", color: Hex("#FF8A7A")));
                 cv.globalAlpha = 1;
             }
             // 2, 5 버튼
