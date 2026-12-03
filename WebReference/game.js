@@ -175,7 +175,7 @@ const STICKY_COLORS = ['white', 'white', 'yellow', 'green', 'blue', 'pink'];   /
 const RANK_COLORS = [PAL.gray, PAL.green, PAL.red, PAL.text, PAL.text];
 const W = 320, H = 180;
 const STEP = 1 / 60;
-const ONCE = new Set(['step', 'climb_r', 'climb_l', 'down', 'parry_hit_left', 'parry_hit_right', 'parry_hit_left2', 'parry_hit_right2', 'parry_hit_left3', 'parry_hit_right3', 'parry_left', 'parry_right', 'hit', 'box_exit', 'proud', 'attack', 'leave']);
+const ONCE = new Set(['step', 'climb_r', 'climb_l', 'down', 'parry_hit_left', 'parry_hit_right', 'parry_hit_left2', 'parry_hit_right2', 'parry_hit_left3', 'parry_hit_right3', 'parry_left', 'parry_right', 'hit', 'hit2', 'hit3', 'hit4', 'hit5', 'ko', 'box_exit', 'proud', 'attack', 'leave']);
 
 const params = new URLSearchParams(location.search);
 const BOT = params.get('bot') === '1';
@@ -665,11 +665,11 @@ function doParry(side) {
 function loseHeart(reason) {
   const r = run;
   if (r.mode === 'practice') {                 // 연습: 하트를 잃지 않고 맞은 수만 센다
-    r.hits++; r.combo = 0; r.mult = 1; r.hitTimer = 0.35; r.shake = 0.25; r.flash = 0.35;
+    r.hits++; r.combo = 0; r.mult = 1; r.hitTimer = 0.35; r.shake = 0.25; r.flash = 0.35; r.hitVar = Math.floor(Math.random() * HIT_VAR.length);
     sfx('sfx_hit'); log('hit (' + reason + ') practice'); return;
   }
   r.hearts--; r.combo = 0; r.mult = 1;
-  r.hitTimer = 0.35; r.shake = 0.25; r.flash = 0.35;
+  r.hitTimer = 0.35; r.shake = 0.25; r.flash = 0.35; r.hitVar = Math.floor(Math.random() * HIT_VAR.length);
   sfx('sfx_hit');
   log('heart -1 (' + reason + ') hearts=' + r.hearts);
   if (r.hearts <= 0) { r.hearts = 0; sfx('sfx_gameover'); endRun('gameover', 'hearts'); }
@@ -946,7 +946,7 @@ function updatePlay(dt) {
       while (!p.done && p.k < CONFIG.envelopeCount && r.time >= p.impactT + p.k * CONFIG.envelopeGap) {
         const th = p.impactT + p.k * CONFIG.envelopeGap;
         if (r.parryStart[es] <= th && th <= r.parryEnd[es]) { p.k++; gainParry(r, p, th); }
-        else { p.done = true; log('envelope miss ' + p.k); r.lastKind = 'envelope'; loseHeart('attack'); }
+        else { log('envelope miss ' + p.k); p.k++; r.lastKind = 'envelope'; loseHeart('attack'); if (r.ended) break; }   // 맞은 한 장만 없어지고 남은 편지는 계속 온다 (사람이 정함 2026-12-03)
       }
       if (r.ended) break;
       if (p.k >= CONFIG.envelopeCount) p.done = true;
@@ -1367,11 +1367,12 @@ function runFx(a, run, dir, h) {
 }
 // 위협 위 표시(!, ×, ↺, 꾹!, …)를 보일지: 10층까지만. 연습 모드와 장애물 보기에서는 늘 보인다 (결정 2026-11-25)
 function showMarks() { return !!demo || run.mode === 'practice' || run.floor <= 10; }
-const PARRY_VAR = ['', '2', '3'];   // 막기 동작 이름 뒤에 붙는 것 (곧게 막기, 두 손 밀기, 위로 쳐내기)
+const PARRY_VAR = ['', '2', '3'];
+const HIT_VAR = ['', '2', '3', '4', '5'];   // 맞은 자세: 맞을 때마다 다섯 중 하나 (발차기 젖힘, 날아가듯 뒤로, 배를 움켜쥠, 무릎 꿇음, 돌며 비틀 — PixelLab, 사람이 정함 2026-12-03)   // 막기 동작 이름 뒤에 붙는 것 (곧게 막기, 두 손 밀기, 위로 쳐내기)
 function playerAnim(r) {
   let s = 'idle';
-  if (r.ended) s = r.ended.kind === 'promote' ? 'proud' : 'hit';
-  else if (r.hitTimer > 0) s = 'hit';
+  if (r.ended) s = r.ended.kind === 'promote' ? 'proud' : r.ended.cause === 'hearts' ? 'ko' : 'hit' + HIT_VAR[r.hitVar || 0];   // 하트 0: 날아가 쓰러지는 동작 (사람이 정함 2026-12-03)
+  else if (r.hitTimer > 0) s = 'hit' + HIT_VAR[r.hitVar || 0];
   else if (r.time - r.parryHitT < 0.17) s = (r.parryHitSide < 0 ? 'parry_hit_left' : 'parry_hit_right') + PARRY_VAR[r.parryVar];   // 막기 성공: 손이 번쩍 → 몸이 밀림
   else if (r.time >= r.parryStart[0] && r.time < r.parryEnd[0]) s = 'parry_left' + PARRY_VAR[r.parryVar];
   else if (r.time >= r.parryStart[1] && r.time < r.parryEnd[1]) s = 'parry_right' + PARRY_VAR[r.parryVar];
