@@ -175,7 +175,7 @@ const STICKY_COLORS = ['white', 'white', 'yellow', 'green', 'blue', 'pink'];   /
 const RANK_COLORS = [PAL.gray, PAL.green, PAL.red, PAL.text, PAL.text];
 const W = 320, H = 180;
 const STEP = 1 / 60;
-const ONCE = new Set(['step', 'climb_r', 'climb_l', 'down', 'parry_hit_left', 'parry_hit_right', 'parry_hit_left2', 'parry_hit_right2', 'parry_hit_left3', 'parry_hit_right3', 'parry_left', 'parry_right', 'hit', 'hit2', 'hit3', 'hit4', 'box_exit', 'proud', 'attack', 'leave']);
+const ONCE = new Set(['step', 'climb_r', 'climb_l', 'down', 'parry_hit_left', 'parry_hit_right', 'parry_hit_left2', 'parry_hit_right2', 'parry_hit_left3', 'parry_hit_right3', 'parry_left', 'parry_right', 'hit', 'hit2', 'hit3', 'hit4', 'hit5', 'ko', 'box_exit', 'proud', 'attack', 'leave']);
 
 const params = new URLSearchParams(location.search);
 const BOT = params.get('bot') === '1';
@@ -1368,10 +1368,10 @@ function runFx(a, run, dir, h) {
 // 위협 위 표시(!, ×, ↺, 꾹!, …)를 보일지: 10층까지만. 연습 모드와 장애물 보기에서는 늘 보인다 (결정 2026-11-25)
 function showMarks() { return !!demo || run.mode === 'practice' || run.floor <= 10; }
 const PARRY_VAR = ['', '2', '3'];
-const HIT_VAR = ['', '2', '3', '4'];   // 맞은 자세: 맞을 때마다 넷 중 하나를 고른다 (튕겨 젖힘, 휘청, 배를 움켜쥠, 무릎 꺾임 — 사람이 정함 2026-12-03)   // 막기 동작 이름 뒤에 붙는 것 (곧게 막기, 두 손 밀기, 위로 쳐내기)
+const HIT_VAR = ['', '2', '3', '4', '5'];   // 맞은 자세: 맞을 때마다 다섯 중 하나 (발차기 젖힘, 날아가듯 뒤로, 배를 움켜쥠, 무릎 꿇음, 돌며 비틀 — PixelLab, 사람이 정함 2026-12-03)   // 막기 동작 이름 뒤에 붙는 것 (곧게 막기, 두 손 밀기, 위로 쳐내기)
 function playerAnim(r) {
   let s = 'idle';
-  if (r.ended) s = r.ended.kind === 'promote' ? 'proud' : 'hit' + HIT_VAR[r.hitVar || 0];
+  if (r.ended) s = r.ended.kind === 'promote' ? 'proud' : r.ended.cause === 'hearts' ? 'ko' : 'hit' + HIT_VAR[r.hitVar || 0];   // 하트 0: 날아가 쓰러지는 동작 (사람이 정함 2026-12-03)
   else if (r.hitTimer > 0) s = 'hit' + HIT_VAR[r.hitVar || 0];
   else if (r.time - r.parryHitT < 0.17) s = (r.parryHitSide < 0 ? 'parry_hit_left' : 'parry_hit_right') + PARRY_VAR[r.parryVar];   // 막기 성공: 손이 번쩍 → 몸이 밀림
   else if (r.time >= r.parryStart[0] && r.time < r.parryEnd[0]) s = 'parry_left' + PARRY_VAR[r.parryVar];
