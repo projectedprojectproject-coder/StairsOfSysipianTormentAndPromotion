@@ -22,8 +22,8 @@
   "sprites": {
     "player": {
       "file": "player.png",
-      "frame_w": 96,
-      "frame_h": 96,
+      "frame_w": 112,
+      "frame_h": 104,
       "variants": {
         "사원": 0,
         "대리": 1,

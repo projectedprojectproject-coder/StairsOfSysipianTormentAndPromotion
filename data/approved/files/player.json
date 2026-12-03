@@ -1,7 +1,7 @@
 {
   "file": "player.png",
-  "frame_w": 48,
-  "frame_h": 48,
+  "frame_w": 56,
+  "frame_h": 52,
   "variants": {
     "사원": 0,
     "대리": 1,
