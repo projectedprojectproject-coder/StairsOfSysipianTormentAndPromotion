@@ -235,6 +235,36 @@ class PixelLab:
         _, stem = self._cached("image", key, params, make)
         return _png(stem.with_suffix(".png").read_bytes())
 
+    def bitforge(self, key: str, description: str, w: int, h: int, style_image=None, style_strength: int = 50, init_image=None,
+                 init_strength: int | None = None, color_image=None, seed: int = 1, no_background: bool = True,
+                 guidance: float | None = None, outline: str | None = None, shading: str | None = None, detail: str | None = None,
+                 negative: str | None = None):
+        """참고 그림의 화풍을 따라 한 장 (bitforge, 16~200px): style_image = 화풍, init_image = 자세 · 구도, color_image = 팔레트. 돌려줌: PIL 그림"""
+        w, h = max(16, min(200, w)), max(16, min(200, h))
+        h_ = lambda im: _hash(_b64(im)) if im is not None else None
+        params = {"description": _clip(description), "w": w, "h": h, "style": h_(style_image), "ss": style_strength, "init": h_(init_image),
+                  "is": init_strength, "color": h_(color_image), "seed": seed, "g": guidance, "o": outline, "sh": shading, "d": detail, "neg": negative}
+
+        def make(stem):
+            body = {"description": _clip(description), "image_size": {"width": w, "height": h}, "no_background": no_background,
+                    "seed": seed, "style_strength": int(style_strength)}
+            for k, im in (("style_image", style_image), ("init_image", init_image), ("color_image", color_image)):
+                if im is not None: body[k] = _b64(im)
+            if init_image is not None and init_strength: body["init_image_strength"] = int(init_strength)
+            if guidance: body["text_guidance_scale"] = float(guidance)
+            if outline: body["outline"] = outline
+            if shading: body["shading"] = shading
+            if detail: body["detail"] = detail
+            if negative: body["negative_description"] = _clip(negative)
+            r = self._post_job("/create-image-bitforge", body)
+            imgs = self._images(_find_images(r.get("image") or r))
+            if not imgs:
+                raise PixelLabError(f"create-image-bitforge 응답에 그림이 없음: {key}")
+            imgs[0].save(stem.with_suffix(".png"))
+            return {"w": imgs[0].width, "h": imgs[0].height}
+        _, stem = self._cached("image", key, params, make)
+        return _png(stem.with_suffix(".png").read_bytes())
+
     def resize(self, key: str, img, description: str, w: int, h: int, seed: int = 1):
         """픽셀 아트를 픽셀 아트답게 크기만 바꾼다 (/resize, 16x16~200x200, 한 번에 반으로 줄이기·두 배로 키우기까지). 돌려줌: PIL 그림"""
         params = {"src": _hash(_b64(img)), "w": w, "h": h, "description": description, "seed": seed}
