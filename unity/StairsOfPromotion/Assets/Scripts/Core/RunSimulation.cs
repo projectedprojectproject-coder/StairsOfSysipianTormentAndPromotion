@@ -197,8 +197,8 @@ namespace Stairs.Core
         }
         static double Clamp01(double v) => v < 0 ? 0 : v > 1 ? 1 : v;
         static double Lerp(double a, double b, double t) => a + (b - a) * t;
-        double DrainMult() => Lerp(D(C.drainStart), D(C.drainEnd), DiffT());
-        double AttackInterval() => Lerp(D(C.attackIntervalStart), D(C.attackIntervalEnd), DiffT()) * (1 + (rng.Next() * 2 - 1) * D(C.attackJitter));
+        double DrainMult() => Lerp(D(C.drainStart), D(Mode == GameMode.Normal ? C.normalDrainEnd : C.drainEnd), DiffT());
+        double AttackInterval() => Lerp(D(C.attackIntervalStart), D(C.attackIntervalEnd), DiffT()) * (Mode == GameMode.Normal ? D(C.normalAttackEase) : 1) * (1 + (rng.Next() * 2 - 1) * D(C.attackJitter));
 
         // ------------------------------------------------------------ 입력
         public void Step(int dir)

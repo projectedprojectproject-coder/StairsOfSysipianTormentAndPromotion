@@ -33,10 +33,10 @@ public class ParityTests
         var s = new StairLayout(new StairsConfig(), 1, GameMode.Normal);
         var cracked = Enumerable.Range(0, 600).Where(s.IsCracked).ToArray();
         var wet = Enumerable.Range(0, 600).Where(s.IsWet).ToArray();
-        Assert.AreEqual(64, cracked.Length);
-        CollectionAssert.AreEqual(new[] { 123, 128, 131, 140, 145, 149, 152, 154, 166, 171, 185, 197 }, cracked.Take(12));
-        Assert.AreEqual(48, wet.Length);
-        CollectionAssert.AreEqual(new[] { 176, 181, 184, 189, 195, 200, 233, 236, 239, 244, 247, 272 }, wet.Take(12));
+        Assert.AreEqual(46, cracked.Length);   // 보통 모드는 계단 장애물 칸이 25% 적다 (2026-12-03, 웹 tileShare를 node로 돌려 뽑은 값)
+        CollectionAssert.AreEqual(new[] { 123, 128, 131, 140, 145, 154, 171, 185, 197, 202, 211, 225 }, cracked.Take(12));
+        Assert.AreEqual(35, wet.Length);
+        CollectionAssert.AreEqual(new[] { 184, 189, 195, 200, 236, 239, 244, 247, 283, 291, 296, 335 }, wet.Take(12));
         Assert.IsTrue(wet.All(i => s.FloorOfSteps(i) >= 30 && !s.IsCracked(i)));
     }
 
@@ -47,10 +47,10 @@ public class ParityTests
         var s = new StairLayout(new StairsConfig(), 1, GameMode.Normal);
         var esc = Enumerable.Range(0, 600).Where(s.IsEscalator).ToArray();
         var van = Enumerable.Range(0, 600).Where(s.IsVanish).ToArray();
-        Assert.AreEqual(37, esc.Length);
-        CollectionAssert.AreEqual(new[] { 127, 133, 146, 163, 169, 175, 182, 205, 218, 224 }, esc.Take(10));
-        Assert.AreEqual(23, van.Length);
-        CollectionAssert.AreEqual(new[] { 257, 262, 267, 304, 309, 345, 350, 355, 382, 391 }, van.Take(10));
+        Assert.AreEqual(31, esc.Length);   // 보통 모드 25% 적게 (2026-12-03)
+        CollectionAssert.AreEqual(new[] { 127, 133, 146, 163, 169, 176, 182, 218, 231, 237 }, esc.Take(10));
+        Assert.AreEqual(16, van.Length);
+        CollectionAssert.AreEqual(new[] { 257, 262, 304, 309, 345, 350, 382, 423, 428, 433 }, van.Take(10));
     }
 
     [Test]
@@ -77,7 +77,7 @@ public class ParityTests
     public void StandingOnWetTile_EndsRunWhenCurrentFlows()
     {
         var sim = new RunSimulation(new StairsConfig(), 1, GameMode.Normal);
-        sim.steps = 176; sim.floor = sim.Stairs.FloorOfSteps(176); sim.hearts = 99; sim.days = 99; sim.nextAttack = 999;
+        sim.steps = 184; sim.floor = sim.Stairs.FloorOfSteps(184);   // 보통 모드의 첫 젖은 칸 (2026-12-03부터 176은 젖은 칸이 아니다) sim.hearts = 99; sim.days = 99; sim.nextAttack = 999;
         for (int i = 0; i < 60 * 3 && !sim.Ended; i++) sim.Tick(RunSimulation.Step60);
         Assert.IsTrue(sim.Ended);
         Assert.AreEqual("shock", sim.ended.cause);
