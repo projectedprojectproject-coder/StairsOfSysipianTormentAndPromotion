@@ -16,6 +16,7 @@ namespace Stairs.Game
         {
             public string id;
             public int frameW, frameH, cols, rows;
+            public float drawScale = 1f;        // 그릴 때 배율 (원래 해상도로 넣은 시트, 웹 draw_scale)
             public string[] variants;          // 행 이름 (예: 사원, zone1)
             public List<Anim> anims = new List<Anim>();
             public Sprite[] sprites;           // 행 * cols + 열
