@@ -662,12 +662,13 @@ namespace Stairs.Game
         // ================================================================ 05-3 플레이
         // 위협 위 표시(!, ×, ↺, 꾹!, …)를 보일지: 10층까지만. 연습 모드와 장애물 보기에서는 늘 보인다 (웹 showMarks)
         bool ShowMarks() => demo != null || run.Mode == GameMode.Practice || run.floor <= 10;
+        static readonly string[] HitVar = { "", "2", "3", "4", "5" };   // 맞은 자세 다섯 (웹 HIT_VAR)
         static readonly string[] ParryVar = { "", "2", "3" };   // 막기 동작: 곧게 막기, 두 손 밀기, 위로 쳐내기 (웹 PARRY_VAR)
         string PlayerAnim()
         {
             var r = run; string s = "idle";
-            if (r.Ended) s = r.ended.promoted ? "proud" : "hit";
-            else if (r.hitTimer > 0) s = "hit";
+            if (r.Ended) s = r.ended.promoted ? "proud" : r.ended.cause == "hearts" ? "ko" : "hit" + HitVar[r.hitVar];   // 하트 0: 날아가 쓰러지는 동작 (웹과 같음)
+            else if (r.hitTimer > 0) s = "hit" + HitVar[r.hitVar];
             else if (r.time - r.parryHitT < 0.17) s = (r.parryHitSide < 0 ? "parry_hit_left" : "parry_hit_right") + ParryVar[r.parryVar];   // 막기 성공: 손이 번쩍 → 몸이 밀림
             else if (r.time >= r.parryStart[0] && r.time < r.parryEnd[0]) s = "parry_left" + ParryVar[r.parryVar];
             else if (r.time >= r.parryStart[1] && r.time < r.parryEnd[1]) s = "parry_right" + ParryVar[r.parryVar];

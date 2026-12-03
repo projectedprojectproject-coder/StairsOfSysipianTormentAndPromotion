@@ -1322,17 +1322,23 @@ envelope miss 0
 heart -1 (attack) hearts=2
 floor 26
 heart +1 (floor) hearts=3
+envelope miss 1
+heart -1 (attack) hearts=2
+envelope miss 2
+heart -1 (attack) hearts=1
 monitor spawn
 floor 27
-heart -1 (attack) hearts=2
+heart +1 (floor) hearts=2
+heart -1 (attack) hearts=1
 monitor spawn
 floor 28
-heart +1 (floor) hearts=3
-heart -1 (attack) hearts=2
+heart +1 (floor) hearts=2
+heart -1 (attack) hearts=1
 floor 29
-heart +1 (floor) hearts=3
+heart +1 (floor) hearts=2
 rival spawn
 floor 30
+heart +1 (floor) hearts=3
 rival lock stairs
 heart -1 (attack) hearts=2
 clipboard spawn
@@ -1397,12 +1403,12 @@ run endless 10 slow 3600
 envelope spawn
 envelope miss 0
 heart -1 (attack) hearts=2
-monitor spawn
+envelope miss 1
 heart -1 (attack) hearts=1
-clipboard spawn
+envelope miss 2
 heart -1 (attack) hearts=0
 gameover hearts
-end hearts 1 50 0 0 5
+end hearts 1 20 0 0 2
 run scene 7 356:3.6:0 300
 rival spawn
 rival lock stairs

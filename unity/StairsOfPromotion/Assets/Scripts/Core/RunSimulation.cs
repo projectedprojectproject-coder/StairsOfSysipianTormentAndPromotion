@@ -251,12 +251,14 @@ namespace Stairs.Core
             parryVar = (parryVar + 1) % 3;   // 막기 동작: 누를 때마다 곧게 막기 → 두 손 밀기 → 위로 쳐내기 (그리기용)
         }
         public int parryVar;
+        public int hitVar;   // 맞은 자세 0~4 (보기만, 판 흐름의 난수와 따로: 웹 HIT_VAR)
+        static readonly System.Random HitPoseRng = new System.Random();
 
         // ------------------------------------------------------------ 규칙
         void LoseHeart(string reason)
         {
             combo = 0; mult = 1;
-            hitTimer = 0.35; shake = 0.25; hurtFlash = 0.35;
+            hitTimer = 0.35; shake = 0.25; hurtFlash = 0.35; hitVar = HitPoseRng.Next(5);
             Sfx?.Invoke("sfx_hit");
             if (Mode == GameMode.Practice) { hits++; Log?.Invoke("hit (" + reason + ") practice"); return; }
             hearts--;
@@ -572,7 +574,7 @@ namespace Stairs.Core
                     {
                         double th = p.impactT + p.k * gap;
                         if (parryStart[es] <= th && th <= parryEnd[es]) { p.k++; GainParry(p, th); }
-                        else { p.done = true; Log?.Invoke("envelope miss " + p.k); lastKind = "envelope"; LoseHeart("attack"); }
+                        else { Log?.Invoke("envelope miss " + p.k); p.k++; lastKind = "envelope"; LoseHeart("attack"); if (Ended) break; }   // 맞은 한 장만 없어지고 남은 편지는 계속 온다 (웹과 같음, 사람이 정함 2026-12-03)
                     }
                     if (Ended) break;
                     if (p.k >= C.envelopeCount) p.done = true;
