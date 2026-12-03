@@ -1,137 +1,169 @@
 {
- "file": "player.png",
- "frame_w": 48,
- "frame_h": 52,
- "variants": {
-  "사원": 0,
-  "대리": 1,
-  "과장": 2,
-  "간부": 3,
-  "CEO": 4
- },
- "animations": {
-  "idle": {
-   "frames": [
-    0,
-    1,
-    2,
-    3
-   ],
-   "fps": 3
+  "file": "player.png",
+  "frame_w": 48,
+  "frame_h": 52,
+  "variants": {
+    "사원": 0,
+    "대리": 1,
+    "과장": 2,
+    "간부": 3,
+    "CEO": 4
   },
-  "step": {
-   "frames": [
-    4,
-    5,
-    6,
-    7
-   ],
-   "fps": 10
-  },
-  "parry_left": {
-   "frames": [
-    8
-   ],
-   "fps": 1
-  },
-  "parry_right": {
-   "frames": [
-    9
-   ],
-   "fps": 1
-  },
-  "hit": {
-   "frames": [
-    10
-   ],
-   "fps": 1
-  },
-  "box_exit": {
-   "frames": [
-    11,
-    12,
-    13,
-    14
-   ],
-   "fps": 4
-  },
-  "proud": {
-   "frames": [
-    15
-   ],
-   "fps": 1
-  },
-  "parry_hit_left": {
-   "frames": [
-    16,
-    16,
-    8
-   ],
-   "fps": 18
-  },
-  "parry_hit_right": {
-   "frames": [
-    17,
-    17,
-    9
-   ],
-   "fps": 18
-  },
-  "parry_left2": {
-   "frames": [
-    18
-   ],
-   "fps": 1
-  },
-  "parry_hit_left2": {
-   "frames": [
-    19,
-    19,
-    18
-   ],
-   "fps": 18
-  },
-  "parry_left3": {
-   "frames": [
-    20
-   ],
-   "fps": 1
-  },
-  "parry_hit_left3": {
-   "frames": [
-    21,
-    21,
-    20
-   ],
-   "fps": 18
-  },
-  "parry_right2": {
-   "frames": [
-    22
-   ],
-   "fps": 1
-  },
-  "parry_hit_right2": {
-   "frames": [
-    23,
-    23,
-    22
-   ],
-   "fps": 18
-  },
-  "parry_right3": {
-   "frames": [
-    24
-   ],
-   "fps": 1
-  },
-  "parry_hit_right3": {
-   "frames": [
-    25,
-    25,
-    24
-   ],
-   "fps": 18
+  "animations": {
+    "idle": {
+      "frames": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "fps": 3
+    },
+    "step": {
+      "frames": [
+        4,
+        5,
+        6,
+        7
+      ],
+      "fps": 10
+    },
+    "parry_left": {
+      "frames": [
+        8
+      ],
+      "fps": 1
+    },
+    "parry_right": {
+      "frames": [
+        9
+      ],
+      "fps": 1
+    },
+    "hit": {
+      "frames": [
+        10
+      ],
+      "fps": 1
+    },
+    "box_exit": {
+      "frames": [
+        11,
+        12,
+        13,
+        14
+      ],
+      "fps": 4
+    },
+    "proud": {
+      "frames": [
+        15
+      ],
+      "fps": 1
+    },
+    "parry_hit_left": {
+      "frames": [
+        16,
+        16,
+        8
+      ],
+      "fps": 18
+    },
+    "parry_hit_right": {
+      "frames": [
+        17,
+        17,
+        9
+      ],
+      "fps": 18
+    },
+    "parry_left2": {
+      "frames": [
+        18
+      ],
+      "fps": 1
+    },
+    "parry_hit_left2": {
+      "frames": [
+        19,
+        19,
+        18
+      ],
+      "fps": 18
+    },
+    "parry_left3": {
+      "frames": [
+        20
+      ],
+      "fps": 1
+    },
+    "parry_hit_left3": {
+      "frames": [
+        21,
+        21,
+        20
+      ],
+      "fps": 18
+    },
+    "parry_right2": {
+      "frames": [
+        22
+      ],
+      "fps": 1
+    },
+    "parry_hit_right2": {
+      "frames": [
+        23,
+        23,
+        22
+      ],
+      "fps": 18
+    },
+    "parry_right3": {
+      "frames": [
+        24
+      ],
+      "fps": 1
+    },
+    "parry_hit_right3": {
+      "frames": [
+        25,
+        25,
+        24
+      ],
+      "fps": 18
+    },
+    "hit2": {
+      "frames": [
+        26
+      ],
+      "fps": 1
+    },
+    "hit3": {
+      "frames": [
+        27
+      ],
+      "fps": 1
+    },
+    "hit4": {
+      "frames": [
+        28
+      ],
+      "fps": 1
+    },
+    "hit5": {
+      "frames": [
+        29
+      ],
+      "fps": 1
+    },
+    "ko": {
+      "frames": [
+        30,
+        31,
+        32
+      ],
+      "fps": 6
+    }
   }
- }
 }
