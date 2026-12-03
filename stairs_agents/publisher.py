@@ -121,6 +121,8 @@ class PublisherAgent:
                         if a not in got["animations"]:
                             probs.append(f"{aid}: 애니메이션 '{a}' 없음")
                     final[group][aid] = {k: got[k] for k in ("file", "frame_w", "frame_h", "variants", "animations")}
+                    if got.get("draw_scale"):   # 원래 해상도로 넣은 시트를 같은 크기로 그리는 배율 (예: player, 2026-12-03)
+                        final[group][aid]["draw_scale"] = got["draw_scale"]
                 elif group == "images":
                     final[group][aid] = {k: got[k] for k in ("file", "w", "h", "density") if k in got}
                 else:
