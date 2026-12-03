@@ -58,13 +58,21 @@ namespace Stairs.Core
 
         // 웹: ((i * k) >>> 0) % 1000 / 1000 < share. float 비율의 오차(0.14f > 0.14)로 갈리지 않게 천분율 정수로 비교한다
         static bool HashBelow(int i, ulong k, float share) => (uint)((ulong)i * k) % 1000 < (uint)Math.Round(share * 1000.0);
+        /// <summary>보통 모드는 계단 장애물 칸이 25% 적다 (웹 tileShare, 2026-12-03). 장애물 보기 장면(FullTiles)은 그 칸을 보여 주려고 그대로.
+        /// 비율을 곱하면 천분율이 정수가 아니어서 웹처럼 double로 비교한다 ((h / 1000) &lt; share × 0.71)</summary>
+        public bool FullTiles;
+        bool TileBelow(int i, ulong k, float share)
+        {
+            if (Mode != GameMode.Normal || FullTiles) return HashBelow(i, k, share);
+            return (uint)((ulong)i * k) % 1000 / 1000.0 < StairsConfig.D(share) * StairsConfig.D(c.normalTileShare);
+        }
 
         public bool IsCracked(int i)
         {
             if (Mode == GameMode.Practice) return false;
             int from = Mode == GameMode.Endless ? 2 : c.crackFromFloor;
             if (FloorOfSteps(i) < from || i % c.stairsPerFloor == 0) return false;
-            return HashBelow(i, 2654435761UL, c.crackShare);
+            return TileBelow(i, 2654435761UL, c.crackShare);
         }
 
         public bool IsWet(int i)
@@ -72,7 +80,7 @@ namespace Stairs.Core
             if (Mode == GameMode.Practice) return false;
             int from = Mode == GameMode.Endless ? 3 : c.wetFromFloor;
             if (FloorOfSteps(i) < from || i % c.stairsPerFloor == 0 || IsCracked(i)) return false;
-            return HashBelow(i, 2246822519UL, c.wetShare);
+            return TileBelow(i, 2246822519UL, c.wetShare);
         }
 
         /// <summary>내려가는 에스컬레이터 칸 (웹 isEscalator): 층이 바뀌는 칸, 금 간·젖은 칸은 빼고 칸 번호로.</summary>
@@ -81,7 +89,7 @@ namespace Stairs.Core
             if (Mode == GameMode.Practice) return false;
             int from = Mode == GameMode.Endless ? 4 : c.escalatorFromFloor;
             if (FloorOfSteps(i) < from || i % c.stairsPerFloor == 0 || IsCracked(i) || IsWet(i)) return false;
-            return HashBelow(i, 3266489917UL, c.escalatorShare);
+            return TileBelow(i, 3266489917UL, c.escalatorShare);
         }
 
         /// <summary>사라지는 칸 (웹 isVanish): 층이 바뀌는 칸, 다른 장애물 칸은 빼고 칸 번호로. 모두 같은 박자로 나타나고 사라진다.</summary>
@@ -91,7 +99,7 @@ namespace Stairs.Core
             if (Mode == GameMode.Practice) return false;
             int from = Mode == GameMode.Endless ? 6 : c.reverseFromFloor;
             if (FloorOfSteps(i) < from || i % c.stairsPerFloor == 0 || IsCracked(i) || IsWet(i) || IsEscalator(i) || IsVanish(i)) return false;
-            return HashBelow(i, 1597334677UL, c.reverseShare);
+            return TileBelow(i, 1597334677UL, c.reverseShare);
         }
         /// <summary>i번 칸에서 오르려면 눌러야 하는 쪽 (웹 needDir).</summary>
         public int NeedDir(int i) => IsReverse(i) ? -DirAt(i) : DirAt(i);
@@ -101,7 +109,7 @@ namespace Stairs.Core
             if (Mode == GameMode.Practice) return false;
             int from = Mode == GameMode.Endless ? 5 : c.vanishFromFloor;
             if (FloorOfSteps(i) < from || i % c.stairsPerFloor == 0 || IsCracked(i) || IsWet(i) || IsEscalator(i)) return false;
-            return HashBelow(i, 668265263UL, c.vanishShare);
+            return TileBelow(i, 668265263UL, c.vanishShare);
         }
 
         public ShockState Shock(double t)
