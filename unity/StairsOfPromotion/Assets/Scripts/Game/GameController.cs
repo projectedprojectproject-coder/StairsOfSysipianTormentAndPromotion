@@ -475,7 +475,8 @@ namespace Stairs.Game
             var sheet = catalog ? catalog.GetSheet(id) : null;
             bool usable = sheet != null && sheet.frameW > 0 && sheet.frameH > 0;
             double dw, dh;
-            if (usable) { dw = o.dw ?? sheet.frameW * sc / PX; dh = o.dh ?? sheet.frameH * sc / PX; }
+            double ds = usable ? sheet.drawScale : 1.0; if (ds <= 0) ds = 1.0;   // 시트마다 그릴 때 배율 (웹 draw_scale)
+            if (usable) { dw = o.dw ?? sheet.frameW * sc * ds / PX; dh = o.dh ?? sheet.frameH * sc * ds / PX; }
             else { dw = o.dw ?? (o.fw ?? 10) * sc; dh = o.dh ?? (o.fh ?? 10) * sc; }
             double dx = x, dy = y;
             if (o.anchor == "bc") { dx = x - dw / 2; dy = y - dh; }
