@@ -284,7 +284,8 @@ function drawSprite(id, variant, anim, t, x, y, o) {
   const rec = A.sprites[id];
   const usable = !!(rec && rec.ok && rec.fw > 0 && rec.fh > 0);
   let dw, dh;
-  if (usable) { dw = o.dw || rec.fw * sc / PX; dh = o.dh || rec.fh * sc / PX; }
+  const ds = (rec && rec.def && rec.def.draw_scale) || 1;   // 시트마다 그릴 때 배율 (원래 해상도 그대로 넣은 그림을 같은 크기로, 2026-12-03)
+  if (usable) { dw = o.dw || rec.fw * sc * ds / PX; dh = o.dh || rec.fh * sc * ds / PX; }
   else { dw = o.dw || (o.fw || 10) * sc; dh = o.dh || (o.fh || 10) * sc; }
   let dx = x, dy = y;
   const anc = o.anchor || 'bc';
