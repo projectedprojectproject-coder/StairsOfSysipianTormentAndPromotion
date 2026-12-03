@@ -155,6 +155,38 @@
           ],
           "fps": 18
         },
+        "hit2": {
+          "frames": [
+            26
+          ],
+          "fps": 1
+        },
+        "hit3": {
+          "frames": [
+            27
+          ],
+          "fps": 1
+        },
+        "hit4": {
+          "frames": [
+            28
+          ],
+          "fps": 1
+        },
+        "hit5": {
+          "frames": [
+            29
+          ],
+          "fps": 1
+        },
+        "ko": {
+          "frames": [
+            30,
+            31,
+            32
+          ],
+          "fps": 6
+        },
         "climb_r": {
           "frames": [
             4,
