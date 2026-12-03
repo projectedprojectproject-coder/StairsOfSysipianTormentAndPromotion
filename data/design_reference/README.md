@@ -22,6 +22,17 @@ Designer QA 체커가 "레퍼런스 기준으로 설정할 컨셉아트가 없�
 | `rival_8dir.png` | 경쟁 사원 (rival) |
 | `commuter_8dir.png` | 거리의 직장인 (commuter) |
 
+### 주인공(사원) 새 화풍 제안 (논의 중, 확정 아님)
+
+| 파일 | 내용 |
+|---|---|
+| `player_protagonist_concept_v2_8dir.png` | 주인공 사원, 완전 평시야(side) 턴어라운드, 더 디테일한 묘사(피곤한 표정·구겨진 셔츠) |
+| `player_protagonist_concept_v2_source_ref.webp` | 위 시트의 원본 참고 이미지 (게임디자인팀이 제공) |
+
+기존 `player_sawon_8dir.png`를 대체하는 게 아니라, 더 사실적/디테일한 화풍으로 가면 어떨지 논의하기
+위한 **대안 제안**입니다. PixelLab v3 + 참고 이미지 모드로 생성(완전 평면 측면 시점, 톱다운 각도 없음).
+팀에서 이 화풍으로 갈지, 기존 화풍을 유지할지 결정 후 다른 직급 캐릭터도 통일할지 정해야 합니다.
+
 ## items/ — 도구·소품 단품
 
 | 파일 | 내용 |
