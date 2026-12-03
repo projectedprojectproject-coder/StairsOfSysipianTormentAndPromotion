@@ -1,7 +1,7 @@
 {
   "file": "player.png",
-  "frame_w": 71,
-  "frame_h": 64,
+  "frame_w": 48,
+  "frame_h": 48,
   "variants": {
     "사원": 0,
     "대리": 1,
@@ -165,6 +165,5 @@
       ],
       "fps": 6
     }
-  },
-  "draw_scale": 0.8167
+  }
 }
