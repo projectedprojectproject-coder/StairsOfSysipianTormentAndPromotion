@@ -365,6 +365,25 @@ class PixelLab:
         info, stem = self._cached("anim", key, params, make)
         return self._load_strip(info, stem)
 
+    def edit_images(self, key: str, frames: list, description: str, seed: int = 1) -> list:
+        """여러 프레임에 같은 글 지시 편집을 고르게 (edit-images-v2, edit_with_text). 자세·구도·화풍은 그대로,
+        지시한 것만 바뀐다 (예: 정장 색). 64px 이하는 한 번에 16장까지. 돌려줌: 같은 순서의 프레임 그림 목록"""
+        w, h = max(f.width for f in frames), max(f.height for f in frames)
+        params = {"frames": [_hash(_b64(f)) for f in frames], "description": description, "w": w, "h": h, "seed": seed}
+
+        def make(stem):
+            r = self._post_job("/edit-images-v2", {"method": "edit_with_text", "edit_images": [{"image": _b64(f), "width": f.width, "height": f.height} for f in frames],
+                                                    "image_size": {"width": w, "height": h}, "description": description,
+                                                    "no_background": True, "seed": seed})
+            j = self._wait(r["background_job_id"]) if r.get("background_job_id") else r
+            lr = j.get("last_response") or j
+            imgs = self._images(_find_images(lr.get("images") or lr))   # quantized_images(같은 수)는 쓰지 않는다
+            if len(imgs) != len(frames):
+                raise PixelLabError(f"edit-images-v2 결과 프레임 수가 다름: {key} ({len(imgs)}/{len(frames)})")
+            return self._save_strip(stem, imgs)
+        info, stem = self._cached("edit", key, params, make)
+        return self._load_strip(info, stem)
+
     # ------------------------------------------------------------------ 소리 (Sounds)
     def sound_effect(self, key: str, prompt: str, seconds: float) -> Path:
         """효과음 (0.5~30초). 돌려줌: 저장된 WAV 경로"""
