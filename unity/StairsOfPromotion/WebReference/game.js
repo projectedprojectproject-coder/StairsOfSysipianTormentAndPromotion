@@ -191,6 +191,8 @@ const ONCE = new Set(['step', 'climb_r', 'climb_l', 'down', 'parry_hit_left', 'p
 
 const params = new URLSearchParams(location.search);
 const BOT = params.get('bot') === '1';
+// 휴대폰(터치 화면): 화면 아래 양쪽에 버튼을 띄운다 (?touch=1 이면 늘, ?touch=0 이면 끔). 키보드와 같은 동작만 — 규칙은 그대로
+const TOUCH = params.get('touch') === '1' || (params.get('touch') !== '0' && !BOT && (('ontouchstart' in window) || (navigator.maxTouchPoints || 0) > 0));
 const MUTE_PARAM = params.get('mute') === '1';
 let SEED = params.has('seed') ? parseInt(params.get('seed'), 10) : NaN;
 if (!isFinite(SEED)) SEED = (Date.now() & 0x7fffffff);
@@ -231,6 +233,14 @@ const canvas = document.getElementById('game');
 let ctx = canvas.getContext('2d');
 let scale = 1;
 function resize() {
+  if (TOUCH) {   // 휴대폰: 화면을 꽉 채운다 (정수 배율이면 검은 테두리가 너무 넓다). 그림은 기기 픽셀 배율로 그려 또렷하게
+    const fit = Math.min(window.innerWidth / W, window.innerHeight / H);
+    const k = Math.max(1, Math.ceil(fit * (window.devicePixelRatio || 1)));
+    scale = k; canvas.width = W * k; canvas.height = H * k;
+    canvas.style.width = (W * fit) + 'px'; canvas.style.height = (H * fit) + 'px';
+    ctx.setTransform(k, 0, 0, k, 0, 0); ctx.imageSmoothingEnabled = false;
+    return;
+  }
   // 아트 픽셀이 화면 픽셀에 딱 맞도록 배율을 PX의 배수로 고른다 (창이 너무 작으면 1배)
   const k = Math.floor(Math.min(window.innerWidth / (W * PX), window.innerHeight / (H * PX)));
   scale = k >= 1 ? k * PX : Math.max(1, Math.floor(Math.min(window.innerWidth / W, window.innerHeight / H)));
@@ -1249,6 +1259,82 @@ document.addEventListener('visibilitychange', function () {
 });
 
 /* ---------------------------------------------------------------------
+ * 휴대폰 터치 조작: 키보드와 같은 동작을 버튼으로 (← → 오르기 = 아래 바깥, Q E 막기 = 그 위 안쪽, Ⅱ 일시정지).
+ * 막기는 누르고 있는 동안 꾹(종이비행기 편대)으로 친다 — Q · E 키를 누르고 있는 것과 같다. 메뉴 · 컷신은 화면을 탭(클릭과 같음).
+ * 버튼은 HTML로 캔버스 위에 띄워 여러 손가락을 따로 받는다. 판을 하는 동안에만 보인다.
+ * ------------------------------------------------------------------- */
+const touchUI = { el: null, on: false, lastFs: 0 };
+function touchPress(id, down) {
+  if (down) unlockAudio();
+  if (screen !== 'play' || menuMode()) return;
+  if (id === 'pause') { if (down) { screen = 'pause'; focus = 0; } return; }
+  if (id === 'stepL') { if (down) keyStep(-1); }
+  else if (id === 'stepR') { if (down) keyStep(1); }
+  else if (id === 'parryL') { if (down) keyParry(-1); if (run) run.held[0] = down; }
+  else if (id === 'parryR') { if (down) keyParry(1); if (run) run.held[1] = down; }
+}
+function goFullscreen() {   // 휴대폰: 탭할 때 전체 화면 + 가로 고정 (브라우저가 허락하는 곳에서만, 안 되면 그냥 둔다)
+  const de = document.documentElement, now = performance.now();
+  if (document.fullscreenElement || !de.requestFullscreen || now - touchUI.lastFs < 3000) return;
+  touchUI.lastFs = now;
+  de.requestFullscreen({ navigationUI: 'hide' }).then(function () {
+    const o = window.screen && window.screen.orientation;   // (게임의 screen 변수와 다른, 브라우저의 화면 정보)
+    if (o && o.lock) o.lock('landscape').catch(function () {});
+  }).catch(function () {});
+}
+function buildTouchUI() {
+  const css = document.createElement('style');
+  css.textContent = [
+    '#touch{position:fixed;left:0;top:0;right:0;bottom:0;pointer-events:none;z-index:5;display:none;-webkit-user-select:none;user-select:none;',
+    '--b:clamp(52px,19vmin,96px);--m:max(10px,env(safe-area-inset-bottom));--s:max(10px,env(safe-area-inset-left));--e:max(10px,env(safe-area-inset-right))}',
+    '#touch.on{display:block}',
+    '#touch button{position:absolute;pointer-events:auto;touch-action:none;width:var(--b);height:var(--b);border-radius:50%;padding:0;margin:0;',
+    'border:2px solid rgba(201,204,209,.8);background:rgba(30,31,34,.5);color:#E8E6DF;font:bold calc(var(--b)*.4) "Noto Sans KR",sans-serif;',
+    '-webkit-tap-highlight-color:transparent;outline:none}',
+    '#touch button.parry{font-size:calc(var(--b)*.24);border-color:rgba(194,74,100,.9)}',
+    '#touch button.dn{background:rgba(138,154,91,.85);color:#1E1F22}',
+    '#t-stepL{left:var(--s);bottom:var(--m)}#t-stepR{right:var(--e);bottom:var(--m)}',
+    '#t-parryL{left:calc(var(--s) + var(--b)*.55);bottom:calc(var(--m) + var(--b)*1.08)}',
+    '#t-parryR{right:calc(var(--e) + var(--b)*.55);bottom:calc(var(--m) + var(--b)*1.08)}',
+    '#touch #t-pause{width:calc(var(--b)*.6);height:calc(var(--b)*.6);left:var(--s);top:max(10px,env(safe-area-inset-top));font-size:calc(var(--b)*.24)}',
+    '#rotate{display:none;position:fixed;left:0;top:0;right:0;bottom:0;z-index:9;background:#1E1F22;color:#E8E6DF;',
+    'align-items:center;justify-content:center;text-align:center;font:bold 18px "Noto Sans KR",sans-serif;line-height:1.6}',
+    '@media (orientation:portrait){#rotate{display:flex}}',
+    'canvas{touch-action:manipulation}'
+  ].join('');
+  document.head.appendChild(css);
+  const el = document.createElement('div'); el.id = 'touch';
+  [['stepL', '◀', 'step'], ['parryL', '막기', 'parry'], ['parryR', '막기', 'parry'], ['stepR', '▶', 'step'], ['pause', 'Ⅱ', 'pause']].forEach(function (d) {
+    const b = document.createElement('button'); b.id = 't-' + d[0]; b.className = d[2]; b.textContent = d[1]; b.type = 'button';
+    const up = function () { if (!b.classList.contains('dn')) return; b.classList.remove('dn'); touchPress(d[0], false); };
+    b.addEventListener('pointerdown', function (e) {
+      e.preventDefault(); e.stopPropagation();
+      try { b.setPointerCapture(e.pointerId); } catch (err) { /* 손가락 하나 = 버튼 하나 */ }
+      b.classList.add('dn'); touchPress(d[0], true);
+    });
+    b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('lostpointercapture', up);
+    b.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+    el.appendChild(b);
+  });
+  document.body.appendChild(el); touchUI.el = el;
+  const rot = document.createElement('div'); rot.id = 'rotate'; rot.innerHTML = '📱↻<br>화면을 가로로 돌려 주세요';
+  document.body.appendChild(rot);
+  document.addEventListener('pointerdown', function (e) { if (e.pointerType !== 'mouse') goFullscreen(); }, true);
+  window.addEventListener('orientationchange', function () { setTimeout(resize, 200); });
+  window.addEventListener('resize', function () {   // 세로로 돌리면 '가로로 돌려 주세요'가 덮으므로 판은 멈춘다
+    if (window.innerHeight > window.innerWidth && screen === 'play') { screen = 'pause'; focus = 0; }
+  });
+}
+function updateTouchUI() {   // 판을 하는 동안에만 버튼을 보인다. 숨길 때 누르고 있던 막기는 놓는다
+  if (!touchUI.el) return;
+  const want = screen === 'play' && !menuMode();
+  if (want === touchUI.on) return;
+  touchUI.on = want; touchUI.el.classList.toggle('on', want);
+  if (!want) { touchUI.el.querySelectorAll('button.dn').forEach(function (b) { b.classList.remove('dn'); }); if (run) run.held = [false, false]; }
+}
+if (TOUCH) buildTouchUI();
+
+/* ---------------------------------------------------------------------
  * 그리기 - 공통
  * ------------------------------------------------------------------- */
 function drawButtons() {
@@ -1927,7 +2013,7 @@ function drawSettings() {
   txt('배율 ×' + scale + ' (창 크기에 맞춰 자동)', 62, 86, { size: 7, color: PAL.green });
   txt('조작법', 62, 99, { size: 8 });
   txt('장애물', 62, 117, { size: 8 });
-  txt('← → 이동 · Q E 패링 · ESC 일시정지 (키 변경 불가)', 62, 132, { size: 6, color: PAL.gray });
+  txt(TOUCH ? '◀ ▶ 이동 · 막기 버튼 패링(꾹 누르기 가능) · Ⅱ 일시정지' : '← → 이동 · Q E 패링 · ESC 일시정지 (키 변경 불가)', 62, 132, { size: 6, color: PAL.gray });
   drawButtons();
 }
 
@@ -1935,7 +2021,13 @@ function drawHelp() {
   rect(0, 0, W, H, PAL.bg, 0.7);
   rect(50, 16, 220, 150, PAL.bg, 0.97); frameRect(50, 16, 220, 150, PAL.gray);
   txt('조작법', 160, 21, { align: 'center', size: 10, bold: true });
-  const rows = [
+  const rows = TOUCH ? [
+    ['◀ ▶', '다음 계단 방향으로 한 칸 오르기 (아래 바깥 버튼)'],
+    ['막기', '왼쪽 패링 (왼쪽 위 버튼, 꾹 누르면 계속)'],
+    ['막기', '오른쪽 패링 (오른쪽 위 버튼)'],
+    ['Ⅱ', '일시정지 (왼쪽 위)'],
+    ['탭', '메뉴 결정 · 컷신 건너뛰기'],
+  ] : [
     ['← →', '다음 계단 방향으로 한 칸 오르기'],
     ['Q', '왼쪽 패링'],
     ['E', '오른쪽 패링'],
@@ -2379,11 +2471,11 @@ function drawCutscene() {
     const n = Math.min(c[2].length, Math.floor((t - c[0]) * 26) + 1);
     txt(c[2].slice(0, n), 160, 167, { align: 'center', base: 'middle', size: 8, bold: c[3] === 's', color: c[3] === 's' ? '#F2C46A' : '#E8E6DF' });
   });
-  txt('Enter · 건너뛰기', 314, 4, { align: 'right', size: 6, color: '#6E737A', shadow: false });
+  txt(TOUCH ? '탭 · 건너뛰기' : 'Enter · 건너뛰기', 314, 4, { align: 'right', size: 6, color: '#6E737A', shadow: false });
   if (cs.gate) {   // 소리를 켤 첫 입력을 기다림
     rect(0, 0, W, H, '#0B0C0E', 0.85);
     txt('승급의 계단', 160, 78, { align: 'center', base: 'middle', size: 14, bold: true });
-    txt('아무 키나 누르거나 클릭하면 시작 (소리 켜짐)', 160, 102, { align: 'center', base: 'middle', size: 7, color: '#9AA0A8' });
+    txt(TOUCH ? '화면을 탭하면 시작 (소리 켜짐)' : '아무 키나 누르거나 클릭하면 시작 (소리 켜짐)', 160, 102, { align: 'center', base: 'middle', size: 7, color: '#9AA0A8' });
   }
 }
 function drawCsCard(kind, t) {
@@ -2455,6 +2547,7 @@ function frame(now) {
   acc += dt;
   while (acc >= STEP) { update(STEP); acc -= STEP; }
   draw();
+  updateTouchUI();
   publish();
   requestAnimationFrame(frame);
 }
