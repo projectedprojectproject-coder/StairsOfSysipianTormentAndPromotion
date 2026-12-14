@@ -197,8 +197,8 @@ const TOUCH = params.get('touch') === '1' || (params.get('touch') !== '0' && !BO
 const LANGS = ['ko', 'en', 'zh'];
 const LANG_LABEL = { ko: '한', en: 'EN', zh: '中' };
 const I18N = {
-  en: {"사원": "Staff", "대리": "Assoc.", "과장": "Manager", "간부": "Exec", "파티션 사무실": "Cubicle Office", "개방형 오피스": "Open Office", "텅 빈 회의실": "Empty Meeting Room", "임원층": "Executive Floor", "CEO실": "CEO Office", "결재판은 두 번째 \"딱\"에 막는 거, 다들 아시던데요": "Clipboards: block on the second \"tak\". Everyone else knows that", "스테이플러는 돌아와요. 반대쪽도 막아 주셔야죠": "Staplers come back. Block the other side too, please", "비행기 편대는 그쪽 키 꾹 누르고 계시면 되는데요": "Paper planes: just hold that side's key. That's all", "편지는 세 장이에요. 한 장 막고 끝난 줄 아셨어요?": "Letters come in threes. Thought one was enough?", "의자는 내 칸에 내려앉을 때 막으면 돼요. 쉬운 거예요": "Block the chair when it lands on your step. It's easy", "보라색 칸은 반대 화살표예요. 색까지 칠해 드렸잖아요": "Purple steps need the opposite arrow. We even colored them", "깜박이면 기다렸다 건너세요. 1초면 다시 생겨요": "If it blinks, wait. It's back in a second", "레이저 지나갈 땐 가만히 계세요. 눈치 좀 보시고요": "Stay still while the laser passes. Read the room", "경쟁 사원은 올라온 쪽 키로 막으세요. 뒤도 좀 보시고": "Block the rival with the key you came from. Look behind you", "커피는 막지 마세요. 그냥 보내 드리면 돼요, 그냥": "Don't block the coffee. Just let it go. Just let it go", "형광등 깜박이면 1초 뒤 모니터예요. 말씀드렸을 텐데요": "Light flickers, monitor in 1 second. I believe we mentioned it", "전화는 두 번째 벨에 받는 거, 기본이잖아요": "Answer on the second ring. That's basic", "서류는 머리 넘어 반대쪽에서 와요. 그쪽 키요, 그쪽": "Papers fly over your head to the far side. That key. That one", "포스트잇 색이 남은 횟수예요. 분홍5 파랑4 초록3 노랑2 흰1": "Sticky color = hits left. Pink5 Blue4 Green3 Yellow2 White1", "서류가방은 \"펑\" 터질 때 막으세요. 타이밍만 보면 돼요": "Block the briefcase on the \"bang\". It's just timing", "다음 계단 방향은 보고 누르셔야죠. 보이시잖아요": "Look where the next step is before pressing. You can see it", "금 간 계단에서 쉬지 마세요. 1.5초면 무너져요": "Don't rest on cracked steps. They go in 1.5 seconds", "불꽃 튀면 기다렸다 건너세요. 감전은 산재 처리 안 돼요": "Sparks? Wait, then cross. Shocks aren't covered by insurance", "오르고 막아야 일수가 늘어요. 쉬는 건 퇴근하고 하시죠": "Climb and block to earn days. Rest after work, please", "이 정도면 인사팀도 할 말이 없겠네요": "Even HR is speechless. Impressive, in a way", "다음 분기에는 좀 더 기대해 볼게요": "We'll expect a bit more next quarter", "괜찮아요, 다들 처음엔 그래요. 대부분은요": "It's fine, everyone starts like that. Most people", "수고하셨어요. 짐은 박스에 담아 두시면 돼요": "Thanks for your work. Your things go in the box", "아, 거기까지 하시는구나": "Oh, so that's as far as you go", "경쟁 사원은 오늘 야근 안 한대요": "Your rival isn't even working late today", "사원증은 1층 안내데스크에 반납해 주세요": "Please return your ID badge to the front desk", "열정은 잘 봤어요. 결과는, 네": "We saw the passion. The results, well", "회사는 기다려 주지 않아요. 저도 그렇고요": "The company won't wait for you. Neither will I", "다시 하시게요? 의지 하나는 인정할게요": "Again? I'll give you points for persistence", "눈은 얼굴에 면피가 모자라서 뚫었나요?": "Are those eyes, or just holes to save face?", "머리에 든 게 없으니 모니터에 맞아도 상관이 없나보네요": "Nothing up there, so a monitor to the head is fine, I guess", "모처럼 해고되셨으니 잔디나 밟으면서 노세요": "Now that you're fired, go touch some grass", "심하네요... 한심하다고요": "That's rough... pathetic, I mean", "일은 하시면서 노시는거죠?": "You do work in between the slacking, right?", "당신이 주식했으면 진작에 추락했겠어요": "If you were a stock, you'd have crashed long ago", "커피는 받아먹으라고 날라오는거지, 받아 쳐 드시면 예의가 아니죠": "Coffee is served to you. Swatting it back is just rude", "파쇄기가 필요하면 당신을 불러야겠어요, 하지만 파쇄기가 당신보다 효율적이네요": "I'd call you to shred things, but the shredder is more efficient", "힘들어요? 어쩌라고요": "Tough? And?", "우물바닥에 기면서 하늘을 나는 꿈을 꾼다고요?": "Crawling at the bottom of a well, dreaming of flight?", "당신같은 사람은 평범해요. 차고 넘치죠.": "People like you are ordinary. We have plenty.", "저희는 인재를 원한거지 인간 재앙을 원하는게 아니라고요": "We wanted talent, not a human disaster", "들켰다!": "Caught!", "F · 하트 +1": "F · Heart +1", "승급! ": "Promoted! ", "경쟁 사원 들켰다!": "Rival caught!", "경쟁 사원 감전!": "Rival shocked!", "경쟁 사원 추락!": "Rival fell!", "떨어짐!": "Fell!", "커피!": "Coffee!", "◀ 이전": "◀ Prev", "다음 ▶": "Next ▶", "닫기": "Close", "장애물 보기": "Obstacles", "꺼짐": "Off", "켜짐": "On", "전체화면": "Fullscreen", "보기": "View", "시작하기": "Start", "업무 시작": "Clock In", "무한 모드": "Endless", "연습 모드": "Practice", "계속하기": "Resume", "조작법": "Controls", "설정": "Settings", "메인으로": "Main Menu", "1층부터 다시": "Restart at 1F", "다시 하기": "Retry", "기록 공유": "Share", "로비로": "Lobby", "막기": "Block", "📱↻<br>화면을 가로로 돌려 주세요": "📱↻<br>Please rotate your phone sideways", "승급의 계단": "Stairs of Promotion", "구조조정까지 D-30": "D-30 until restructuring", "v0.1 PoC · 승급의 계단 제작팀": "v0.1 PoC · Stairs of Promotion team", "총무팀": "General Affairs", "최고 ": "Best ", "무한 최고 ": "Endless best ", "F · 랭킹 오프라인": "F · Ranking offline", "멈추기!": "Freeze!", "꾹!": "Hold!", "막음 ": "Blocked ", " · 맞음 ": " · Hit ", "ESC → 메인으로": "ESC → Main Menu", "점수 ×": "Score ×", "일시정지": "Paused", "사운드": "Sound", "볼륨": "Volume", "화면": "Display", "배율 ×": "Scale ×", " (창 크기에 맞춰 자동)": " (auto-fit to window)", "장애물": "Obstacles", "◀ ▶ 이동 · 막기 버튼 패링(꾹 누르기 가능) · Ⅱ 일시정지": "◀ ▶ move · Block buttons parry (can hold) · Ⅱ pause", "← → 이동 · Q E 패링 · ESC 일시정지 (키 변경 불가)": "← → move · Q E parry · ESC pause (keys fixed)", "다음 계단 방향으로 한 칸 오르기 (아래 바깥 버튼)": "Climb one step toward the next stair (bottom outer)", "왼쪽 패링 (왼쪽 위 버튼, 꾹 누르면 계속)": "Parry left (upper left, hold to keep blocking)", "오른쪽 패링 (오른쪽 위 버튼)": "Parry right (upper right button)", "일시정지 (왼쪽 위)": "Pause (top left)", "탭": "Tap", "메뉴 결정 · 컷신 건너뛰기": "Select menu · Skip cutscene", "다음 계단 방향으로 한 칸 오르기": "Climb one step toward the next stair", "왼쪽 패링": "Parry left", "오른쪽 패링": "Parry right", "메뉴 결정 (방향키 선택·클릭)": "Select (arrow keys or click)", "\"!\" 1초 뒤 도착 · 도착 직전 0.2초 안에 맞는 쪽 키 (소리의 박)": "\"!\" = hits in 1s · press that side in the last 0.2s (on the beat)", "11층~ 경쟁 사원 · 커피(× 표시: 막으면 하트 -1) · 15층~ 스테이플러(반대쪽)": "11F~ rival · coffee (× : blocking = heart -1) · 15F~ stapler (other side)", "20층~ 종이비행기(키 꾹) · 에스컬레이터 · 21층~ 모니터 · 금 간 계단": "20F~ paper planes (hold) · escalator · 21F~ monitor · cracked steps", "25층~ 편지 3장(박자) · 30층~ 젖은 계단 · 튀어 내려오는 의자(내 칸이면 막기)": "25F~ 3 letters (rhythm) · 30F~ wet steps · bouncing chair (block if on your step)", "31층~ 전화기 · 35층~ 거꾸로 칸(반대 키) · 41층~ 서류 · 사라지는 칸": "31F~ phone · 35F~ reverse steps (opposite key) · 41F~ papers · vanishing steps", "61층~ 상사의 눈 · 포스트잇(색=횟수) · 카메라 플래시(무해)": "61F~ boss's gaze · sticky notes (color = hits) · camera flash (harmless)", "71층~ 서류가방(터질 때 막기)": "71F~ briefcase (block when it bursts)", "틀린 방향·놓친 공격은 하트 -1, 새 층마다 하트 +1": "Wrong step or missed attack: heart -1 · each new floor: heart +1", "계단 오르기": "Climbing", "다음 계단이 놓인 쪽 화살표(← →). 틀리면 하트 -1, 오르고 막을수록 남은 일수가 늘어요": "Press the arrow toward the next step (← →). Wrong = heart -1. Climbing and blocking add days", "결재판": "Clipboard", "\"딱… 딱!\"의 두 번째 딱에 날아오는 쪽 키 (Q 왼쪽 · E 오른쪽)": "On the second \"tak\" of \"tak... tak!\", press its side (Q left · E right)", "경쟁 사원": "Rival", "층 바닥을 걸어와 계단을 쫓아와요. 덤비는 순간 내가 올라온 쪽(뒤쪽) 키": "Walks the floor, then chases you up the stairs. When they lunge, press the side you came from", "커피": "Coffee", "× 표시는 막지 마세요! 막으면 하트 -1, 그냥 두면 지나갑니다": "Don't block × items! Blocking = heart -1. Leave it and it passes", "모니터": "Monitor", "형광등이 깜박이면 위에서 떨어져요. 유리 깨지는 소리 1초 뒤에 막기": "When the light flickers it falls from above. Block 1s after the glass breaks", "전화기": "Phone", "아래에서 솟아올라요. 두 번째 벨이 울리는 순간에 막기": "Pops up from below. Block on the second ring", "서류": "Papers", "던진 쪽 반대편에서 맞아요. \"!\"가 뜬 쪽(맞는 쪽) 키로": "Hits from the side opposite the thrower. Press the side showing \"!\"", "포스트잇": "Sticky Notes", "막아도 튕겨 돌아와요. 색 = 남은 횟수 (분홍5 파랑4 초록3 노랑2 흰색1)": "Bounces back after a block. Color = hits left (Pink5 Blue4 Green3 Yellow2 White1)", "서류가방": "Briefcase", "\"똑, 똑, 펑!\" 터지는 순간에 막기": "\"Tick, tick, BANG!\" Block the moment it bursts", "스테이플러": "Stapler", "막으면 뒤로 튕겼다가 머리 위로 휘어 반대쪽에서 돌아와요. 반대쪽 키로 한 번 더 (↺)": "After a block it arcs over your head and returns from the other side. Block again there (↺)", "종이비행기 편대": "Paper Plane Squadron", "날아오는 쪽 막기 키를 꾹 누르고 있기. 마지막 비행기까지 떼지 마세요": "Hold the block key on their side. Don't let go until the last plane", "편지 3연발": "Triple Letters", "같은 쪽에서 박자에 맞춰 세 장이 와요. 한 장씩 \"착, 착, 착\" 세 번 막기": "Three come from one side on the beat. Block each: \"tap, tap, tap\"", "튀어 내려오는 의자": "Bouncing Chair", "계단을 두 칸씩 튀며 내려와요. 내 칸에 내려앉을 때 맞으니 가만히 서서 오는 쪽 키로 막기": "Bounces down two steps at a time. It hits when it lands on your step: stand still and block its side", "의자 피하기": "Dodging the Chair", "의자가 내려앉는 칸에 없으면 맞지 않아요. 한 칸 올라 피하기": "If you're not on its landing step, it misses. Climb one step to dodge", "거꾸로 칸": "Reverse Steps", "보라색 칸에서는 반대쪽 화살표를 눌러야 올라가요 (\"반대로!\")": "On purple steps press the opposite arrow to climb (\"Reverse!\")", "금 간 계단": "Cracked Steps", "서 있으면 흔들리다 1.5초면 무너져요. 멈추지 말고 다음 칸으로": "Shakes and collapses after 1.5s. Keep moving to the next step", "내려가는 에스컬레이터": "Down Escalator", "쇠빛 칸에 가만히 서 있으면 아래로 밀려요. 쉬지 말고 지나가기": "Stand on steel steps and you get pushed down. Keep going", "젖은 계단": "Wet Steps", "불꽃이 튀면 멈추고, 전기가 흐르고 난 뒤에 건너기 (3초마다 감전)": "Stop when sparks fly, cross after the current passes (shock every 3s)", "사라지는 칸": "Vanishing Steps", "하늘색 선 칸은 5초 있다가 1초 없어져요. 깜박이면 기다렸다가 다시 생기면 건너기": "Sky-blue steps vanish for 1s every 5s. If it blinks, wait until it's back", "경쟁 사원과 사라지는 칸": "Rival and Vanishing Steps", "경쟁 사원도 사라지는 칸·전기가 흐르는 칸 앞에서는 멈춰 기다려요": "The rival also stops and waits at vanishing or electrified steps", "경쟁 사원과 금 간 칸": "Rival and Cracked Steps", "경쟁 사원은 금 간 칸에 0.8초만 서 있어도 떨어지고, 젖은 칸에서 전기가 흐르면 감전돼요": "The rival falls after 0.8s on a cracked step and gets shocked on wet ones", "경쟁 사원과 상사의 눈": "Rival and the Boss's Gaze", "레이저가 지나갈 때 움직인 경쟁 사원은 들켜서 실격! 나는 레이저가 지나갈 때까지 가만히": "A rival who moves under the laser is caught and out! You stay still until it passes", "상사의 눈": "Boss's Gaze", "먼 곳에서 불꽃이 깜박이고 5초 뒤 거대한 레이저가 순식간에(0.6초) 화면을 쓸어내려요. 레이저가 내 위를 지날 때는 오르지 않기": "A spark blinks far off; 5s later a huge laser sweeps the screen in 0.6s. Don't climb while it passes you", "카메라 플래시": "Camera Flash", "막을 수 없지만 피해도 없어요. 눈이 부셔도 계속 오르세요": "Can't be blocked, but does no harm. Keep climbing even if dazzled", "지금!": "Now!", "반대로!": "Reverse!", "장애물 보기 ": "Obstacles ", "누르지 마세요!": "Don't press!", "기다리기…": "Wait…", "경쟁 사원도 기다려요": "The rival waits too", "승급": "PROMOTED", "구조조정 대상": "LAID OFF", "도달 층수": "Floor", "직급": "Rank", "점수": "Score", "최고 콤보": "Best Combo", "회 (점수 ×": " (score ×", "전체 랭킹": "Global Rank", "#-- (오프라인)": "#-- (offline)", "층 도달 (PoC 종료)": "F reached (end of PoC)", "무한 모드 · ": "Endless · ", "F 도달 (최고 ": "F reached (best ", "남은 일수 소진": "Out of days", "금 간 계단이 무너짐": "Cracked step collapsed", "젖은 계단에서 감전": "Shocked on a wet step", "하트 소진": "Out of hearts", "인사 평가 결과": "Performance Review", "회 ×": " ×", "층 승급": "F promotion", "인사 평가표": "Performance Review", "결과 이미지를 저장했습니다": "Result image saved", "이미지 저장에 실패했습니다": "Could not save the image", "명문대, 자격증, 인턴 세 번. 겨우 들어온 대기업.": "Top university, certificates, three internships. Finally, a big company.", "오늘도 야근이다.": "Working late again tonight.", "그런데 책상 위에 떨어진 통보 한 장.": "Then a notice lands on the desk.", "\"30일 안에 승급 못 하면… 잘린다고?!\"": "\"No promotion in 30 days... and I'm fired?!\"", "\"좋아. 꼭대기까지 올라가 주지.\"": "\"Fine. I'll climb all the way to the top.\"", "\"그리고 이 회사를… 통째로 날려 버리겠어.\"": "\"And then... I'll blow this whole company away.\"", "구조조정까지 30일.": "30 days until restructuring.", "\"오늘도 오른다. 꼭대기까지.\"": "\"Climbing again today. All the way up.\"", "100층. 아무도 와 본 적 없는 꼭대기.": "Floor 100. A top no one has ever reached.", "\"이걸로… 끝이다.\"": "\"This... ends now.\"", "\"…어? 꿈…이었나?\"": "\"...Huh? Was it... a dream?\"", "구조조정까지 D-30. …오늘도 출근이다.": "D-30 until restructuring. ...Off to work again.", "탭 · 건너뛰기": "Tap · Skip", "Enter · 건너뛰기": "Enter · Skip", "화면을 탭하면 시작 (소리 켜짐)": "Tap the screen to start (sound on)", "아무 키나 누르거나 클릭하면 시작 (소리 켜짐)": "Press any key or click to start (sound on)", "업무 시작!": "Clock in!", "대기업 생존 액션": "Corporate Survival Action"},
-  zh: {"사원": "职员", "대리": "代理", "과장": "科长", "간부": "高管", "파티션 사무실": "隔间办公室", "개방형 오피스": "开放式办公室", "텅 빈 회의실": "空荡的会议室", "임원층": "高管楼层", "CEO실": "CEO办公室", "결재판은 두 번째 \"딱\"에 막는 거, 다들 아시던데요": "审批板要在第二声\"啪\"时挡，大家都知道的", "스테이플러는 돌아와요. 반대쪽도 막아 주셔야죠": "订书机会飞回来。另一边也得挡啊", "비행기 편대는 그쪽 키 꾹 누르고 계시면 되는데요": "纸飞机编队，按住那边的键不放就行了", "편지는 세 장이에요. 한 장 막고 끝난 줄 아셨어요?": "信是三封。挡了一封就以为完了？", "의자는 내 칸에 내려앉을 때 막으면 돼요. 쉬운 거예요": "椅子落到你那格时再挡。很简单的", "보라색 칸은 반대 화살표예요. 색까지 칠해 드렸잖아요": "紫色格要按反方向。都给你涂上颜色了", "깜박이면 기다렸다 건너세요. 1초면 다시 생겨요": "闪烁时先等等。一秒就会回来", "레이저 지나갈 땐 가만히 계세요. 눈치 좀 보시고요": "激光扫过时别动。有点眼力见吧", "경쟁 사원은 올라온 쪽 키로 막으세요. 뒤도 좀 보시고": "对手要用你上来那边的键挡。也看看身后", "커피는 막지 마세요. 그냥 보내 드리면 돼요, 그냥": "咖啡别挡。让它过去就行，过去就行", "형광등 깜박이면 1초 뒤 모니터예요. 말씀드렸을 텐데요": "灯一闪，一秒后就是显示器。应该说过了吧", "전화는 두 번째 벨에 받는 거, 기본이잖아요": "电话在第二声铃响时接，这是常识吧", "서류는 머리 넘어 반대쪽에서 와요. 그쪽 키요, 그쪽": "文件会越过头顶从另一边来。那边的键，那边", "포스트잇 색이 남은 횟수예요. 분홍5 파랑4 초록3 노랑2 흰1": "便利贴颜色=剩余次数。粉5 蓝4 绿3 黄2 白1", "서류가방은 \"펑\" 터질 때 막으세요. 타이밍만 보면 돼요": "公文包在\"砰\"的一声时挡。看准时机就行", "다음 계단 방향은 보고 누르셔야죠. 보이시잖아요": "按之前看看下一级台阶在哪边。看得见吧", "금 간 계단에서 쉬지 마세요. 1.5초면 무너져요": "别在裂开的台阶上休息。1.5秒就塌", "불꽃 튀면 기다렸다 건너세요. 감전은 산재 처리 안 돼요": "冒火花就先等再过。触电可不算工伤", "오르고 막아야 일수가 늘어요. 쉬는 건 퇴근하고 하시죠": "要爬要挡天数才会增加。休息等下班吧", "이 정도면 인사팀도 할 말이 없겠네요": "这水平，连人事部都无话可说了", "다음 분기에는 좀 더 기대해 볼게요": "下个季度再多期待一点吧", "괜찮아요, 다들 처음엔 그래요. 대부분은요": "没关系，大家一开始都这样。大部分人吧", "수고하셨어요. 짐은 박스에 담아 두시면 돼요": "辛苦了。东西装进箱子就行", "아, 거기까지 하시는구나": "哦，你就到这儿啊", "경쟁 사원은 오늘 야근 안 한대요": "听说对手今天都不加班", "사원증은 1층 안내데스크에 반납해 주세요": "工牌请交还到一楼前台", "열정은 잘 봤어요. 결과는, 네": "热情我们看到了。结果嘛，嗯", "회사는 기다려 주지 않아요. 저도 그렇고요": "公司不会等你。我也不会", "다시 하시게요? 의지 하나는 인정할게요": "还要再来？毅力倒是值得肯定", "눈은 얼굴에 면피가 모자라서 뚫었나요?": "眼睛是因为脸皮不够才开的洞吗？", "머리에 든 게 없으니 모니터에 맞아도 상관이 없나보네요": "脑子里没东西，被显示器砸也无所谓吧", "모처럼 해고되셨으니 잔디나 밟으면서 노세요": "难得被炒了，去草地上踩踩玩吧", "심하네요... 한심하다고요": "真过分……我是说，真可悲", "일은 하시면서 노시는거죠?": "你是一边上班一边摸鱼的吧？", "당신이 주식했으면 진작에 추락했겠어요": "你要是支股票，早就跌停了", "커피는 받아먹으라고 날라오는거지, 받아 쳐 드시면 예의가 아니죠": "咖啡是端给你喝的，打回去可不礼貌", "파쇄기가 필요하면 당신을 불러야겠어요, 하지만 파쇄기가 당신보다 효율적이네요": "需要碎纸机时就叫你，可惜碎纸机比你高效", "힘들어요? 어쩌라고요": "累吗？那又怎样", "우물바닥에 기면서 하늘을 나는 꿈을 꾼다고요?": "在井底爬着，还做着飞天的梦？", "당신같은 사람은 평범해요. 차고 넘치죠.": "像你这样的人很普通。多得是。", "저희는 인재를 원한거지 인간 재앙을 원하는게 아니라고요": "我们要的是人才，不是人灾", "들켰다!": "被发现了！", "F · 하트 +1": "F · 心 +1", "승급! ": "升职！", "경쟁 사원 들켰다!": "对手被发现！", "경쟁 사원 감전!": "对手触电！", "경쟁 사원 추락!": "对手坠落！", "떨어짐!": "掉下去了！", "커피!": "咖啡！", "◀ 이전": "◀ 上一个", "다음 ▶": "下一个 ▶", "닫기": "关闭", "장애물 보기": "障碍物演示", "꺼짐": "关", "켜짐": "开", "전체화면": "全屏", "보기": "查看", "시작하기": "开始", "업무 시작": "开始上班", "무한 모드": "无限模式", "연습 모드": "练习模式", "계속하기": "继续", "조작법": "操作方法", "설정": "设置", "메인으로": "返回主页", "1층부터 다시": "从1楼重来", "다시 하기": "再来一次", "기록 공유": "分享记录", "로비로": "返回大厅", "막기": "格挡", "📱↻<br>화면을 가로로 돌려 주세요": "📱↻<br>请把手机横过来", "승급의 계단": "升职阶梯", "구조조정까지 D-30": "距离裁员 D-30", "v0.1 PoC · 승급의 계단 제작팀": "v0.1 PoC · 升职阶梯制作组", "총무팀": "总务部", "최고 ": "最高 ", "무한 최고 ": "无限最高 ", "F · 랭킹 오프라인": "F · 排行榜离线", "멈추기!": "别动！", "꾹!": "按住！", "막음 ": "挡住 ", " · 맞음 ": " · 被打 ", "ESC → 메인으로": "ESC → 返回主页", "점수 ×": "分数 ×", "일시정지": "暂停", "사운드": "声音", "볼륨": "音量", "화면": "画面", "배율 ×": "缩放 ×", " (창 크기에 맞춰 자동)": "（随窗口自动调整）", "장애물": "障碍物", "◀ ▶ 이동 · 막기 버튼 패링(꾹 누르기 가능) · Ⅱ 일시정지": "◀ ▶ 移动 · 格挡键弹反（可长按）· Ⅱ 暂停", "← → 이동 · Q E 패링 · ESC 일시정지 (키 변경 불가)": "← → 移动 · Q E 弹反 · ESC 暂停（按键不可更改）", "다음 계단 방향으로 한 칸 오르기 (아래 바깥 버튼)": "朝下一级台阶方向爬一格（下方外侧按钮）", "왼쪽 패링 (왼쪽 위 버튼, 꾹 누르면 계속)": "左侧弹反（左上按钮，长按持续）", "오른쪽 패링 (오른쪽 위 버튼)": "右侧弹反（右上按钮）", "일시정지 (왼쪽 위)": "暂停（左上）", "탭": "点击", "메뉴 결정 · 컷신 건너뛰기": "确认菜单 · 跳过过场", "다음 계단 방향으로 한 칸 오르기": "朝下一级台阶方向爬一格", "왼쪽 패링": "左侧弹反", "오른쪽 패링": "右侧弹反", "메뉴 결정 (방향키 선택·클릭)": "确认（方向键选择·点击）", "\"!\" 1초 뒤 도착 · 도착 직전 0.2초 안에 맞는 쪽 키 (소리의 박)": "\"!\"一秒后到达 · 到达前0.2秒内按对应方向（跟着节拍）", "11층~ 경쟁 사원 · 커피(× 표시: 막으면 하트 -1) · 15층~ 스테이플러(반대쪽)": "11楼~ 对手 · 咖啡（×：挡了扣1心）· 15楼~ 订书机（另一侧）", "20층~ 종이비행기(키 꾹) · 에스컬레이터 · 21층~ 모니터 · 금 간 계단": "20楼~ 纸飞机（长按）· 扶梯 · 21楼~ 显示器 · 裂开的台阶", "25층~ 편지 3장(박자) · 30층~ 젖은 계단 · 튀어 내려오는 의자(내 칸이면 막기)": "25楼~ 3封信（节拍）· 30楼~ 湿台阶 · 弹跳椅子（落在你那格就挡）", "31층~ 전화기 · 35층~ 거꾸로 칸(반대 키) · 41층~ 서류 · 사라지는 칸": "31楼~ 电话 · 35楼~ 反向格（反方向键）· 41楼~ 文件 · 消失的格子", "61층~ 상사의 눈 · 포스트잇(색=횟수) · 카메라 플래시(무해)": "61楼~ 上司之眼 · 便利贴（颜色=次数）· 相机闪光（无害）", "71층~ 서류가방(터질 때 막기)": "71楼~ 公文包（爆开时挡）", "틀린 방향·놓친 공격은 하트 -1, 새 층마다 하트 +1": "走错方向·漏挡攻击扣1心，每到新楼层加1心", "계단 오르기": "爬台阶", "다음 계단이 놓인 쪽 화살표(← →). 틀리면 하트 -1, 오르고 막을수록 남은 일수가 늘어요": "按下一级台阶所在方向（← →）。按错扣1心，爬得越多挡得越多，剩余天数越多", "결재판": "审批板", "\"딱… 딱!\"의 두 번째 딱에 날아오는 쪽 키 (Q 왼쪽 · E 오른쪽)": "\"啪……啪！\"第二声时按飞来那侧的键（Q左 · E右）", "경쟁 사원": "竞争对手", "층 바닥을 걸어와 계단을 쫓아와요. 덤비는 순간 내가 올라온 쪽(뒤쪽) 키": "从楼层地面走来追上台阶。扑过来时按你上来那侧（身后）的键", "커피": "咖啡", "× 표시는 막지 마세요! 막으면 하트 -1, 그냥 두면 지나갑니다": "有×标记的别挡！挡了扣1心，不管它就会过去", "모니터": "显示器", "형광등이 깜박이면 위에서 떨어져요. 유리 깨지는 소리 1초 뒤에 막기": "日光灯一闪就会从上面掉下来。玻璃碎声后1秒格挡", "전화기": "电话", "아래에서 솟아올라요. 두 번째 벨이 울리는 순간에 막기": "从下方冒出来。第二声铃响时格挡", "서류": "文件", "던진 쪽 반대편에서 맞아요. \"!\"가 뜬 쪽(맞는 쪽) 키로": "会从投掷方的另一侧打来。按出现\"!\"那侧的键", "포스트잇": "便利贴", "막아도 튕겨 돌아와요. 색 = 남은 횟수 (분홍5 파랑4 초록3 노랑2 흰색1)": "挡了还会弹回来。颜色=剩余次数（粉5 蓝4 绿3 黄2 白1）", "서류가방": "公文包", "\"똑, 똑, 펑!\" 터지는 순간에 막기": "\"嗒、嗒、砰！\"爆开的瞬间格挡", "스테이플러": "订书机", "막으면 뒤로 튕겼다가 머리 위로 휘어 반대쪽에서 돌아와요. 반대쪽 키로 한 번 더 (↺)": "挡住后会弹回，从头顶绕到另一侧飞回。用另一侧的键再挡一次（↺）", "종이비행기 편대": "纸飞机编队", "날아오는 쪽 막기 키를 꾹 누르고 있기. 마지막 비행기까지 떼지 마세요": "按住飞来那侧的格挡键。直到最后一架都别松手", "편지 3연발": "三连信件", "같은 쪽에서 박자에 맞춰 세 장이 와요. 한 장씩 \"착, 착, 착\" 세 번 막기": "同一侧按节拍飞来三封。一封一封\"嚓、嚓、嚓\"挡三次", "튀어 내려오는 의자": "弹跳下来的椅子", "계단을 두 칸씩 튀며 내려와요. 내 칸에 내려앉을 때 맞으니 가만히 서서 오는 쪽 키로 막기": "每次弹跳两格下来。落到你那格时才会打中，站着不动按来的方向格挡", "의자 피하기": "躲开椅子", "의자가 내려앉는 칸에 없으면 맞지 않아요. 한 칸 올라 피하기": "不在椅子落下的格子就不会被打中。往上爬一格躲开", "거꾸로 칸": "反向格", "보라색 칸에서는 반대쪽 화살표를 눌러야 올라가요 (\"반대로!\")": "在紫色格上要按反方向才能上去（\"反过来！\"）", "금 간 계단": "裂开的台阶", "서 있으면 흔들리다 1.5초면 무너져요. 멈추지 말고 다음 칸으로": "站着会晃，1.5秒就塌。别停，去下一格", "내려가는 에스컬레이터": "下行扶梯", "쇠빛 칸에 가만히 서 있으면 아래로 밀려요. 쉬지 말고 지나가기": "站在金属格上会被往下推。别停下，走过去", "젖은 계단": "湿台阶", "불꽃이 튀면 멈추고, 전기가 흐르고 난 뒤에 건너기 (3초마다 감전)": "冒火花时停下，等电流过去再走（每3秒通电）", "사라지는 칸": "消失的格子", "하늘색 선 칸은 5초 있다가 1초 없어져요. 깜박이면 기다렸다가 다시 생기면 건너기": "天蓝色边的格子存在5秒后消失1秒。闪烁时先等，重新出现再走", "경쟁 사원과 사라지는 칸": "对手与消失的格子", "경쟁 사원도 사라지는 칸·전기가 흐르는 칸 앞에서는 멈춰 기다려요": "对手在消失的格子、通电的格子前也会停下等待", "경쟁 사원과 금 간 칸": "对手与裂开的格子", "경쟁 사원은 금 간 칸에 0.8초만 서 있어도 떨어지고, 젖은 칸에서 전기가 흐르면 감전돼요": "对手在裂开的格子上站0.8秒就会掉下去，湿格子通电时会触电", "경쟁 사원과 상사의 눈": "对手与上司之眼", "레이저가 지나갈 때 움직인 경쟁 사원은 들켜서 실격! 나는 레이저가 지나갈 때까지 가만히": "激光扫过时乱动的对手会被发现出局！你要一直别动直到激光过去", "상사의 눈": "上司之眼", "먼 곳에서 불꽃이 깜박이고 5초 뒤 거대한 레이저가 순식간에(0.6초) 화면을 쓸어내려요. 레이저가 내 위를 지날 때는 오르지 않기": "远处火光一闪，5秒后巨大激光瞬间（0.6秒）扫过画面。激光经过你时不要爬", "카메라 플래시": "相机闪光", "막을 수 없지만 피해도 없어요. 눈이 부셔도 계속 오르세요": "挡不了，但也没伤害。就算刺眼也继续爬", "지금!": "就是现在！", "반대로!": "反过来！", "장애물 보기 ": "障碍物演示 ", "누르지 마세요!": "别按！", "기다리기…": "等待……", "경쟁 사원도 기다려요": "对手也在等", "승급": "升职", "구조조정 대상": "裁员对象", "도달 층수": "到达楼层", "직급": "职级", "점수": "分数", "최고 콤보": "最高连击", "회 (점수 ×": "次 (分数 ×", "전체 랭킹": "总排名", "#-- (오프라인)": "#--（离线）", "층 도달 (PoC 종료)": "楼到达（PoC结束）", "무한 모드 · ": "无限模式 · ", "F 도달 (최고 ": "F到达 (最高 ", "남은 일수 소진": "剩余天数耗尽", "금 간 계단이 무너짐": "裂开的台阶塌了", "젖은 계단에서 감전": "在湿台阶上触电", "하트 소진": "心耗尽", "인사 평가 결과": "人事考核结果", "회 ×": "次 ×", "층 승급": "楼升职", "인사 평가표": "人事考核表", "결과 이미지를 저장했습니다": "已保存结果图片", "이미지 저장에 실패했습니다": "图片保存失败", "명문대, 자격증, 인턴 세 번. 겨우 들어온 대기업.": "名牌大学、证书、三次实习。好不容易进了大企业。", "오늘도 야근이다.": "今天又是加班。", "그런데 책상 위에 떨어진 통보 한 장.": "然而，桌上落下一张通知。", "\"30일 안에 승급 못 하면… 잘린다고?!\"": "\"30天内升不了职……就要被炒？！\"", "\"좋아. 꼭대기까지 올라가 주지.\"": "\"好。我就爬到顶给你们看。\"", "\"그리고 이 회사를… 통째로 날려 버리겠어.\"": "\"然后……把这家公司整个炸飞。\"", "구조조정까지 30일.": "距离裁员还有30天。", "\"오늘도 오른다. 꼭대기까지.\"": "\"今天也要爬。爬到顶。\"", "100층. 아무도 와 본 적 없는 꼭대기.": "100楼。从没有人到过的顶层。", "\"이걸로… 끝이다.\"": "\"这样……就结束了。\"", "\"…어? 꿈…이었나?\"": "\"……咦？是……梦吗？\"", "구조조정까지 D-30. …오늘도 출근이다.": "距离裁员 D-30。……今天也要上班。", "탭 · 건너뛰기": "点击 · 跳过", "Enter · 건너뛰기": "Enter · 跳过", "화면을 탭하면 시작 (소리 켜짐)": "点击屏幕开始（有声音）", "아무 키나 누르거나 클릭하면 시작 (소리 켜짐)": "按任意键或点击开始（有声音）", "업무 시작!": "开始上班！", "대기업 생존 액션": "大企业生存动作游戏"},
+  en: {"사원": "Staff", "대리": "Assoc.", "과장": "Manager", "간부": "Exec", "파티션 사무실": "Cubicle Office", "개방형 오피스": "Open Office", "텅 빈 회의실": "Empty Meeting Room", "임원층": "Executive Floor", "CEO실": "CEO Office", "결재판은 두 번째 \"딱\"에 막는 거, 다들 아시던데요": "Clipboards: block on the second \"tak\". Everyone else knows that", "스테이플러는 돌아와요. 반대쪽도 막아 주셔야죠": "Staplers come back. Block the other side too, please", "비행기 편대는 그쪽 키 꾹 누르고 계시면 되는데요": "Paper planes: just hold that side's key. That's all", "편지는 세 장이에요. 한 장 막고 끝난 줄 아셨어요?": "Letters come in threes. Thought one was enough?", "의자는 내 칸에 내려앉을 때 막으면 돼요. 쉬운 거예요": "Block the chair when it lands on your step. It's easy", "보라색 칸은 반대 화살표예요. 색까지 칠해 드렸잖아요": "Purple steps need the opposite arrow. We even colored them", "깜박이면 기다렸다 건너세요. 1초면 다시 생겨요": "If it blinks, wait. It's back in a second", "레이저 지나갈 땐 가만히 계세요. 눈치 좀 보시고요": "Stay still while the laser passes. Read the room", "경쟁 사원은 올라온 쪽 키로 막으세요. 뒤도 좀 보시고": "Block the rival with the key you came from. Look behind you", "커피는 막지 마세요. 그냥 보내 드리면 돼요, 그냥": "Don't block the coffee. Just let it go. Just let it go", "형광등 깜박이면 1초 뒤 모니터예요. 말씀드렸을 텐데요": "Light flickers, monitor in 1 second. I believe we mentioned it", "전화는 두 번째 벨에 받는 거, 기본이잖아요": "Answer on the second ring. That's basic", "서류는 머리 넘어 반대쪽에서 와요. 그쪽 키요, 그쪽": "Papers fly over your head to the far side. That key. That one", "포스트잇 색이 남은 횟수예요. 분홍5 파랑4 초록3 노랑2 흰1": "Sticky color = hits left. Pink5 Blue4 Green3 Yellow2 White1", "서류가방은 \"펑\" 터질 때 막으세요. 타이밍만 보면 돼요": "Block the briefcase on the \"bang\". It's just timing", "다음 계단 방향은 보고 누르셔야죠. 보이시잖아요": "Look where the next step is before pressing. You can see it", "금 간 계단에서 쉬지 마세요. 1.5초면 무너져요": "Don't rest on cracked steps. They go in 1.5 seconds", "불꽃 튀면 기다렸다 건너세요. 감전은 산재 처리 안 돼요": "Sparks? Wait, then cross. Shocks aren't covered by insurance", "오르고 막아야 일수가 늘어요. 쉬는 건 퇴근하고 하시죠": "Climb and block to earn days. Rest after work, please", "이 정도면 인사팀도 할 말이 없겠네요": "Even HR is speechless. Impressive, in a way", "다음 분기에는 좀 더 기대해 볼게요": "We'll expect a bit more next quarter", "괜찮아요, 다들 처음엔 그래요. 대부분은요": "It's fine, everyone starts like that. Most people", "수고하셨어요. 짐은 박스에 담아 두시면 돼요": "Thanks for your work. Your things go in the box", "아, 거기까지 하시는구나": "Oh, so that's as far as you go", "경쟁 사원은 오늘 야근 안 한대요": "Your rival isn't even working late today", "사원증은 1층 안내데스크에 반납해 주세요": "Please return your ID badge to the front desk", "열정은 잘 봤어요. 결과는, 네": "We saw the passion. The results, well", "회사는 기다려 주지 않아요. 저도 그렇고요": "The company won't wait for you. Neither will I", "다시 하시게요? 의지 하나는 인정할게요": "Again? I'll give you points for persistence", "눈은 얼굴에 면피가 모자라서 뚫었나요?": "Are those eyes, or just holes to save face?", "머리에 든 게 없으니 모니터에 맞아도 상관이 없나보네요": "Nothing up there, so a monitor to the head is fine, I guess", "모처럼 해고되셨으니 잔디나 밟으면서 노세요": "Now that you're fired, go touch some grass", "심하네요... 한심하다고요": "That's rough... pathetic, I mean", "일은 하시면서 노시는거죠?": "You do work in between the slacking, right?", "당신이 주식했으면 진작에 추락했겠어요": "If you were a stock, you'd have crashed long ago", "커피는 받아먹으라고 날라오는거지, 받아 쳐 드시면 예의가 아니죠": "Coffee is served to you. Swatting it back is just rude", "파쇄기가 필요하면 당신을 불러야겠어요, 하지만 파쇄기가 당신보다 효율적이네요": "I'd call you to shred things, but the shredder is more efficient", "힘들어요? 어쩌라고요": "Tough? And?", "우물바닥에 기면서 하늘을 나는 꿈을 꾼다고요?": "Crawling at the bottom of a well, dreaming of flight?", "당신같은 사람은 평범해요. 차고 넘치죠.": "People like you are ordinary. We have plenty.", "저희는 인재를 원한거지 인간 재앙을 원하는게 아니라고요": "We wanted talent, not a human disaster", "들켰다!": "Caught!", "F · 하트 +1": "F · Heart +1", "승급! ": "Promoted! ", "경쟁 사원 들켰다!": "Rival caught!", "경쟁 사원 감전!": "Rival shocked!", "경쟁 사원 추락!": "Rival fell!", "떨어짐!": "Fell!", "커피!": "Coffee!", "◀ 이전": "◀ Prev", "다음 ▶": "Next ▶", "닫기": "Close", "장애물 보기": "Obstacles", "꺼짐": "Off", "켜짐": "On", "전체화면": "Fullscreen", "보기": "View", "시작하기": "Start", "업무 시작": "Clock In", "무한 모드": "Endless", "연습 모드": "Practice", "계속하기": "Resume", "조작법": "Controls", "설정": "Settings", "메인으로": "Main Menu", "1층부터 다시": "Restart at 1F", "다시 하기": "Retry", "기록 공유": "Share", "로비로": "Lobby", "막기": "Block", "📱↻<br>화면을 가로로 돌려 주세요": "📱↻<br>Please rotate your phone sideways", "승급의 계단": "Stairs of Promotion", "구조조정까지 D-30": "D-30 until restructuring", "v0.1 PoC · 승급의 계단 제작팀": "v0.1 PoC · Stairs of Promotion team", "총무팀": "General Affairs", "최고 ": "Best ", "무한 최고 ": "Endless best ", "F · 랭킹 오프라인": "F · Ranking offline", "멈추기!": "Freeze!", "꾹!": "Hold!", "막음 ": "Blocked ", " · 맞음 ": " · Hit ", "ESC → 메인으로": "ESC → Main Menu", "점수 ×": "Score ×", "일시정지": "Paused", "사운드": "Sound", "볼륨": "Volume", "화면": "Display", "배율 ×": "Scale ×", " (창 크기에 맞춰 자동)": " (auto-fit to window)", "장애물": "Obstacles", "◀ ▶ 이동 · 막기 버튼 패링(꾹 누르기 가능) · Ⅱ 일시정지": "◀ ▶ move · Block buttons parry (can hold) · Ⅱ pause", "{L} {R} 이동 · {PL} {PR} 패링 · {P} 일시정지": "{L} {R} move · {PL} {PR} parry · {P} pause", "게임 멈추기": "Pause", "키 변경": "Keys", "왼쪽 오르기": "Climb left", "오른쪽 오르기": "Climb right", "키를 누르세요…": "Press a key...", "기본 키로": "Reset keys", "쓸 수 없는 키예요. 다른 키를 눌러 주세요": "That key can't be used. Press another one", "이미 쓰고 있는 키예요. 다른 키를 눌러 주세요": "That key is already in use. Press another one", "새 키를 누르세요 · ESC 취소": "Press the new key · ESC to cancel", "바꿀 동작을 고르고 새 키를 누르세요": "Pick an action, then press its new key", "같은 키를 고르면 서로 바뀌어요 · ESC는 늘 일시정지": "Picking a key in use swaps them · ESC always pauses", "다음 계단 방향으로 한 칸 오르기 (아래 바깥 버튼)": "Climb one step toward the next stair (bottom outer)", "왼쪽 패링 (왼쪽 위 버튼, 꾹 누르면 계속)": "Parry left (upper left, hold to keep blocking)", "오른쪽 패링 (오른쪽 위 버튼)": "Parry right (upper right button)", "일시정지 (왼쪽 위)": "Pause (top left)", "탭": "Tap", "메뉴 결정 · 컷신 건너뛰기": "Select menu · Skip cutscene", "다음 계단 방향으로 한 칸 오르기": "Climb one step toward the next stair", "왼쪽 패링": "Parry left", "오른쪽 패링": "Parry right", "메뉴 결정 (방향키 선택·클릭)": "Select (arrow keys or click)", "\"!\" 1초 뒤 도착 · 도착 직전 0.2초 안에 맞는 쪽 키 (소리의 박)": "\"!\" = hits in 1s · press that side in the last 0.2s (on the beat)", "11층~ 경쟁 사원 · 커피(× 표시: 막으면 하트 -1) · 15층~ 스테이플러(반대쪽)": "11F~ rival · coffee (× : blocking = heart -1) · 15F~ stapler (other side)", "20층~ 종이비행기(키 꾹) · 에스컬레이터 · 21층~ 모니터 · 금 간 계단": "20F~ paper planes (hold) · escalator · 21F~ monitor · cracked steps", "25층~ 편지 3장(박자) · 30층~ 젖은 계단 · 튀어 내려오는 의자(내 칸이면 막기)": "25F~ 3 letters (rhythm) · 30F~ wet steps · bouncing chair (block if on your step)", "31층~ 전화기 · 35층~ 거꾸로 칸(반대 키) · 41층~ 서류 · 사라지는 칸": "31F~ phone · 35F~ reverse steps (opposite key) · 41F~ papers · vanishing steps", "61층~ 상사의 눈 · 포스트잇(색=횟수) · 카메라 플래시(무해)": "61F~ boss's gaze · sticky notes (color = hits) · camera flash (harmless)", "71층~ 서류가방(터질 때 막기)": "71F~ briefcase (block when it bursts)", "틀린 방향·놓친 공격은 하트 -1, 새 층마다 하트 +1": "Wrong step or missed attack: heart -1 · each new floor: heart +1", "계단 오르기": "Climbing", "다음 계단이 놓인 쪽 키 ({L} {R}). 틀리면 하트 -1, 오르고 막을수록 남은 일수가 늘어요": "Press the key toward the next step ({L} {R}). Wrong = heart -1. Climbing and blocking add days", "결재판": "Clipboard", "\"딱… 딱!\"의 두 번째 딱에 날아오는 쪽 키 ({PL} 왼쪽 · {PR} 오른쪽)": "On the second \"tak\" of \"tak... tak!\", press its side ({PL} left · {PR} right)", "경쟁 사원": "Rival", "층 바닥을 걸어와 계단을 쫓아와요. 덤비는 순간 내가 올라온 쪽(뒤쪽) 키": "Walks the floor, then chases you up the stairs. When they lunge, press the side you came from", "커피": "Coffee", "× 표시는 막지 마세요! 막으면 하트 -1, 그냥 두면 지나갑니다": "Don't block × items! Blocking = heart -1. Leave it and it passes", "모니터": "Monitor", "형광등이 깜박이면 위에서 떨어져요. 유리 깨지는 소리 1초 뒤에 막기": "When the light flickers it falls from above. Block 1s after the glass breaks", "전화기": "Phone", "아래에서 솟아올라요. 두 번째 벨이 울리는 순간에 막기": "Pops up from below. Block on the second ring", "서류": "Papers", "던진 쪽 반대편에서 맞아요. \"!\"가 뜬 쪽(맞는 쪽) 키로": "Hits from the side opposite the thrower. Press the side showing \"!\"", "포스트잇": "Sticky Notes", "막아도 튕겨 돌아와요. 색 = 남은 횟수 (분홍5 파랑4 초록3 노랑2 흰색1)": "Bounces back after a block. Color = hits left (Pink5 Blue4 Green3 Yellow2 White1)", "서류가방": "Briefcase", "\"똑, 똑, 펑!\" 터지는 순간에 막기": "\"Tick, tick, BANG!\" Block the moment it bursts", "스테이플러": "Stapler", "막으면 뒤로 튕겼다가 머리 위로 휘어 반대쪽에서 돌아와요. 반대쪽 키로 한 번 더 (↺)": "After a block it arcs over your head and returns from the other side. Block again there (↺)", "종이비행기 편대": "Paper Plane Squadron", "날아오는 쪽 막기 키를 꾹 누르고 있기. 마지막 비행기까지 떼지 마세요": "Hold the block key on their side. Don't let go until the last plane", "편지 3연발": "Triple Letters", "같은 쪽에서 박자에 맞춰 세 장이 와요. 한 장씩 \"착, 착, 착\" 세 번 막기": "Three come from one side on the beat. Block each: \"tap, tap, tap\"", "튀어 내려오는 의자": "Bouncing Chair", "계단을 두 칸씩 튀며 내려와요. 내 칸에 내려앉을 때 맞으니 가만히 서서 오는 쪽 키로 막기": "Bounces down two steps at a time. It hits when it lands on your step: stand still and block its side", "의자 피하기": "Dodging the Chair", "의자가 내려앉는 칸에 없으면 맞지 않아요. 한 칸 올라 피하기": "If you're not on its landing step, it misses. Climb one step to dodge", "거꾸로 칸": "Reverse Steps", "보라색 칸에서는 반대쪽 화살표를 눌러야 올라가요 (\"반대로!\")": "On purple steps press the opposite arrow to climb (\"Reverse!\")", "금 간 계단": "Cracked Steps", "서 있으면 흔들리다 1.5초면 무너져요. 멈추지 말고 다음 칸으로": "Shakes and collapses after 1.5s. Keep moving to the next step", "내려가는 에스컬레이터": "Down Escalator", "쇠빛 칸에 가만히 서 있으면 아래로 밀려요. 쉬지 말고 지나가기": "Stand on steel steps and you get pushed down. Keep going", "젖은 계단": "Wet Steps", "불꽃이 튀면 멈추고, 전기가 흐르고 난 뒤에 건너기 (3초마다 감전)": "Stop when sparks fly, cross after the current passes (shock every 3s)", "사라지는 칸": "Vanishing Steps", "하늘색 선 칸은 5초 있다가 1초 없어져요. 깜박이면 기다렸다가 다시 생기면 건너기": "Sky-blue steps vanish for 1s every 5s. If it blinks, wait until it's back", "경쟁 사원과 사라지는 칸": "Rival and Vanishing Steps", "경쟁 사원도 사라지는 칸·전기가 흐르는 칸 앞에서는 멈춰 기다려요": "The rival also stops and waits at vanishing or electrified steps", "경쟁 사원과 금 간 칸": "Rival and Cracked Steps", "경쟁 사원은 금 간 칸에 0.8초만 서 있어도 떨어지고, 젖은 칸에서 전기가 흐르면 감전돼요": "The rival falls after 0.8s on a cracked step and gets shocked on wet ones", "경쟁 사원과 상사의 눈": "Rival and the Boss's Gaze", "레이저가 지나갈 때 움직인 경쟁 사원은 들켜서 실격! 나는 레이저가 지나갈 때까지 가만히": "A rival who moves under the laser is caught and out! You stay still until it passes", "상사의 눈": "Boss's Gaze", "먼 곳에서 불꽃이 깜박이고 5초 뒤 거대한 레이저가 순식간에(0.6초) 화면을 쓸어내려요. 레이저가 내 위를 지날 때는 오르지 않기": "A spark blinks far off; 5s later a huge laser sweeps the screen in 0.6s. Don't climb while it passes you", "카메라 플래시": "Camera Flash", "막을 수 없지만 피해도 없어요. 눈이 부셔도 계속 오르세요": "Can't be blocked, but does no harm. Keep climbing even if dazzled", "지금!": "Now!", "반대로!": "Reverse!", "장애물 보기 ": "Obstacles ", "누르지 마세요!": "Don't press!", "기다리기…": "Wait…", "경쟁 사원도 기다려요": "The rival waits too", "승급": "PROMOTED", "구조조정 대상": "LAID OFF", "도달 층수": "Floor", "직급": "Rank", "점수": "Score", "최고 콤보": "Best Combo", "회 (점수 ×": " (score ×", "전체 랭킹": "Global Rank", "#-- (오프라인)": "#-- (offline)", "층 도달 (PoC 종료)": "F reached (end of PoC)", "무한 모드 · ": "Endless · ", "F 도달 (최고 ": "F reached (best ", "남은 일수 소진": "Out of days", "금 간 계단이 무너짐": "Cracked step collapsed", "젖은 계단에서 감전": "Shocked on a wet step", "하트 소진": "Out of hearts", "인사 평가 결과": "Performance Review", "회 ×": " ×", "층 승급": "F promotion", "인사 평가표": "Performance Review", "결과 이미지를 저장했습니다": "Result image saved", "이미지 저장에 실패했습니다": "Could not save the image", "명문대, 자격증, 인턴 세 번. 겨우 들어온 대기업.": "Top university, certificates, three internships. Finally, a big company.", "오늘도 야근이다.": "Working late again tonight.", "그런데 책상 위에 떨어진 통보 한 장.": "Then a notice lands on the desk.", "\"30일 안에 승급 못 하면… 잘린다고?!\"": "\"No promotion in 30 days... and I'm fired?!\"", "\"좋아. 꼭대기까지 올라가 주지.\"": "\"Fine. I'll climb all the way to the top.\"", "\"그리고 이 회사를… 통째로 날려 버리겠어.\"": "\"And then... I'll blow this whole company away.\"", "구조조정까지 30일.": "30 days until restructuring.", "\"오늘도 오른다. 꼭대기까지.\"": "\"Climbing again today. All the way up.\"", "100층. 아무도 와 본 적 없는 꼭대기.": "Floor 100. A top no one has ever reached.", "\"이걸로… 끝이다.\"": "\"This... ends now.\"", "\"…어? 꿈…이었나?\"": "\"...Huh? Was it... a dream?\"", "구조조정까지 D-30. …오늘도 출근이다.": "D-30 until restructuring. ...Off to work again.", "탭 · 건너뛰기": "Tap · Skip", "Enter · 건너뛰기": "Enter · Skip", "화면을 탭하면 시작 (소리 켜짐)": "Tap the screen to start (sound on)", "아무 키나 누르거나 클릭하면 시작 (소리 켜짐)": "Press any key or click to start (sound on)", "업무 시작!": "Clock in!", "대기업 생존 액션": "Corporate Survival Action"},
+  zh: {"사원": "职员", "대리": "代理", "과장": "科长", "간부": "高管", "파티션 사무실": "隔间办公室", "개방형 오피스": "开放式办公室", "텅 빈 회의실": "空荡的会议室", "임원층": "高管楼层", "CEO실": "CEO办公室", "결재판은 두 번째 \"딱\"에 막는 거, 다들 아시던데요": "审批板要在第二声\"啪\"时挡，大家都知道的", "스테이플러는 돌아와요. 반대쪽도 막아 주셔야죠": "订书机会飞回来。另一边也得挡啊", "비행기 편대는 그쪽 키 꾹 누르고 계시면 되는데요": "纸飞机编队，按住那边的键不放就行了", "편지는 세 장이에요. 한 장 막고 끝난 줄 아셨어요?": "信是三封。挡了一封就以为完了？", "의자는 내 칸에 내려앉을 때 막으면 돼요. 쉬운 거예요": "椅子落到你那格时再挡。很简单的", "보라색 칸은 반대 화살표예요. 색까지 칠해 드렸잖아요": "紫色格要按反方向。都给你涂上颜色了", "깜박이면 기다렸다 건너세요. 1초면 다시 생겨요": "闪烁时先等等。一秒就会回来", "레이저 지나갈 땐 가만히 계세요. 눈치 좀 보시고요": "激光扫过时别动。有点眼力见吧", "경쟁 사원은 올라온 쪽 키로 막으세요. 뒤도 좀 보시고": "对手要用你上来那边的键挡。也看看身后", "커피는 막지 마세요. 그냥 보내 드리면 돼요, 그냥": "咖啡别挡。让它过去就行，过去就行", "형광등 깜박이면 1초 뒤 모니터예요. 말씀드렸을 텐데요": "灯一闪，一秒后就是显示器。应该说过了吧", "전화는 두 번째 벨에 받는 거, 기본이잖아요": "电话在第二声铃响时接，这是常识吧", "서류는 머리 넘어 반대쪽에서 와요. 그쪽 키요, 그쪽": "文件会越过头顶从另一边来。那边的键，那边", "포스트잇 색이 남은 횟수예요. 분홍5 파랑4 초록3 노랑2 흰1": "便利贴颜色=剩余次数。粉5 蓝4 绿3 黄2 白1", "서류가방은 \"펑\" 터질 때 막으세요. 타이밍만 보면 돼요": "公文包在\"砰\"的一声时挡。看准时机就行", "다음 계단 방향은 보고 누르셔야죠. 보이시잖아요": "按之前看看下一级台阶在哪边。看得见吧", "금 간 계단에서 쉬지 마세요. 1.5초면 무너져요": "别在裂开的台阶上休息。1.5秒就塌", "불꽃 튀면 기다렸다 건너세요. 감전은 산재 처리 안 돼요": "冒火花就先等再过。触电可不算工伤", "오르고 막아야 일수가 늘어요. 쉬는 건 퇴근하고 하시죠": "要爬要挡天数才会增加。休息等下班吧", "이 정도면 인사팀도 할 말이 없겠네요": "这水平，连人事部都无话可说了", "다음 분기에는 좀 더 기대해 볼게요": "下个季度再多期待一点吧", "괜찮아요, 다들 처음엔 그래요. 대부분은요": "没关系，大家一开始都这样。大部分人吧", "수고하셨어요. 짐은 박스에 담아 두시면 돼요": "辛苦了。东西装进箱子就行", "아, 거기까지 하시는구나": "哦，你就到这儿啊", "경쟁 사원은 오늘 야근 안 한대요": "听说对手今天都不加班", "사원증은 1층 안내데스크에 반납해 주세요": "工牌请交还到一楼前台", "열정은 잘 봤어요. 결과는, 네": "热情我们看到了。结果嘛，嗯", "회사는 기다려 주지 않아요. 저도 그렇고요": "公司不会等你。我也不会", "다시 하시게요? 의지 하나는 인정할게요": "还要再来？毅力倒是值得肯定", "눈은 얼굴에 면피가 모자라서 뚫었나요?": "眼睛是因为脸皮不够才开的洞吗？", "머리에 든 게 없으니 모니터에 맞아도 상관이 없나보네요": "脑子里没东西，被显示器砸也无所谓吧", "모처럼 해고되셨으니 잔디나 밟으면서 노세요": "难得被炒了，去草地上踩踩玩吧", "심하네요... 한심하다고요": "真过分……我是说，真可悲", "일은 하시면서 노시는거죠?": "你是一边上班一边摸鱼的吧？", "당신이 주식했으면 진작에 추락했겠어요": "你要是支股票，早就跌停了", "커피는 받아먹으라고 날라오는거지, 받아 쳐 드시면 예의가 아니죠": "咖啡是端给你喝的，打回去可不礼貌", "파쇄기가 필요하면 당신을 불러야겠어요, 하지만 파쇄기가 당신보다 효율적이네요": "需要碎纸机时就叫你，可惜碎纸机比你高效", "힘들어요? 어쩌라고요": "累吗？那又怎样", "우물바닥에 기면서 하늘을 나는 꿈을 꾼다고요?": "在井底爬着，还做着飞天的梦？", "당신같은 사람은 평범해요. 차고 넘치죠.": "像你这样的人很普通。多得是。", "저희는 인재를 원한거지 인간 재앙을 원하는게 아니라고요": "我们要的是人才，不是人灾", "들켰다!": "被发现了！", "F · 하트 +1": "F · 心 +1", "승급! ": "升职！", "경쟁 사원 들켰다!": "对手被发现！", "경쟁 사원 감전!": "对手触电！", "경쟁 사원 추락!": "对手坠落！", "떨어짐!": "掉下去了！", "커피!": "咖啡！", "◀ 이전": "◀ 上一个", "다음 ▶": "下一个 ▶", "닫기": "关闭", "장애물 보기": "障碍物演示", "꺼짐": "关", "켜짐": "开", "전체화면": "全屏", "보기": "查看", "시작하기": "开始", "업무 시작": "开始上班", "무한 모드": "无限模式", "연습 모드": "练习模式", "계속하기": "继续", "조작법": "操作方法", "설정": "设置", "메인으로": "返回主页", "1층부터 다시": "从1楼重来", "다시 하기": "再来一次", "기록 공유": "分享记录", "로비로": "返回大厅", "막기": "格挡", "📱↻<br>화면을 가로로 돌려 주세요": "📱↻<br>请把手机横过来", "승급의 계단": "升职阶梯", "구조조정까지 D-30": "距离裁员 D-30", "v0.1 PoC · 승급의 계단 제작팀": "v0.1 PoC · 升职阶梯制作组", "총무팀": "总务部", "최고 ": "最高 ", "무한 최고 ": "无限最高 ", "F · 랭킹 오프라인": "F · 排行榜离线", "멈추기!": "别动！", "꾹!": "按住！", "막음 ": "挡住 ", " · 맞음 ": " · 被打 ", "ESC → 메인으로": "ESC → 返回主页", "점수 ×": "分数 ×", "일시정지": "暂停", "사운드": "声音", "볼륨": "音量", "화면": "画面", "배율 ×": "缩放 ×", " (창 크기에 맞춰 자동)": "（随窗口自动调整）", "장애물": "障碍物", "◀ ▶ 이동 · 막기 버튼 패링(꾹 누르기 가능) · Ⅱ 일시정지": "◀ ▶ 移动 · 格挡键弹反（可长按）· Ⅱ 暂停", "{L} {R} 이동 · {PL} {PR} 패링 · {P} 일시정지": "{L} {R} 移动 · {PL} {PR} 弹反 · {P} 暂停", "게임 멈추기": "暂停", "키 변경": "改键", "왼쪽 오르기": "向左爬", "오른쪽 오르기": "向右爬", "키를 누르세요…": "请按键……", "기본 키로": "恢复默认", "쓸 수 없는 키예요. 다른 키를 눌러 주세요": "这个键不能用，请按别的键", "이미 쓰고 있는 키예요. 다른 키를 눌러 주세요": "这个键已在使用，请按别的键", "새 키를 누르세요 · ESC 취소": "请按新的键 · ESC 取消", "바꿀 동작을 고르고 새 키를 누르세요": "选择动作，再按新的键", "같은 키를 고르면 서로 바뀌어요 · ESC는 늘 일시정지": "选已用的键会互换 · ESC 始终可暂停", "다음 계단 방향으로 한 칸 오르기 (아래 바깥 버튼)": "朝下一级台阶方向爬一格（下方外侧按钮）", "왼쪽 패링 (왼쪽 위 버튼, 꾹 누르면 계속)": "左侧弹反（左上按钮，长按持续）", "오른쪽 패링 (오른쪽 위 버튼)": "右侧弹反（右上按钮）", "일시정지 (왼쪽 위)": "暂停（左上）", "탭": "点击", "메뉴 결정 · 컷신 건너뛰기": "确认菜单 · 跳过过场", "다음 계단 방향으로 한 칸 오르기": "朝下一级台阶方向爬一格", "왼쪽 패링": "左侧弹反", "오른쪽 패링": "右侧弹反", "메뉴 결정 (방향키 선택·클릭)": "确认（方向键选择·点击）", "\"!\" 1초 뒤 도착 · 도착 직전 0.2초 안에 맞는 쪽 키 (소리의 박)": "\"!\"一秒后到达 · 到达前0.2秒内按对应方向（跟着节拍）", "11층~ 경쟁 사원 · 커피(× 표시: 막으면 하트 -1) · 15층~ 스테이플러(반대쪽)": "11楼~ 对手 · 咖啡（×：挡了扣1心）· 15楼~ 订书机（另一侧）", "20층~ 종이비행기(키 꾹) · 에스컬레이터 · 21층~ 모니터 · 금 간 계단": "20楼~ 纸飞机（长按）· 扶梯 · 21楼~ 显示器 · 裂开的台阶", "25층~ 편지 3장(박자) · 30층~ 젖은 계단 · 튀어 내려오는 의자(내 칸이면 막기)": "25楼~ 3封信（节拍）· 30楼~ 湿台阶 · 弹跳椅子（落在你那格就挡）", "31층~ 전화기 · 35층~ 거꾸로 칸(반대 키) · 41층~ 서류 · 사라지는 칸": "31楼~ 电话 · 35楼~ 反向格（反方向键）· 41楼~ 文件 · 消失的格子", "61층~ 상사의 눈 · 포스트잇(색=횟수) · 카메라 플래시(무해)": "61楼~ 上司之眼 · 便利贴（颜色=次数）· 相机闪光（无害）", "71층~ 서류가방(터질 때 막기)": "71楼~ 公文包（爆开时挡）", "틀린 방향·놓친 공격은 하트 -1, 새 층마다 하트 +1": "走错方向·漏挡攻击扣1心，每到新楼层加1心", "계단 오르기": "爬台阶", "다음 계단이 놓인 쪽 키 ({L} {R}). 틀리면 하트 -1, 오르고 막을수록 남은 일수가 늘어요": "按下一级台阶所在方向（{L} {R}）。按错扣1心，爬得越多挡得越多，剩余天数越多", "결재판": "审批板", "\"딱… 딱!\"의 두 번째 딱에 날아오는 쪽 키 ({PL} 왼쪽 · {PR} 오른쪽)": "\"啪……啪！\"第二声时按飞来那侧的键（{PL}左 · {PR}右）", "경쟁 사원": "竞争对手", "층 바닥을 걸어와 계단을 쫓아와요. 덤비는 순간 내가 올라온 쪽(뒤쪽) 키": "从楼层地面走来追上台阶。扑过来时按你上来那侧（身后）的键", "커피": "咖啡", "× 표시는 막지 마세요! 막으면 하트 -1, 그냥 두면 지나갑니다": "有×标记的别挡！挡了扣1心，不管它就会过去", "모니터": "显示器", "형광등이 깜박이면 위에서 떨어져요. 유리 깨지는 소리 1초 뒤에 막기": "日光灯一闪就会从上面掉下来。玻璃碎声后1秒格挡", "전화기": "电话", "아래에서 솟아올라요. 두 번째 벨이 울리는 순간에 막기": "从下方冒出来。第二声铃响时格挡", "서류": "文件", "던진 쪽 반대편에서 맞아요. \"!\"가 뜬 쪽(맞는 쪽) 키로": "会从投掷方的另一侧打来。按出现\"!\"那侧的键", "포스트잇": "便利贴", "막아도 튕겨 돌아와요. 색 = 남은 횟수 (분홍5 파랑4 초록3 노랑2 흰색1)": "挡了还会弹回来。颜色=剩余次数（粉5 蓝4 绿3 黄2 白1）", "서류가방": "公文包", "\"똑, 똑, 펑!\" 터지는 순간에 막기": "\"嗒、嗒、砰！\"爆开的瞬间格挡", "스테이플러": "订书机", "막으면 뒤로 튕겼다가 머리 위로 휘어 반대쪽에서 돌아와요. 반대쪽 키로 한 번 더 (↺)": "挡住后会弹回，从头顶绕到另一侧飞回。用另一侧的键再挡一次（↺）", "종이비행기 편대": "纸飞机编队", "날아오는 쪽 막기 키를 꾹 누르고 있기. 마지막 비행기까지 떼지 마세요": "按住飞来那侧的格挡键。直到最后一架都别松手", "편지 3연발": "三连信件", "같은 쪽에서 박자에 맞춰 세 장이 와요. 한 장씩 \"착, 착, 착\" 세 번 막기": "同一侧按节拍飞来三封。一封一封\"嚓、嚓、嚓\"挡三次", "튀어 내려오는 의자": "弹跳下来的椅子", "계단을 두 칸씩 튀며 내려와요. 내 칸에 내려앉을 때 맞으니 가만히 서서 오는 쪽 키로 막기": "每次弹跳两格下来。落到你那格时才会打中，站着不动按来的方向格挡", "의자 피하기": "躲开椅子", "의자가 내려앉는 칸에 없으면 맞지 않아요. 한 칸 올라 피하기": "不在椅子落下的格子就不会被打中。往上爬一格躲开", "거꾸로 칸": "反向格", "보라색 칸에서는 반대쪽 화살표를 눌러야 올라가요 (\"반대로!\")": "在紫色格上要按反方向才能上去（\"反过来！\"）", "금 간 계단": "裂开的台阶", "서 있으면 흔들리다 1.5초면 무너져요. 멈추지 말고 다음 칸으로": "站着会晃，1.5秒就塌。别停，去下一格", "내려가는 에스컬레이터": "下行扶梯", "쇠빛 칸에 가만히 서 있으면 아래로 밀려요. 쉬지 말고 지나가기": "站在金属格上会被往下推。别停下，走过去", "젖은 계단": "湿台阶", "불꽃이 튀면 멈추고, 전기가 흐르고 난 뒤에 건너기 (3초마다 감전)": "冒火花时停下，等电流过去再走（每3秒通电）", "사라지는 칸": "消失的格子", "하늘색 선 칸은 5초 있다가 1초 없어져요. 깜박이면 기다렸다가 다시 생기면 건너기": "天蓝色边的格子存在5秒后消失1秒。闪烁时先等，重新出现再走", "경쟁 사원과 사라지는 칸": "对手与消失的格子", "경쟁 사원도 사라지는 칸·전기가 흐르는 칸 앞에서는 멈춰 기다려요": "对手在消失的格子、通电的格子前也会停下等待", "경쟁 사원과 금 간 칸": "对手与裂开的格子", "경쟁 사원은 금 간 칸에 0.8초만 서 있어도 떨어지고, 젖은 칸에서 전기가 흐르면 감전돼요": "对手在裂开的格子上站0.8秒就会掉下去，湿格子通电时会触电", "경쟁 사원과 상사의 눈": "对手与上司之眼", "레이저가 지나갈 때 움직인 경쟁 사원은 들켜서 실격! 나는 레이저가 지나갈 때까지 가만히": "激光扫过时乱动的对手会被发现出局！你要一直别动直到激光过去", "상사의 눈": "上司之眼", "먼 곳에서 불꽃이 깜박이고 5초 뒤 거대한 레이저가 순식간에(0.6초) 화면을 쓸어내려요. 레이저가 내 위를 지날 때는 오르지 않기": "远处火光一闪，5秒后巨大激光瞬间（0.6秒）扫过画面。激光经过你时不要爬", "카메라 플래시": "相机闪光", "막을 수 없지만 피해도 없어요. 눈이 부셔도 계속 오르세요": "挡不了，但也没伤害。就算刺眼也继续爬", "지금!": "就是现在！", "반대로!": "反过来！", "장애물 보기 ": "障碍物演示 ", "누르지 마세요!": "别按！", "기다리기…": "等待……", "경쟁 사원도 기다려요": "对手也在等", "승급": "升职", "구조조정 대상": "裁员对象", "도달 층수": "到达楼层", "직급": "职级", "점수": "分数", "최고 콤보": "最高连击", "회 (점수 ×": "次 (分数 ×", "전체 랭킹": "总排名", "#-- (오프라인)": "#--（离线）", "층 도달 (PoC 종료)": "楼到达（PoC结束）", "무한 모드 · ": "无限模式 · ", "F 도달 (최고 ": "F到达 (最高 ", "남은 일수 소진": "剩余天数耗尽", "금 간 계단이 무너짐": "裂开的台阶塌了", "젖은 계단에서 감전": "在湿台阶上触电", "하트 소진": "心耗尽", "인사 평가 결과": "人事考核结果", "회 ×": "次 ×", "층 승급": "楼升职", "인사 평가표": "人事考核表", "결과 이미지를 저장했습니다": "已保存结果图片", "이미지 저장에 실패했습니다": "图片保存失败", "명문대, 자격증, 인턴 세 번. 겨우 들어온 대기업.": "名牌大学、证书、三次实习。好不容易进了大企业。", "오늘도 야근이다.": "今天又是加班。", "그런데 책상 위에 떨어진 통보 한 장.": "然而，桌上落下一张通知。", "\"30일 안에 승급 못 하면… 잘린다고?!\"": "\"30天内升不了职……就要被炒？！\"", "\"좋아. 꼭대기까지 올라가 주지.\"": "\"好。我就爬到顶给你们看。\"", "\"그리고 이 회사를… 통째로 날려 버리겠어.\"": "\"然后……把这家公司整个炸飞。\"", "구조조정까지 30일.": "距离裁员还有30天。", "\"오늘도 오른다. 꼭대기까지.\"": "\"今天也要爬。爬到顶。\"", "100층. 아무도 와 본 적 없는 꼭대기.": "100楼。从没有人到过的顶层。", "\"이걸로… 끝이다.\"": "\"这样……就结束了。\"", "\"…어? 꿈…이었나?\"": "\"……咦？是……梦吗？\"", "구조조정까지 D-30. …오늘도 출근이다.": "距离裁员 D-30。……今天也要上班。", "탭 · 건너뛰기": "点击 · 跳过", "Enter · 건너뛰기": "Enter · 跳过", "화면을 탭하면 시작 (소리 켜짐)": "点击屏幕开始（有声音）", "아무 키나 누르거나 클릭하면 시작 (소리 켜짐)": "按任意键或点击开始（有声音）", "업무 시작!": "开始上班！", "대기업 생존 액션": "大企业生存动作游戏"},
 };
 let LANG = (function () {
   const q = params.get('lang');
@@ -394,7 +394,7 @@ function spScale(id, maxH) {
  * 사운드 (첫 입력 이후 재생, ogg 불가 시 mp3)
  * ------------------------------------------------------------------- */
 const Snd = {
-  unlocked: false, muted: MUTE_PARAM, vol: 1, format: 'none', loops: {}, pools: {}, rr: {},
+  unlocked: false, muted: MUTE_PARAM, vol: 0.5, format: 'none', loops: {}, pools: {}, rr: {},
 };
 (function detectFormat() {
   try {
@@ -505,6 +505,42 @@ let run = null;
 let result = null;
 let resultLock = 0;
 let settingsOpen = false;
+/* 조작 키 (설정 › 키 변경에서 바꾼다. 이 브라우저에 기억). ESC는 늘 일시정지·뒤로이고 다른 동작에 줄 수 없다 */
+const KEY_DEFAULTS = { stepL: 'ArrowLeft', stepR: 'ArrowRight', parryL: 'KeyQ', parryR: 'KeyE', pause: 'Escape' };
+const KEY_ACTIONS = [['stepL', '왼쪽 오르기'], ['stepR', '오른쪽 오르기'], ['parryL', '왼쪽 패링'], ['parryR', '오른쪽 패링'], ['pause', '게임 멈추기']];
+const KEY_NAMES = {
+  ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓', Escape: 'ESC', Space: 'Space', Enter: 'Enter', NumpadEnter: 'N Enter', Backspace: 'Back',
+  ShiftLeft: 'L Shift', ShiftRight: 'R Shift', Comma: ',', Period: '.', Slash: '/', Semicolon: ';', Quote: "'", BracketLeft: '[', BracketRight: ']',
+  Backslash: '\\', Minus: '-', Equal: '=', Backquote: '`', NumpadAdd: 'N+', NumpadSubtract: 'N-', NumpadMultiply: 'N*', NumpadDivide: 'N/', NumpadDecimal: 'N.',
+  Insert: 'Ins', Delete: 'Del', Home: 'Home', End: 'End', PageUp: 'PgUp', PageDown: 'PgDn',
+};
+function keyAllowed(c) { return Object.prototype.hasOwnProperty.call(KEY_NAMES, c) || /^(Key[A-Z]|Digit[0-9]|Numpad[0-9])$/.test(c); }   // Ctrl·Alt·F1~F12·Tab 등 브라우저가 쓰는 키는 뺀다
+function keyName(c) { return KEY_NAMES[c] || c.replace(/^Key|^Digit/, '').replace(/^Numpad/, 'N'); }
+let KEYS = (function () {
+  const k = Object.assign({}, KEY_DEFAULTS);
+  try {
+    const v = JSON.parse(localStorage.getItem('stairs_keys') || '{}');
+    for (const a in k) if (typeof v[a] === 'string' && keyAllowed(v[a]) && (a === 'pause' || v[a] !== 'Escape')) k[a] = v[a];
+  } catch (e) {}
+  const used = Object.keys(k).map(function (a) { return k[a]; });
+  return new Set(used).size === used.length ? k : Object.assign({}, KEY_DEFAULTS);
+})();
+let keysOpen = false, keyWait = null, keyNote = '';   // 키 변경 창, 새 키를 기다리는 동작, 안내 한 줄
+function saveKeys() { if (run) run.held = [false, false]; try { localStorage.setItem('stairs_keys', JSON.stringify(KEYS)); } catch (e) {} }
+function bindKey(c) {   // 이미 쓰는 키를 고르면 두 동작의 키를 서로 바꾼다
+  const a = keyWait; keyNote = '';
+  if (c === 'Escape') { keyWait = null; if (a === 'pause') { KEYS.pause = 'Escape'; saveKeys(); } return; }
+  if (!keyAllowed(c)) { keyNote = '쓸 수 없는 키예요. 다른 키를 눌러 주세요'; return; }
+  const other = Object.keys(KEYS).filter(function (k) { return k !== a && KEYS[k] === c; })[0];
+  if (other && KEYS[a] === 'Escape') { keyNote = '이미 쓰고 있는 키예요. 다른 키를 눌러 주세요'; return; }
+  if (other) KEYS[other] = KEYS[a];
+  KEYS[a] = c; keyWait = null; saveKeys(); sfx('sfx_click');
+}
+function openKeys() { keysOpen = true; keyWait = null; keyNote = ''; focus = 0; }
+function closeKeys() { keysOpen = false; keyWait = null; focus = 0; }
+function KT(s) {   // 글 속의 {L} {R} {PL} {PR} {P}를 지금 키 이름으로
+  return T(s).replace(/\{(L|R|PL|PR|P)\}/g, function (m, k) { return keyName(KEYS[{ L: 'stepL', R: 'stepR', PL: 'parryL', PR: 'parryR', P: 'pause' }[k]]); });
+}
 let helpOpen = false; // 조작법 화면
 let QA_HOOK = null;   // QA: 그리기 자리를 알린다 (평소에는 null. tools/qa_physics.js가 쓴다)
 let demo = null;      // 장애물 보기 (조작법·결과 화면에서 연다)
@@ -564,7 +600,7 @@ function startRun(mode) {
   if (typeof mode !== 'string') mode = 'normal';
   const seed = SEED + runCount; runCount++;
   run = makeRun(seed, mode);
-  screen = 'play'; focus = 0; settingsOpen = false;
+  screen = 'play'; focus = 0; settingsOpen = false; closeKeys();
   log('run start seed=' + seed + ' mode=' + mode);
 }
 
@@ -1136,8 +1172,8 @@ function txt(s, x, y, o) {
   ctx.textAlign = o.align || 'left';
   ctx.textBaseline = o.base || 'top';
   x = Math.round(x); y = Math.round(y);
-  let mw = 0;   // 영어·중국어는 글자 길이가 달라 칸(또는 화면) 밖으로 나가지 않게 가로로 줄인다 (한국어는 그대로)
-  if (LANG !== 'ko') mw = o.maxW || (ctx.textAlign === 'center' ? 2 * Math.min(x, W - x) - 4 : ctx.textAlign === 'right' ? x - 2 : W - x - 2);
+  let mw = o.fit || 0;   // fit: 언어와 상관없이 이 너비 안에. 영어·중국어는 글자 길이가 달라 칸(또는 화면) 밖으로 나가지 않게 가로로 줄인다 (한국어는 그대로)
+  if (LANG !== 'ko' && !mw) mw = o.maxW || (ctx.textAlign === 'center' ? 2 * Math.min(x, W - x) - 4 : ctx.textAlign === 'right' ? x - 2 : W - x - 2);
   const draw = function (xx, yy) { if (mw > 0) ctx.fillText(s, xx, yy, mw); else ctx.fillText(s, xx, yy); };
   if (o.shadow !== false) { ctx.fillStyle = PAL.bg; draw(x + 1, y + 1); }
   ctx.fillStyle = o.color || PAL.text;
@@ -1168,7 +1204,7 @@ function closeSettings() { settingsOpen = false; focus = 0; }
 function openHelp() { helpOpen = true; focus = 0; }
 function closeHelp() { helpOpen = false; focus = 0; }
 function toast(s) { toastText = s; toastUntil = time + 2.5; }
-function toTitle() { screen = 'title'; focus = 0; settingsOpen = false; helpOpen = false; }
+function toTitle() { screen = 'title'; focus = 0; settingsOpen = false; helpOpen = false; closeKeys(); }
 
 function getButtons() {
   if (demo) {
@@ -1179,6 +1215,14 @@ function getButtons() {
     ];
   }
   if (helpOpen) return [btn('demo', '장애물 보기', 60, 150, 96, 14, function () { openDemo('climb'); }), btn('close', '닫기', 164, 150, 96, 14, closeHelp)];
+  if (keysOpen) {
+    return KEY_ACTIONS.map(function (a, i) {
+      return btn('key_' + a[0], keyWait === a[0] ? '키를 누르세요…' : keyName(KEYS[a[0]]), 160, 36 + i * 17, 98, 14, function () { keyWait = a[0]; keyNote = ''; });
+    }).concat([
+      btn('kreset', '기본 키로', 62, 144, 94, 16, function () { KEYS = Object.assign({}, KEY_DEFAULTS); keyWait = null; keyNote = ''; saveKeys(); }),
+      btn('kclose', '닫기', 164, 144, 94, 16, closeKeys),
+    ]);
+  }
   if (settingsOpen) {
     return [
       Object.assign(btn('snd', Snd.muted ? '꺼짐' : '켜짐', 170, 34, 88, 14, function () { Snd.muted = !Snd.muted; syncAudio(true); }), { off: Snd.muted }),
@@ -1190,11 +1234,12 @@ function getButtons() {
           else { const p = document.documentElement.requestFullscreen(); if (p && p.catch) p.catch(function () {}); }
         } catch (e) {}
       }),
-      btn('help', '보기', 170, 96, 88, 14, openHelp),
+      btn('help', '보기', 170, 96, TOUCH ? 88 : 42, 14, openHelp),
+    ].concat(TOUCH ? [] : [btn('keys', '키 변경', 216, 96, 42, 14, openKeys)], [   // 터치 화면은 버튼이 정해져 있다
       btn('demo', '보기', 170, 114, 88, 14, function () { openDemo('climb'); }),   // 장애물 보기 (장애물마다 대처법 장면)
       btn('close', '닫기', 110, 144, 100, 16, closeSettings),
       Object.assign(btn('lang', LANG_LABEL[LANG], 250, 17, 16, 13, cycleLang, 7), { lang: true }),   // 언어 (설정 창 제목 옆)
-    ];
+    ]);
   }
   switch (screen) {
     case 'title':
@@ -1239,17 +1284,20 @@ function activate(b) {
 /* ---------------------------------------------------------------------
  * 입력
  * ------------------------------------------------------------------- */
-function menuMode() { return screen !== 'play' || settingsOpen || helpOpen || !!demo; }
+function menuMode() { return screen !== 'play' || settingsOpen || keysOpen || helpOpen || !!demo; }
 window.addEventListener('keydown', function (e) {
   unlockAudio();
   const c = e.code;
   if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space', 'Tab'].indexOf(c) >= 0) e.preventDefault();
+  if (keyWait || (!menuMode() && !e.ctrlKey && !e.metaKey && Object.keys(KEYS).some(function (a) { return KEYS[a] === c; }))) e.preventDefault();   // 고른 키가 브라우저 단축 동작(빠른 찾기 등)을 부르지 않게
   if (e.repeat) return;
+  if (keyWait) { bindKey(c); return; }
   if (screen === 'cutscene') { if (cs && cs.gate) { cs.gate = false; return; } if (c === 'Enter' || c === 'NumpadEnter' || c === 'Escape' || c === 'Space') skipCutscene(); return; }   // 첫 입력은 소리를 켜고 인트로 시작
 
   if (c === 'Escape') {
     if (demo) { closeDemo(); return; }
     if (helpOpen) { closeHelp(); return; }
+    if (keysOpen) { closeKeys(); return; }
     if (settingsOpen) { closeSettings(); return; }
     if (screen === 'play') { screen = 'pause'; focus = 0; return; }
     if (screen === 'pause') { screen = 'play'; focus = 0; return; }
@@ -1258,12 +1306,14 @@ window.addEventListener('keydown', function (e) {
     return;
   }
   if (!menuMode()) {
-    if (c === 'ArrowLeft') keyStep(-1);
-    else if (c === 'ArrowRight') keyStep(1);
-    else if (c === 'KeyQ') { keyParry(-1); if (run) run.held[0] = true; }   // held: 종이비행기 편대는 누르고 있어야 한다
-    else if (c === 'KeyE') { keyParry(1); if (run) run.held[1] = true; }
+    if (c === KEYS.stepL) keyStep(-1);
+    else if (c === KEYS.stepR) keyStep(1);
+    else if (c === KEYS.pause) { screen = 'pause'; focus = 0; }
+    else if (c === KEYS.parryL) { keyParry(-1); if (run) run.held[0] = true; }   // held: 종이비행기 편대는 누르고 있어야 한다
+    else if (c === KEYS.parryR) { keyParry(1); if (run) run.held[1] = true; }
     return;
   }
+  if (c === KEYS.pause && screen === 'pause' && !settingsOpen && !keysOpen && !helpOpen && !demo && !/^Arrow|Enter$|^Space$/.test(c)) { screen = 'play'; focus = 0; return; }   // 바꾼 일시정지 키로도 다시 계속 (메뉴 키면 메뉴가 먼저)
   const bs = getButtons();
   if (!bs.length) return;
   if (c === 'ArrowUp' || c === 'ArrowLeft') focus = (focus + bs.length - 1) % bs.length;
@@ -1297,15 +1347,15 @@ canvas.addEventListener('mousedown', function (e) {
   if (!menuMode()) return;
   const i = hitButton(logicalPos(e));
   if (i >= 0) {
-    focus = i;
+    focus = i; keyWait = null;
     if (screen === 'result' && resultLock > 0) return;
     activate(getButtons()[i]);
   }
 });
 window.addEventListener('keyup', function (e) {
   if (!run) return;
-  if (e.code === 'KeyQ') run.held[0] = false;
-  else if (e.code === 'KeyE') run.held[1] = false;
+  if (e.code === KEYS.parryL) run.held[0] = false;
+  else if (e.code === KEYS.parryR) run.held[1] = false;
 });
 window.addEventListener('blur', function () { if (run) run.held = [false, false]; });
 document.addEventListener('visibilitychange', function () {
@@ -2005,10 +2055,13 @@ function drawKeyCap(x, y, idx, iconName, label) {
   rect(x - 1, y - 1, 20, 20, '#121317', 0.92);                          // 컨셉 키 아이콘: 짙은 바깥 테두리
   rect(x, y, 18, 18, lit ? PAL.green : '#2B2E35');
   frameRect(x + 1, y + 1, 16, 16, lit ? PAL.text : '#C9CCD1');          // 밝은 안쪽 테두리
-  const ok = drawSprite('hud_icons', 'default', iconName, time, x + 3, y + 3, { anchor: 'tl', dw: 12, dh: 12, nofb: true });
+  const drawn = { shield_q: 'Q', shield_e: 'E' }[iconName], swapped = drawn && drawn !== label;   // 방패 그림에는 Q·E가 그려져 있어, 키를 바꾸면 그림 대신 '막기'
+  if (swapped) txt('막기', x + 9, y + 7, { align: 'center', base: 'middle', size: 6, bold: true, color: lit ? PAL.bg : PAL.text, shadow: false, fit: 14 });
+  const ok = swapped || drawSprite('hud_icons', 'default', iconName, time, x + 3, y + 3, { anchor: 'tl', dw: 12, dh: 12, nofb: true });
   if (!ok) txt(label, x + 9, y + 9, { align: 'center', base: 'middle', size: 9, bold: true, color: lit ? PAL.bg : PAL.text, shadow: false });
-  rect(x + 12, y + 12, 9, 8, '#121317'); rect(x + 13, y + 13, 7, 6, '#C24A64');   // 오른쪽 아래 빨간 딱지: 키 이름
-  txt(label, x + 16.5, y + 16, { align: 'center', base: 'middle', size: 5, bold: true, color: '#FFFFFF', shadow: false });
+  const tw = label.length > 1 ? 19 : 7;                                  // 긴 키 이름(Space 등)은 딱지를 넓게
+  rect(x + 19 - tw, y + 12, tw + 2, 8, '#121317'); rect(x + 20 - tw, y + 13, tw, 6, '#C24A64');   // 오른쪽 아래 빨간 딱지: 키 이름
+  txt(label, x + 20 - tw / 2, y + 16, { fit: label.length > 1 ? tw - 2 : 0, align: 'center', base: 'middle', size: 5, bold: true, color: '#FFFFFF', shadow: false });
 }
 function drawHud() {
   const r = run;
@@ -2039,10 +2092,10 @@ function drawHud() {
     txtO(T('점수 ×') + r.mult, 160, 21, { align: 'center', size: 6, bold: true, color: r.mult >= CONFIG.maxMult ? '#FF8A7A' : '#E8E6DF' });
   }
   // 4 조작 키 (아래 가운데)
-  drawKeyCap(114, 158, 0, 'arrow_left', '←');
-  drawKeyCap(136, 158, 1, 'arrow_right', '→');
-  drawKeyCap(166, 158, 2, 'shield_q', 'Q');
-  drawKeyCap(188, 158, 3, 'shield_e', 'E');
+  drawKeyCap(114, 158, 0, 'arrow_left', keyName(KEYS.stepL));
+  drawKeyCap(136, 158, 1, 'arrow_right', keyName(KEYS.stepR));
+  drawKeyCap(166, 158, 2, 'shield_q', keyName(KEYS.parryL));
+  drawKeyCap(188, 158, 3, 'shield_e', keyName(KEYS.parryR));
 }
 function drawPlay() {
   const r = run;
@@ -2075,10 +2128,19 @@ function drawSettings() {
   txt(T('배율 ×') + scale + T(' (창 크기에 맞춰 자동)'), 62, 86, { size: 7, color: PAL.green, maxW: 204 });
   txt('조작법', 62, 99, { size: 8 });
   txt('장애물', 62, 117, { size: 8 });
-  txt(TOUCH ? '◀ ▶ 이동 · 막기 버튼 패링(꾹 누르기 가능) · Ⅱ 일시정지' : '← → 이동 · Q E 패링 · ESC 일시정지 (키 변경 불가)', 62, 132, { size: 6, color: PAL.gray, maxW: 204 });
+  txt(TOUCH ? '◀ ▶ 이동 · 막기 버튼 패링(꾹 누르기 가능) · Ⅱ 일시정지' : KT('{L} {R} 이동 · {PL} {PR} 패링 · {P} 일시정지'), 62, 132, { size: 6, color: PAL.gray, maxW: 204 });
   drawButtons();
 }
 
+function drawKeys() {   // 키 변경 창
+  rect(0, 0, W, H, PAL.bg, 0.6);
+  rect(50, 14, 220, 152, PAL.bg, 0.97); frameRect(50, 14, 220, 152, PAL.gray);
+  txt('키 변경', 160, 19, { align: 'center', size: 10, bold: true });
+  KEY_ACTIONS.forEach(function (a, i) { txt(a[1], 62, 39 + i * 17, { size: 8, color: keyWait === a[0] ? PAL.green : PAL.text, maxW: 94 }); });
+  txt(keyNote || (keyWait ? '새 키를 누르세요 · ESC 취소' : '바꿀 동작을 고르고 새 키를 누르세요'), 160, 124, { align: 'center', size: 6, color: keyNote ? '#FF8A7A' : PAL.green, maxW: 204 });
+  txt('같은 키를 고르면 서로 바뀌어요 · ESC는 늘 일시정지', 160, 133, { align: 'center', size: 6, color: '#9AA0A8', maxW: 204 });
+  drawButtons();
+}
 function drawHelp() {
   rect(0, 0, W, H, PAL.bg, 0.7);
   rect(50, 16, 220, 150, PAL.bg, 0.97); frameRect(50, 16, 220, 150, PAL.gray);
@@ -2090,16 +2152,16 @@ function drawHelp() {
     ['Ⅱ', '일시정지 (왼쪽 위)'],
     ['탭', '메뉴 결정 · 컷신 건너뛰기'],
   ] : [
-    ['← →', '다음 계단 방향으로 한 칸 오르기'],
-    ['Q', '왼쪽 패링'],
-    ['E', '오른쪽 패링'],
-    ['ESC', '일시정지'],
+    [KT('{L} {R}'), '다음 계단 방향으로 한 칸 오르기'],
+    [KT('{PL}'), '왼쪽 패링'],
+    [KT('{PR}'), '오른쪽 패링'],
+    [KT('{P}'), '게임 멈추기'],
     ['Enter', '메뉴 결정 (방향키 선택·클릭)'],
   ];
   rows.forEach(function (row, i) {
     const y = 34 + i * 13;
     rect(60, y, 36, 13, PAL.gray); frameRect(60, y, 36, 13, PAL.text);
-    txt(row[0], 78, y + 7, { align: 'center', base: 'middle', size: 7, bold: true });
+    txt(row[0], 78, y + 7, { align: 'center', base: 'middle', size: 7, bold: true, fit: 33 });
     txt(row[1], 104, y + 7, { base: 'middle', size: 7, maxW: 162 });
   });
   txt('"!" 1초 뒤 도착 · 도착 직전 0.2초 안에 맞는 쪽 키 (소리의 박)', 160, 100, { align: 'center', size: 6, color: PAL.green, maxW: 214 });
@@ -2121,8 +2183,8 @@ function drawHelp() {
  * ------------------------------------------------------------------- */
 const DEMO_SEED = 7;
 const DEMOS = [
-  { id: 'climb', name: '계단 오르기', how: '다음 계단이 놓인 쪽 화살표(← →). 틀리면 하트 -1, 오르고 막을수록 남은 일수가 늘어요', at: 0, climb: [0.5, 0.85, 1.2, 1.55, 1.9, 2.25, 2.6], dur: 3.4 },
-  { id: 'clipboard', name: '결재판', how: '"딱… 딱!"의 두 번째 딱에 날아오는 쪽 키 (Q 왼쪽 · E 오른쪽)', at: 156, threat: 'clipboard' },
+  { id: 'climb', name: '계단 오르기', how: '다음 계단이 놓인 쪽 키 ({L} {R}). 틀리면 하트 -1, 오르고 막을수록 남은 일수가 늘어요', at: 0, climb: [0.5, 0.85, 1.2, 1.55, 1.9, 2.25, 2.6], dur: 3.4 },
+  { id: 'clipboard', name: '결재판', how: '"딱… 딱!"의 두 번째 딱에 날아오는 쪽 키 ({PL} 왼쪽 · {PR} 오른쪽)', at: 156, threat: 'clipboard' },
   { id: 'rival', name: '경쟁 사원', how: '층 바닥을 걸어와 계단을 쫓아와요. 덤비는 순간 내가 올라온 쪽(뒤쪽) 키', at: 156, threat: 'rival', climb: [0.9, 1.25, 1.6, 1.95] },
   { id: 'coffee', name: '커피', how: '× 표시는 막지 마세요! 막으면 하트 -1, 그냥 두면 지나갑니다', at: 156, threat: 'coffee' },
   { id: 'monitor', name: '모니터', how: '형광등이 깜박이면 위에서 떨어져요. 유리 깨지는 소리 1초 뒤에 막기', at: 156, threat: 'monitor' },
@@ -2231,9 +2293,9 @@ function drawDemo() {
   rect(0, 0, W, 36, PAL.bg, 0.88); rect(0, 36, W, 1, '#9AA0A8', 0.6);
   txt(T('장애물 보기 ') + (d.idx + 1) + '/' + DEMOS.length, 6, 4, { size: 6, color: '#9AA0A8' });
   txt(sc.name, 160, 4, { align: 'center', size: 11, bold: true, color: '#E3B65C' });
-  const howL = wrapLines(sc.how, 308, { size: 6 });
+  const howL = wrapLines(KT(sc.how), 308, { size: 6 });
   howL.forEach(function (l, i) { txt(l, 160, howL.length > 1 ? 18 + i * 8 : 22, { align: 'center', size: 6, maxW: 312 }); });
-  for (let i = 0; i < 4; i++) drawKeyCap(DEMO_KEY_X[i], 158, i, ['arrow_left', 'arrow_right', 'shield_q', 'shield_e'][i], ['←', '→', 'Q', 'E'][i]);
+  for (let i = 0; i < 4; i++) drawKeyCap(DEMO_KEY_X[i], 158, i, ['arrow_left', 'arrow_right', 'shield_q', 'shield_e'][i], keyName(KEYS[['stepL', 'stepR', 'parryL', 'parryR'][i]]));
   if (time < d.nowUntil) {                                          // 지금 누른 키
     const kx = DEMO_KEY_X[d.nowKey] + 9;
     txtO(d.nowText, kx, 134, { align: 'center', base: 'middle', size: 7, bold: true, color: '#F2C46A' });   // 층 표시와 겹치지 않게 위로
@@ -2589,6 +2651,7 @@ function draw() {
     if (screen === 'pause' || screen === 'play') { /* 뒤 화면은 이미 그려짐 */ }
     drawSettings();
   }
+  if (keysOpen) drawKeys();
   if (helpOpen) drawHelp();
   if (demo) drawDemo();
 }
