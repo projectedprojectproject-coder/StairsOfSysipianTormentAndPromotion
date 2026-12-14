@@ -60,6 +60,8 @@ namespace Stairs.Game
             font = f; fontBold = bold;
             Font.textureRebuilt += OnRebuilt;
         }
+        /// <summary>언어를 바꿀 때 글꼴도 바꾼다. bold가 없으면 굵은 글자는 같은 글꼴의 굵은 모양으로.</summary>
+        public void SetFonts(Font f, Font bold) { font = f; fontBold = bold; fontDirty = true; }
         void OnRebuilt(Font f) { if (f == font || f == fontBold) fontDirty = true; }
         Font F(bool bold) => bold && fontBold ? fontBold : font;
         FontStyle Style(bool bold) => bold && !fontBold ? FontStyle.Bold : FontStyle.Normal;

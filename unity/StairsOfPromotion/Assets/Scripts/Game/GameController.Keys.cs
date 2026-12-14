@@ -92,27 +92,20 @@ namespace Stairs.Game
         bool KeyHeld(Keyboard kb, int action) => kb[KeyTable[keys[action]].key].isPressed;
 
         /// <summary>글 속의 {L} {R} {PL} {PR} {P}를 지금 키 이름으로 (웹 KT).</summary>
-        string KT(string s) => s.Replace("{L}", KeyName(keys[StepL])).Replace("{R}", KeyName(keys[StepR])).Replace("{PL}", KeyName(keys[ParryL]))
+        string KT(string s) => Tr(s).Replace("{L}", KeyName(keys[StepL])).Replace("{R}", KeyName(keys[StepR])).Replace("{PL}", KeyName(keys[ParryL]))
                                 .Replace("{PR}", KeyName(keys[ParryR])).Replace("{P}", KeyName(keys[PauseKey]));
 
         /// <summary>너비 fit 안에 들어가게 가로로 줄여 쓴다 (웹 txt의 fit = fillText maxWidth).</summary>
-        void TxtFit(string s, double x, double y, TO o, float fit)
-        {
-            float w = cv.Measure(s, o.size > 0 ? o.size : 8, o.bold);
-            if (w <= fit) { Txt(s, x, y, o); return; }
-            cv.Save(); cv.Translate(JsRound(x), 0); cv.Scale(fit / w, 1);
-            Txt(s, 0, y, o);
-            cv.Restore();
-        }
+        void TxtFit(string s, double x, double y, TO o, float fit) { o.fit = fit; Txt(s, x, y, o); }
 
         void DrawKeys()
         {   // 키 변경 창 (웹 drawKeys)
             Rect(0, 0, W, H, PalBg, 0.6);
             Rect(50, 14, 220, 152, PalBg, 0.97); FrameRect(50, 14, 220, 152, PalGray);
             Txt("키 변경", 160, 19, T(10, "center", bold: true));
-            for (int i = 0; i < KeyActions.Length; i++) Txt(KeyActionNames[i], 62, 39 + i * 17, T(8, color: keyWait == i ? PalGreen : PalText));
-            Txt(keyNote != "" ? keyNote : keyWait >= 0 ? "새 키를 누르세요 · ESC 취소" : "바꿀 동작을 고르고 새 키를 누르세요", 160, 124, T(6, "center", color: keyNote != "" ? Hex("#FF8A7A") : PalGreen));
-            Txt("같은 키를 고르면 서로 바뀌어요 · ESC는 늘 일시정지", 160, 133, T(6, "center", color: Hex("#9AA0A8")));
+            for (int i = 0; i < KeyActions.Length; i++) Txt(KeyActionNames[i], 62, 39 + i * 17, MaxW(94, T(8, color: keyWait == i ? PalGreen : PalText)));
+            Txt(keyNote != "" ? keyNote : keyWait >= 0 ? "새 키를 누르세요 · ESC 취소" : "바꿀 동작을 고르고 새 키를 누르세요", 160, 124, MaxW(204, T(6, "center", color: keyNote != "" ? Hex("#FF8A7A") : PalGreen)));
+            Txt("같은 키를 고르면 서로 바뀌어요 · ESC는 늘 일시정지", 160, 133, MaxW(204, T(6, "center", color: Hex("#9AA0A8"))));
             DrawButtons();
         }
 
