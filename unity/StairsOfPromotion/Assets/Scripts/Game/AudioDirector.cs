@@ -10,7 +10,7 @@ namespace Stairs.Game
     {
         public SpriteCatalog catalog;
         public bool muted;
-        [Range(0, 1)] public float vol = 1f;   // 웹 Snd.vol (설정 화면의 볼륨, 0.1 단위)
+        [Range(0, 1)] public float vol = 0.5f;   // 웹 Snd.vol (설정 화면의 볼륨, 0.1 단위)
 
         readonly Dictionary<string, AudioSource> loops = new Dictionary<string, AudioSource>();
         readonly HashSet<string> paused = new HashSet<string>();

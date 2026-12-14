@@ -145,6 +145,8 @@ namespace Stairs.Game
             if (!audioDirector) audioDirector = gameObject.AddComponent<AudioDirector>();
             if (!audioDirector.catalog) audioDirector.catalog = catalog;
             audioDirector.muted = mute;
+            audioDirector.vol = 0.5f;   // 켤 때마다 50%로 시작 (웹과 같다)
+            LoadKeys();
             // 웹 txt: (bold) size px "Noto Sans KR", sans-serif. 설치된 Noto Sans KR은 가변 글꼴이라 Unity가 굵기를 고르지 못해
             // 가는(100) 굵기로 나왔다. 그래서 보통(400)·굵게(700)로 고정한 글꼴 파일을 함께 넣었다 (Resources/Fonts, SIL OFL)
             font = uiFont ? uiFont : Resources.Load<Font>("Fonts/NotoSansKR-Regular");
@@ -175,12 +177,12 @@ namespace Stairs.Game
         {
             Resize();
             if (!ignoreInput) { HandleKeys(); HandleMouse(); }   // 자동 플레이테스트 중에는 사람 입력을 받지 않는다
-            // 종이비행기 편대: Q·E를 누르고 있는지 (웹 keydown/keyup의 held). 봇이면 봇이 정한다
+            // 종이비행기 편대: 막기 키를 누르고 있는지 (웹 keydown/keyup의 held). 봇이면 봇이 정한다
             var kbd = Keyboard.current;
             if (run != null && !run.Bot && kbd != null && !ignoreInput)
             {
                 bool live = screen == Screen.Play && !MenuMode();
-                run.held[0] = live && kbd.qKey.isPressed; run.held[1] = live && kbd.eKey.isPressed;
+                run.held[0] = live && KeyHeld(kbd, ParryL); run.held[1] = live && KeyHeld(kbd, ParryR);
             }
             acc += Math.Min(Time.deltaTime, 0.1);
             while (acc >= STEP) { acc -= STEP; StepFrame(STEP); }
@@ -222,6 +224,7 @@ namespace Stairs.Game
                 case Screen.Cutscene: DrawCutscene(); break;
             }
             if (settingsOpen) DrawSettings();
+            if (keysOpen) DrawKeys();
             if (helpOpen) DrawHelp();
             if (demo != null) DrawDemo();
         }
@@ -264,7 +267,7 @@ namespace Stairs.Game
             run.Sfx += Sfx;
             run.Log += m => { if (bot) Debug.Log("[stairs] " + m); };
             animState = ""; animStart = 0;
-            screen = Screen.Play; focus = 0; settingsOpen = false;
+            screen = Screen.Play; focus = 0; settingsOpen = false; CloseKeys();
             Debug.Log("[stairs] run start seed=" + s + " mode=" + mode.ToString().ToLowerInvariant());
         }
 
@@ -286,14 +289,14 @@ namespace Stairs.Game
         public void GoLobby() { screen = Screen.Lobby; focus = 0; }
         public void PauseGame() { if (screen == Screen.Play) { screen = Screen.Pause; focus = 0; } }
         public void Resume() { if (screen == Screen.Pause) { screen = Screen.Play; focus = 0; } }
-        public void QuitToLobby() { screen = Screen.Lobby; focus = 0; settingsOpen = false; helpOpen = false; }
+        public void QuitToLobby() { screen = Screen.Lobby; focus = 0; settingsOpen = false; helpOpen = false; CloseKeys(); }
         public void OpenSettings() { settingsOpen = true; focus = 0; }
         public void CloseSettings() { settingsOpen = false; focus = 0; }
         public void OpenHelp() { helpOpen = true; focus = 0; }
         public void CloseHelp() { helpOpen = false; focus = 0; }
         public string ShareResult() => DoShare();
         void Toast(string s) { toastText = s; toastUntil = time + 2.5; }
-        void ToTitle() { screen = Screen.Title; focus = 0; settingsOpen = false; helpOpen = false; }
+        void ToTitle() { screen = Screen.Title; focus = 0; settingsOpen = false; helpOpen = false; CloseKeys(); }
 
         // ================================================================ 버튼 (웹 btn/getButtons/activate)
         sealed class Btn
@@ -315,6 +318,7 @@ namespace Stairs.Game
                 };
             }
             if (helpOpen) return new List<Btn> { B("demo", "장애물 보기", 60, 150, 96, 14, () => OpenDemo("climb")), B("close", "닫기", 164, 150, 96, 14, CloseHelp) };
+            if (keysOpen) return KeyButtons();
             if (settingsOpen)
             {
                 return new List<Btn>
@@ -323,7 +327,7 @@ namespace Stairs.Game
                     B("vdn", "-", 170, 52, 24, 14, () => { audioDirector.vol = Mathf.Clamp01(Mathf.Round((audioDirector.vol - 0.1f) * 10) / 10); SyncAudio(true); }),
                     B("vup", "+", 234, 52, 24, 14, () => { audioDirector.vol = Mathf.Clamp01(Mathf.Round((audioDirector.vol + 0.1f) * 10) / 10); SyncAudio(true); }),
                     B("fs", "전체화면", 170, 70, 88, 14, () => { UnityEngine.Screen.fullScreen = !UnityEngine.Screen.fullScreen; }),
-                    B("help", "보기", 170, 96, 88, 14, OpenHelp),
+                    B("help", "보기", 170, 96, 42, 14, OpenHelp), B("keys", "키 변경", 216, 96, 42, 14, OpenKeys),
                     B("demo", "보기", 170, 114, 88, 14, () => OpenDemo("climb")),   // 장애물 보기 (장애물마다 대처법 장면)
                     B("close", "닫기", 110, 144, 100, 16, CloseSettings),
                 };
@@ -356,32 +360,25 @@ namespace Stairs.Game
         void Activate(Btn b) { if (b == null) return; Sfx("sfx_click"); b.fn(); }
 
         // ================================================================ 입력 (웹 keydown/mousemove/mousedown/visibilitychange)
-        bool MenuMode() => screen != Screen.Play || settingsOpen || helpOpen || demo != null;
+        bool MenuMode() => screen != Screen.Play || settingsOpen || keysOpen || helpOpen || demo != null;
 
         void HandleKeys()
         {
             var kb = Keyboard.current;
             if (kb == null) return;
-            if (kb.escapeKey.wasPressedThisFrame) KeyDown("Escape");
-            if (kb.leftArrowKey.wasPressedThisFrame) KeyDown("ArrowLeft");
-            if (kb.rightArrowKey.wasPressedThisFrame) KeyDown("ArrowRight");
-            if (kb.upArrowKey.wasPressedThisFrame) KeyDown("ArrowUp");
-            if (kb.downArrowKey.wasPressedThisFrame) KeyDown("ArrowDown");
-            if (kb.qKey.wasPressedThisFrame) KeyDown("KeyQ");
-            if (kb.eKey.wasPressedThisFrame) KeyDown("KeyE");
-            if (kb.tabKey.wasPressedThisFrame) KeyDown("Tab");
-            if (kb.enterKey.wasPressedThisFrame) KeyDown("Enter");
-            if (kb.numpadEnterKey.wasPressedThisFrame) KeyDown("NumpadEnter");
-            if (kb.spaceKey.wasPressedThisFrame) KeyDown("Space");
+            foreach (var k in kb.allKeys)
+                if (k != null && k.wasPressedThisFrame) KeyDown(CodeOf.TryGetValue(k.keyCode, out var code) ? code : k.keyCode.ToString());   // 표에 없는 키는 "Tab", "F5"처럼 (고를 수 없다)
         }
 
         void KeyDown(string c)
         {
+            if (keyWait >= 0) { BindKey(c); return; }   // 키 변경 창에서 새 키를 기다리는 중
             if (screen == Screen.Cutscene) { if (c == "Enter" || c == "NumpadEnter" || c == "Escape" || c == "Space") SkipCutscene(); return; }   // 컷신은 건너뛴다
             if (c == "Escape")
             {
                 if (demo != null) { CloseDemo(); return; }
                 if (helpOpen) { CloseHelp(); return; }
+                if (keysOpen) { CloseKeys(); return; }
                 if (settingsOpen) { CloseSettings(); return; }
                 if (screen == Screen.Play) { screen = Screen.Pause; focus = 0; return; }
                 if (screen == Screen.Pause) { screen = Screen.Play; focus = 0; return; }
@@ -391,12 +388,15 @@ namespace Stairs.Game
             }
             if (!MenuMode())
             {
-                if (c == "ArrowLeft") KeyStep(-1);
-                else if (c == "ArrowRight") KeyStep(1);
-                else if (c == "KeyQ") KeyParry(-1);
-                else if (c == "KeyE") KeyParry(1);
+                if (c == keys[StepL]) KeyStep(-1);
+                else if (c == keys[StepR]) KeyStep(1);
+                else if (c == keys[PauseKey]) { screen = Screen.Pause; focus = 0; }
+                else if (c == keys[ParryL]) KeyParry(-1);
+                else if (c == keys[ParryR]) KeyParry(1);
                 return;
             }
+            if (c == keys[PauseKey] && screen == Screen.Pause && !settingsOpen && !keysOpen && !helpOpen && demo == null
+                && !c.StartsWith("Arrow") && !c.EndsWith("Enter") && c != "Space") { screen = Screen.Play; focus = 0; return; }   // 바꾼 일시정지 키로도 다시 계속 (메뉴 키면 메뉴가 먼저)
             var bs = GetButtons();
             if (bs.Count == 0) return;
             if (c == "ArrowUp" || c == "ArrowLeft") focus = (focus + bs.Count - 1) % bs.Count;
@@ -434,7 +434,7 @@ namespace Stairs.Game
                 int i = HitButton(LogicalPos(pos));
                 if (i >= 0)
                 {
-                    focus = i;
+                    focus = i; keyWait = -1;
                     if (screen == Screen.Result && resultLock > 0) return;
                     Activate(GetButtons()[i]);
                 }
@@ -1246,17 +1246,6 @@ namespace Stairs.Game
         {
             Rect(x, y, w, h, PalBg, 0.92); FrameRect(x, y, w, h, "#9AA0A8"); FrameRect(x + 2, y + 2, w - 4, h - 4, "#5A5F66");
         }
-        void DrawKeyCap(double x, double y, int idx, string iconName, string label)
-        {
-            bool lit = time < padUntil[idx] || (idx >= 2 && demo == null && screen == Screen.Play && run != null && run.held[idx - 2]);   // 누르고 있는 막기 키도 켠다
-            Rect(x - 1, y - 1, 20, 20, "#121317", 0.92);                       // 컨셉 키 아이콘: 짙은 바깥 테두리
-            Rect(x, y, 18, 18, lit ? PalGreen : Hex("#2B2E35"));
-            FrameRect(x + 1, y + 1, 16, 16, lit ? PalText : Hex("#C9CCD1"));    // 밝은 안쪽 테두리
-            bool ok = DrawSprite("hud_icons", "default", iconName, time, x + 3, y + 3, new SO { anchor = "tl", dw = 12, dh = 12, nofb = true });
-            if (!ok) Txt(label, x + 9, y + 9, T(9, "center", "middle", true, lit ? PalBg : PalText, false));
-            Rect(x + 12, y + 12, 9, 8, "#121317"); Rect(x + 13, y + 13, 7, 6, "#C24A64");   // 오른쪽 아래 빨간 딱지: 키 이름
-            Txt(label, x + 16.5, y + 16, T(5, "center", "middle", true, Hex("#FFFFFF"), false));
-        }
         void DrawHud()
         {
             var r = run;
@@ -1290,10 +1279,10 @@ namespace Stairs.Game
                 TxtO("점수 ×" + r.mult, 160, 21, T(6, "center", bold: true, color: r.mult >= C.maxMult ? Hex("#FF8A7A") : Hex("#E8E6DF")));
             }
             // 4 조작 키 (아래 가운데)
-            DrawKeyCap(114, 158, 0, "arrow_left", "←");
-            DrawKeyCap(136, 158, 1, "arrow_right", "→");
-            DrawKeyCap(166, 158, 2, "shield_q", "Q");
-            DrawKeyCap(188, 158, 3, "shield_e", "E");
+            DrawKeyCap(114, 158, 0, "arrow_left");
+            DrawKeyCap(136, 158, 1, "arrow_right");
+            DrawKeyCap(166, 158, 2, "shield_q");
+            DrawKeyCap(188, 158, 3, "shield_e");
         }
         void DrawPlay()
         {
@@ -1327,7 +1316,7 @@ namespace Stairs.Game
             Txt("배율 ×" + Num(scale) + " (창 크기에 맞춰 자동)", 62, 86, T(7, color: PalGreen));
             Txt("조작법", 62, 99, T(8));
             Txt("장애물", 62, 117, T(8));
-            Txt("← → 이동 · Q E 패링 · ESC 일시정지 (키 변경 불가)", 62, 132, T(6, color: PalGray));
+            Txt(KT("{L} {R} 이동 · {PL} {PR} 패링 · {P} 일시정지"), 62, 132, T(6, color: PalGray));
             DrawButtons();
         }
         void DrawHelp()
@@ -1335,12 +1324,12 @@ namespace Stairs.Game
             Rect(0, 0, W, H, PalBg, 0.7);
             Rect(50, 16, 220, 150, PalBg, 0.97); FrameRect(50, 16, 220, 150, PalGray);
             Txt("조작법", 160, 21, T(10, "center", bold: true));
-            string[,] rows = { { "← →", "다음 계단 방향으로 한 칸 오르기" }, { "Q", "왼쪽 패링" }, { "E", "오른쪽 패링" }, { "ESC", "일시정지" }, { "Enter", "메뉴 결정 (방향키 선택·클릭)" } };
+            string[,] rows = { { KT("{L} {R}"), "다음 계단 방향으로 한 칸 오르기" }, { KT("{PL}"), "왼쪽 패링" }, { KT("{PR}"), "오른쪽 패링" }, { KT("{P}"), "게임 멈추기" }, { "Enter", "메뉴 결정 (방향키 선택·클릭)" } };
             for (int i = 0; i < rows.GetLength(0); i++)
             {
                 double y = 34 + i * 13;
                 Rect(60, y, 36, 13, PalGray); FrameRect(60, y, 36, 13, PalText);
-                Txt(rows[i, 0], 78, y + 7, T(7, "center", "middle", true));
+                TxtFit(rows[i, 0], 78, y + 7, T(7, "center", "middle", true), 33);
                 Txt(rows[i, 1], 104, y + 7, T(7, bas: "middle"));
             }
             Txt("\"!\" 1초 뒤 도착 · 도착 직전 0.2초 안에 맞는 쪽 키 (소리의 박)", 160, 100, T(6, "center", color: PalGreen));
@@ -1371,8 +1360,8 @@ namespace Stairs.Game
         const int DemoSeed = 7;
         static readonly DemoScene[] Demos =
         {
-            new DemoScene { id = "climb", name = "계단 오르기", how = "다음 계단이 놓인 쪽 화살표(← →). 틀리면 하트 -1, 오르고 막을수록 남은 일수가 늘어요", at = 0, climb = new[] { 0.5, 0.85, 1.2, 1.55, 1.9, 2.25, 2.6 }, dur = 3.4 },
-            new DemoScene { id = "clipboard", name = "결재판", how = "\"딱… 딱!\"의 두 번째 딱에 날아오는 쪽 키 (Q 왼쪽 · E 오른쪽)", at = 156, threat = ThreatType.Clipboard },
+            new DemoScene { id = "climb", name = "계단 오르기", how = "다음 계단이 놓인 쪽 키 ({L} {R}). 틀리면 하트 -1, 오르고 막을수록 남은 일수가 늘어요", at = 0, climb = new[] { 0.5, 0.85, 1.2, 1.55, 1.9, 2.25, 2.6 }, dur = 3.4 },
+            new DemoScene { id = "clipboard", name = "결재판", how = "\"딱… 딱!\"의 두 번째 딱에 날아오는 쪽 키 ({PL} 왼쪽 · {PR} 오른쪽)", at = 156, threat = ThreatType.Clipboard },
             new DemoScene { id = "rival", name = "경쟁 사원", how = "층 바닥을 걸어와 계단을 쫓아와요. 덤비는 순간 내가 올라온 쪽(뒤쪽) 키", at = 156, threat = ThreatType.Rival, climb = new[] { 0.9, 1.25, 1.6, 1.95 } },
             new DemoScene { id = "coffee", name = "커피", how = "× 표시는 막지 마세요! 막으면 하트 -1, 그냥 두면 지나갑니다", at = 156, threat = ThreatType.Coffee },
             new DemoScene { id = "monitor", name = "모니터", how = "형광등이 깜박이면 위에서 떨어져요. 유리 깨지는 소리 1초 뒤에 막기", at = 156, threat = ThreatType.Monitor },
@@ -1502,9 +1491,9 @@ namespace Stairs.Game
             Rect(0, 0, W, 36, PalBg, 0.88); Rect(0, 36, W, 1, "#9AA0A8", 0.6);
             Txt("장애물 보기 " + (d.idx + 1) + "/" + Demos.Length, 6, 4, T(6, color: Hex("#9AA0A8")));
             Txt(sc.name, 160, 4, T(11, "center", bold: true, color: Hex("#E3B65C")));
-            Txt(sc.how, 160, 22, T(6, "center"));
-            string[] icons = { "arrow_left", "arrow_right", "shield_q", "shield_e" }, labels = { "←", "→", "Q", "E" };
-            for (int i = 0; i < 4; i++) DrawKeyCap(DemoKeyX[i], 158, i, icons[i], labels[i]);
+            Txt(KT(sc.how), 160, 22, T(6, "center"));
+            string[] icons = { "arrow_left", "arrow_right", "shield_q", "shield_e" };
+            for (int i = 0; i < 4; i++) DrawKeyCap(DemoKeyX[i], 158, i, icons[i]);
             if (time < d.nowUntil)
             {   // 지금 누른 키
                 double kx = DemoKeyX[d.nowKey] + 9;
