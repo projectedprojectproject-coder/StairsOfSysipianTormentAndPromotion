@@ -55,6 +55,7 @@ namespace Stairs.Game
                 Finish(); yield break;
             }
             if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-stairsKeyCheck") >= 0) { yield return KeyCheck(gc); Finish(); yield break; }
+            if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-stairsLangCheck") >= 0) { yield return LangCheck(gc); Finish(); yield break; }
             Line("screen " + Screen.width + "x" + Screen.height + ", catalog " + (gc.catalog ? "ok" : "없음") + ", font " + gc.FontName);
             // 컷신: 켤 때 인트로가 도는지 보고, 세 컷신의 정해진 순간을 멈춰 찍는다 (web_shots.py: ?cs=..&cst=..&csfreeze=1)
             yield return new WaitForSecondsRealtime(0.5f);
@@ -167,6 +168,38 @@ namespace Stairs.Game
             yield return Press(Key.Escape); Check("ESC도 일시정지", gc.screen == GameController.Screen.Pause);
             gc.ignoreInput = true; gc.SetKeys(before);
             PlayerPrefs.SetString("stairs_keys", gc.KeysText); PlayerPrefs.Save();
+        }
+
+        // 언어 확인: 세 언어로 화면마다 찍고, 언어 버튼이 설정 옆 어디서나 듣는지 눌러 본다. 끝나면 저장된 언어를 되돌린다
+        IEnumerator LangCheck(GameController gc)
+        {
+            string saved = PlayerPrefs.GetString("stairs_lang", "");
+            gc.SkipCutscene();
+            foreach (var l in new[] { "ko", "en", "zh" })
+            {
+                gc.SetLang(l);
+                foreach (var (id, t) in CsMoments) { gc.FreezeCutscene(id, t); yield return new WaitForSecondsRealtime(0.15f); yield return Shot(l + "_cs_" + id + "_" + t.ToString("00.0", System.Globalization.CultureInfo.InvariantCulture)); }
+                gc.SkipCutscene(); gc.SkipCutscene(); gc.GoTitle(); yield return new WaitForSecondsRealtime(0.3f); yield return Shot(l + "_01_title");
+                gc.OpenSettings(); yield return new WaitForSecondsRealtime(0.2f); yield return Shot(l + "_02_settings");
+                gc.OpenKeys(); yield return new WaitForSecondsRealtime(0.2f); yield return Shot(l + "_03_keys"); gc.CloseKeys();
+                gc.OpenHelp(); yield return new WaitForSecondsRealtime(0.2f); yield return Shot(l + "_04_help"); gc.CloseHelp(); gc.CloseSettings();
+                gc.OpenDemo("climb"); for (int i = 0; i < DemoMoments.Length; i++) { yield return new WaitForSecondsRealtime(0.6f); yield return Shot(l + "_05_demo_" + (i + 1).ToString("00")); gc.DemoNext(); yield return null; }
+                gc.CloseDemo(); gc.GoLobby(); yield return new WaitForSecondsRealtime(0.3f); yield return Shot(l + "_06_lobby");
+                gc.StartRun(GameMode.Practice); yield return new WaitForSecondsRealtime(1.5f); yield return Shot(l + "_07_practice");
+                gc.bot = true; gc.StartRun(GameMode.Endless); yield return Until(() => gc.run == null || gc.run.Ended || gc.run.floor >= 2, 20); yield return Shot(l + "_08_float"); gc.PauseGame(); yield return new WaitForSecondsRealtime(0.2f); yield return Shot(l + "_09_pause"); gc.bot = false;
+                foreach (bool promo in new[] { false, true }) { gc.ShowSampleResult(promo); yield return new WaitForSecondsRealtime(1.6f); yield return Shot(l + (promo ? "_11_promoted" : "_10_fired")); }
+                gc.QuitToLobby();
+            }
+            gc.SetLang("ko"); gc.GoTitle();
+            foreach (var where in new[] { "title", "settings", "lobby", "pause", "result" })
+            {
+                if (where == "settings") gc.OpenSettings(); else if (where == "lobby") { gc.CloseSettings(); gc.GoLobby(); }
+                else if (where == "pause") { gc.StartRun(GameMode.Practice); gc.PauseGame(); } else if (where == "result") gc.ShowSampleResult(false);
+                string a = gc.Lang, b, c, d; gc.PressButton("lang"); b = gc.Lang; gc.PressButton("lang"); c = gc.Lang; gc.PressButton("lang"); d = gc.Lang;
+                Check("언어 버튼 (" + where + "): " + a + " → " + b + " → " + c + " → " + d + ", 저장 " + PlayerPrefs.GetString("stairs_lang"), a == "ko" && b == "en" && c == "zh" && d == "ko" && PlayerPrefs.GetString("stairs_lang") == d);
+            }
+            if (saved == "") PlayerPrefs.DeleteKey("stairs_lang"); else PlayerPrefs.SetString("stairs_lang", saved);
+            PlayerPrefs.Save();
         }
 
         // 소리 확인: 출력 장치, 울리는 반복 소리, Unity가 실제로 내보내는 소리의 크기(RMS, 0이면 무음)
