@@ -63,6 +63,7 @@ namespace Stairs.Core
         public float drainStart = 1.0f, drainEnd = 1.35f;
         // 보통 모드를 조금 쉽게 (웹과 같음, 2026-12-03): 계단 장애물 칸 모두 합쳐 25% 적게(비율 ×0.71), 공격 간격 ×1.15, 구간 끝 일수 감소 배속 1.2
         public float normalTileShare = 0.71f, normalAttackEase = 1.15f, normalDrainEnd = 1.2f;
+        public float attackRate = 0.75f;   // 결정(2026-12-14): 날아오는 장애물을 모든 모드에서 25% 줄인다 (평균 간격 ÷0.75)
         public float attackIntervalStart = 2.4f, attackIntervalEnd = 1.1f, attackJitter = 0.2f;
         public float minAttackGap = 0.8f, firstAttackDelay = 3.0f, parryCooldown = 0.15f;
         public int stairRunMax = 4;

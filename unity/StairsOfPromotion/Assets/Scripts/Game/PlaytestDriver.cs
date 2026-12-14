@@ -9,6 +9,8 @@ using System.IO;
 using System.Text;
 using Stairs.Core;
 using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
 
 namespace Stairs.Game
 {
@@ -52,6 +54,7 @@ namespace Stairs.Game
                 for (int i = 0; i < 4; i++) { yield return new WaitForSecondsRealtime(0.5f); Line(AudioReport(gc, "플레이 " + (i + 1) * 0.5f + "s")); }
                 Finish(); yield break;
             }
+            if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-stairsKeyCheck") >= 0) { yield return KeyCheck(gc); Finish(); yield break; }
             Line("screen " + Screen.width + "x" + Screen.height + ", catalog " + (gc.catalog ? "ok" : "없음") + ", font " + gc.FontName);
             // 컷신: 켤 때 인트로가 도는지 보고, 세 컷신의 정해진 순간을 멈춰 찍는다 (web_shots.py: ?cs=..&cst=..&csfreeze=1)
             yield return new WaitForSecondsRealtime(0.5f);
@@ -118,6 +121,52 @@ namespace Stairs.Game
             foreach (var kv in gc.audioDirector.played) sb.Append(kv.Key).Append(' ').Append(kv.Value).Append(", ");
             Line(sb.ToString().TrimEnd(',', ' ') + " (" + gc.audioDirector.played.Count + "종)");
             Finish();
+        }
+
+        // 키 변경 확인: Input System에 눌린 키를 넣어 실제 입력 길(HandleKeys)로 바꾸고 오르고 막아 본다. 끝나면 원래 키로 되돌린다
+        IEnumerator Press(Key k, float hold = 0.05f)
+        {
+            InputSystem.QueueStateEvent(Keyboard.current, new KeyboardState(k)); yield return new WaitForSecondsRealtime(hold);
+            InputSystem.QueueStateEvent(Keyboard.current, new KeyboardState()); yield return new WaitForSecondsRealtime(0.05f);
+        }
+        void Check(string what, bool ok) { if (!ok) errors++; Line((ok ? "OK   " : "FAIL ") + what); }
+        IEnumerator KeyCheck(GameController gc)
+        {
+            if (Keyboard.current == null) InputSystem.AddDevice<Keyboard>();
+            string before = gc.KeysText;
+            gc.SkipCutscene(); yield return null; gc.ignoreInput = false; gc.SetKeys("");
+            Check("볼륨 50%로 시작", Mathf.Approximately(gc.audioDirector.vol, 0.5f));
+            gc.OpenSettings(); yield return new WaitForSecondsRealtime(0.2f); yield return Shot("k1_settings");
+            gc.OpenKeys(); yield return new WaitForSecondsRealtime(0.2f); yield return Shot("k2_keys");
+            var want = new[] { Key.A, Key.D, Key.LeftShift, Key.Space, Key.P };
+            for (int i = 0; i < want.Length; i++)
+            {
+                yield return Press(Key.Enter);                      // 고른 동작의 버튼 → 키를 기다린다
+                if (i == 0) { yield return Press(Key.Tab); yield return Shot("k3_refused"); Check("Tab은 고를 수 없음", gc.KeysText.StartsWith("ArrowLeft")); }
+                yield return Press(want[i]);
+                yield return Press(Key.DownArrow);
+            }
+            Check("다섯 키 바꿈: " + gc.KeysText, gc.KeysText == "KeyA,KeyD,ShiftLeft,Space,KeyP");
+            Check("저장됨", PlayerPrefs.GetString("stairs_keys") == gc.KeysText);
+            yield return Shot("k4_changed");
+            yield return Press(Key.Escape); yield return Press(Key.Escape);
+            gc.OpenHelp(); yield return new WaitForSecondsRealtime(0.2f); yield return Shot("k5_help"); gc.CloseHelp();
+            gc.OpenDemo("clipboard"); yield return new WaitForSecondsRealtime(0.8f); yield return Shot("k6_demo"); gc.CloseDemo();
+            gc.StartRun(GameMode.Endless); yield return new WaitForSecondsRealtime(0.2f);
+            yield return Press(Key.LeftArrow); yield return Press(Key.RightArrow);
+            Check("예전 화살표는 듣지 않음", gc.run.steps == 0 && gc.run.hearts == 3);
+            yield return Press(gc.run.Stairs.DirAt(0) < 0 ? Key.A : Key.D); Check("새 키로 오름", gc.run.steps == 1 && gc.run.hearts == 3);
+            InputSystem.QueueStateEvent(Keyboard.current, new KeyboardState(Key.LeftShift)); yield return new WaitForSecondsRealtime(0.1f);
+            Check("L Shift 누르는 동안 왼쪽 막기", gc.run.held[0] && !gc.run.held[1]); yield return Shot("k7_play");
+            InputSystem.QueueStateEvent(Keyboard.current, new KeyboardState(Key.Space)); yield return new WaitForSecondsRealtime(0.1f);
+            Check("Space 누르는 동안 오른쪽 막기", !gc.run.held[0] && gc.run.held[1]);
+            InputSystem.QueueStateEvent(Keyboard.current, new KeyboardState()); yield return new WaitForSecondsRealtime(0.1f);
+            Check("떼면 꺼짐", !gc.run.held[0] && !gc.run.held[1]);
+            yield return Press(Key.P); Check("P로 일시정지", gc.screen == GameController.Screen.Pause);
+            yield return Press(Key.P); Check("P로 계속", gc.screen == GameController.Screen.Play);
+            yield return Press(Key.Escape); Check("ESC도 일시정지", gc.screen == GameController.Screen.Pause);
+            gc.ignoreInput = true; gc.SetKeys(before);
+            PlayerPrefs.SetString("stairs_keys", gc.KeysText); PlayerPrefs.Save();
         }
 
         // 소리 확인: 출력 장치, 울리는 반복 소리, Unity가 실제로 내보내는 소리의 크기(RMS, 0이면 무음)

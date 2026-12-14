@@ -7,283 +7,234 @@ clipboard spawn
 floor 4
 parry ok combo=1 x1
 floor 5
-clipboard spawn
 floor 6
-parry ok combo=2 x1
-floor 7
 clipboard spawn
+floor 7
+parry ok combo=2 x1
 floor 8
-parry ok combo=3 x2
 floor 9
 clipboard spawn
 floor 10
-parry ok combo=4 x2
+parry ok combo=3 x2
 floor 11
-clipboard spawn
+rival spawn
 floor 12
-parry ok combo=5 x2
+rival lock stairs
 floor 13
-rival spawn
-floor 14
-rival lock stairs
-rival spawn
-parry ok combo=6 x3
-floor 15
-rival lock stairs
-floor 16
+parry ok combo=4 x2
 clipboard spawn
-parry ok combo=7 x3
-parry ok combo=8 x3
+floor 14
+parry ok combo=5 x2
+floor 15
+rival spawn
+floor 16
 floor 17
-stapler spawn
-floor 18
-parry ok combo=9 x4
-stapler return
+rival lock stairs
+parry ok combo=6 x3
 coffee spawn
-floor 19
-parry ok combo=10 x4
+floor 18
 cue coffee
 coffee dodged
+floor 19
 clipboard spawn
 floor 20
 promote -> 대리 (20F)
-parry ok combo=11 x4
+parry ok combo=7 x3
+stapler spawn
 floor 21
-stapler spawn
+parry ok combo=8 x3
+stapler return
 floor 22
-parry ok combo=12 x5
-stapler return
-parry ok combo=13 x5
-floor 23
-floor 24
-stapler spawn
-parry ok combo=14 x5
-stapler return
-floor 25
-parry ok combo=15 x6
-monitor spawn
-floor 26
-floor 27
-parry ok combo=16 x6
-stapler spawn
-floor 28
-parry ok combo=17 x6
-stapler return
-floor 29
-parry ok combo=18 x7
-floor 30
-rival spawn
-floor 31
-rival lock stairs
-parry ok combo=19 x7
-envelope spawn
-floor 32
-parry ok combo=20 x7
-parry ok combo=21 x8
-airplane spawn
-parry ok combo=22 x8
-floor 33
-floor 34
-parry ok combo=23 x8
-stapler spawn
-floor 35
-parry ok combo=24 x9
-stapler return
-floor 36
-parry ok combo=25 x9
-stapler spawn
-floor 37
-parry ok combo=26 x9
-stapler return
-floor 38
-chair spawn
-parry ok combo=27 x10
-floor 39
-chair off
-envelope spawn
-parry ok combo=28 x10
-floor 40
-promote -> 과장 (40F)
 coffee spawn
-parry ok combo=29 x10
-parry ok combo=30 x10
+parry ok combo=9 x4
 cue coffee
 coffee dodged
-floor 41
+floor 23
+floor 24
+floor 25
+clipboard spawn
+floor 26
+parry ok combo=10 x4
+floor 27
+floor 28
+airplane spawn
+floor 29
+parry ok combo=11 x4
+floor 30
+floor 31
+airplane spawn
+floor 32
+parry ok combo=12 x5
+floor 33
+monitor spawn
+floor 34
+parry ok combo=13 x5
+floor 35
+airplane spawn
+floor 36
+parry ok combo=14 x5
+floor 37
 rival spawn
-floor 42
-rival wait 244
-floor 43
-floor 44
-clipboard spawn
+floor 38
 rival lock stairs
-parry ok combo=31 x10
-parry ok combo=32 x10
-floor 45
-floor 46
-paper spawn
-floor 47
-parry ok combo=33 x10
-floor 48
-phone spawn
-floor 49
-parry ok combo=34 x10
-floor 50
-monitor spawn
-floor 51
-parry ok combo=35 x10
 envelope spawn
-floor 52
-parry ok combo=36 x10
-parry ok combo=37 x10
-phone spawn
-parry ok combo=38 x10
-floor 53
-parry ok combo=39 x10
-floor 54
-clipboard spawn
-floor 55
-parry ok combo=40 x10
-floor 56
-phone spawn
-floor 57
-parry ok combo=41 x10
-clipboard spawn
-floor 58
-parry ok combo=42 x10
+parry ok combo=15 x6
+floor 39
+parry ok combo=16 x6
+parry ok combo=17 x6
+floor 40
+promote -> 과장 (40F)
+airplane spawn
+parry ok combo=18 x7
+floor 41
+parry ok combo=19 x7
 stapler spawn
-floor 59
-parry ok combo=43 x10
+floor 42
+parry ok combo=20 x7
 stapler return
+floor 43
+parry ok combo=21 x8
+floor 44
+floor 45
+stapler spawn
+floor 46
+parry ok combo=22 x8
+stapler return
+floor 47
+parry ok combo=23 x8
+floor 48
+chair spawn
+floor 49
+parry ok combo=24 x9
+floor 50
+envelope spawn
+floor 51
+parry ok combo=25 x9
+parry ok combo=26 x9
+parry ok combo=27 x10
+floor 52
 monitor spawn
+floor 53
+parry ok combo=28 x10
+floor 54
+rival spawn
+floor 55
+rival lock stairs
+floor 56
+parry ok combo=29 x10
+clipboard spawn
+floor 57
+parry ok combo=30 x10
+floor 58
+floor 59
+paper spawn
+parry ok combo=31 x10
 floor 60
 promote -> 간부 (60F)
-parry ok combo=44 x10
-rival spawn
-parry ok combo=45 x10
+phone spawn
 floor 61
 gaze start
 gaze warn
-rival lock stairs
-envelope spawn
+parry ok combo=32 x10
+coffee spawn
 floor 62
-parry ok combo=46 x10
-parry ok combo=47 x10
+cue coffee
+coffee dodged
 floor 63
-parry ok combo=48 x10
-parry ok combo=49 x10
-clipboard spawn
 floor 64
-parry ok combo=50 x10
+envelope spawn
 floor 65
 gaze sweep
+parry ok combo=33 x10
+parry ok combo=34 x10
+parry ok combo=35 x10
 floor 66
-stapler spawn
 floor 67
-parry ok combo=51 x10
-stapler return
-floor 68
-parry ok combo=52 x10
 phone spawn
+parry ok combo=36 x10
+floor 68
 floor 69
-parry ok combo=53 x10
 floor 70
-airplane spawn
+clipboard spawn
 gaze warn
 floor 71
+parry ok combo=37 x10
 floor 72
-parry ok combo=54 x10
-rival spawn
+paper spawn
 vanish fall
 heart -1 (vanish) hearts=2
-rival lock stairs
+parry ok combo=1 x1
 floor 73
 heart +1 (floor) hearts=3
-parry ok combo=1 x1
-phone spawn
+clipboard spawn
 floor 74
-parry ok combo=2 x1
 gaze sweep
-envelope spawn
+parry ok combo=2 x1
 floor 75
-parry ok combo=3 x2
-floor 76
-parry ok combo=4 x2
-parry ok combo=5 x2
 suitcase spawn
+floor 76
+parry ok combo=3 x2
 floor 77
-parry ok combo=6 x3
-paper spawn
+coffee spawn
+cue coffee
+coffee dodged
 floor 78
-parry ok combo=7 x3
-chair spawn
+phone spawn
 floor 79
-parry ok combo=8 x3
+parry ok combo=4 x2
 gaze warn
 floor 80
 promote -> CEO (80F)
-paper spawn
+envelope spawn
 floor 81
-parry ok combo=9 x4
-airplane spawn
+parry ok combo=5 x2
+clipboard spawn
+parry ok combo=6 x3
 floor 82
-parry ok combo=10 x4
+parry ok combo=7 x3
+parry ok combo=8 x3
 floor 83
-rival spawn
 floor 84
 gaze sweep
-rival gaze
 floor 85
-envelope spawn
+stapler spawn
 floor 86
-parry ok combo=11 x4
+parry ok combo=9 x4
+stapler return
 floor 87
-parry ok combo=12 x5
-parry ok combo=13 x5
+parry ok combo=10 x4
 floor 88
-suitcase spawn
+phone spawn
 floor 89
-parry ok combo=14 x5
+parry ok combo=11 x4
 gaze warn
-sticky spawn
 floor 90
-parry ok combo=15 x6
-sticky bounce hp=3
 floor 91
-parry ok combo=16 x6
-sticky bounce hp=2
+airplane spawn
 floor 92
-rival spawn
-parry ok combo=17 x6
-sticky bounce hp=1
+parry ok combo=12 x5
 floor 93
-rival lock stairs
-parry ok combo=18 x7
-parry ok combo=19 x7
-clipboard spawn
+rival spawn
 floor 94
 gaze sweep
-parry ok combo=20 x7
-envelope spawn
+rival lock stairs
+parry ok combo=13 x5
 floor 95
-parry ok combo=21 x8
+phone spawn
 floor 96
-parry ok combo=22 x8
-parry ok combo=23 x8
-paper spawn
+parry ok combo=14 x5
 floor 97
-parry ok combo=24 x9
+envelope spawn
 floor 98
-chair spawn
+parry ok combo=15 x6
+parry ok combo=16 x6
 floor 99
-chair off
-suitcase spawn
+parry ok combo=17 x6
 gaze warn
-parry ok combo=25 x9
-airplane spawn
+suitcase spawn
 floor 100
 finish 100F
-end floor100 100 127690 3 79 594
+end floor100 100 97070 3 54 594
 run normal 2 bot 18000
 floor 2
 floor 3
@@ -291,292 +242,235 @@ clipboard spawn
 floor 4
 parry ok combo=1 x1
 floor 5
-clipboard spawn
 floor 6
-parry ok combo=2 x1
+clipboard spawn
 floor 7
+parry ok combo=2 x1
 floor 8
-clipboard spawn
-parry ok combo=3 x2
 floor 9
-floor 10
 clipboard spawn
+floor 10
+parry ok combo=3 x2
 floor 11
-parry ok combo=4 x2
-coffee spawn
 floor 12
+coffee spawn
+cue coffee
+floor 13
+coffee dodged
+floor 14
+coffee spawn
 cue coffee
 coffee dodged
-floor 13
-rival spawn
-floor 14
-rival lock stairs
-parry ok combo=5 x2
 floor 15
-clipboard spawn
-parry ok combo=6 x3
 floor 16
-clipboard spawn
+coffee spawn
+cue coffee
 floor 17
-parry ok combo=7 x3
+coffee dodged
+clipboard spawn
 floor 18
-stapler spawn
-parry ok combo=8 x3
-stapler return
+parry ok combo=4 x2
 floor 19
-stapler spawn
-parry ok combo=9 x4
 floor 20
 promote -> 대리 (20F)
-parry ok combo=10 x4
-stapler return
-rival spawn
-parry ok combo=11 x4
+clipboard spawn
+parry ok combo=5 x2
 floor 21
-clipboard spawn
-rival lock stairs
+airplane spawn
 floor 22
-parry ok combo=12 x5
-parry ok combo=13 x5
+parry ok combo=6 x3
 floor 23
-stapler spawn
 floor 24
-parry ok combo=14 x5
-stapler return
-parry ok combo=15 x6
+airplane spawn
 floor 25
-clipboard spawn
-parry ok combo=16 x6
+parry ok combo=7 x3
 floor 26
 floor 27
-clipboard spawn
+rival spawn
 floor 28
-parry ok combo=17 x6
+rival lock stairs
+parry ok combo=8 x3
 floor 29
-airplane spawn
+clipboard spawn
 floor 30
-parry ok combo=18 x7
+parry ok combo=9 x4
 floor 31
-monitor spawn
-floor 32
-floor 33
-parry ok combo=19 x7
-airplane spawn
-floor 34
-floor 35
-parry ok combo=20 x7
-stapler spawn
-floor 36
-parry ok combo=21 x8
-stapler return
-floor 37
 envelope spawn
-parry ok combo=22 x8
+floor 32
+parry ok combo=10 x4
+parry ok combo=11 x4
+parry ok combo=12 x5
+floor 33
+clipboard spawn
+floor 34
+parry ok combo=13 x5
+floor 35
+rival spawn
+floor 36
+rival lock stairs
+floor 37
+parry ok combo=14 x5
+airplane spawn
 floor 38
-parry ok combo=23 x8
-parry ok combo=24 x9
-phone spawn
-parry ok combo=25 x9
+parry ok combo=15 x6
 floor 39
-parry ok combo=26 x9
+monitor spawn
 floor 40
 promote -> 과장 (40F)
-monitor spawn
 floor 41
-chair spawn
-parry ok combo=27 x10
-floor 42
-chair off
-floor 43
-airplane spawn
-floor 44
-parry ok combo=28 x10
-floor 45
-floor 46
-paper spawn
-floor 47
-parry ok combo=29 x10
-coffee spawn
-floor 48
-cue coffee
-coffee dodged
-floor 49
-floor 50
-rival spawn
-rival lock stairs
-floor 51
-parry ok combo=30 x10
-monitor spawn
-floor 52
-envelope spawn
-parry ok combo=31 x10
-floor 53
-parry ok combo=32 x10
-parry ok combo=33 x10
-paper spawn
-parry ok combo=34 x10
-floor 54
-parry ok combo=35 x10
-floor 55
-envelope spawn
-floor 56
-parry ok combo=36 x10
-parry ok combo=37 x10
-rival spawn
-parry ok combo=38 x10
-floor 57
-rival lock stairs
-clipboard spawn
-floor 58
-parry ok combo=39 x10
-parry ok combo=40 x10
-floor 59
+parry ok combo=16 x6
 stapler spawn
+floor 42
+parry ok combo=17 x6
+stapler return
+floor 43
+parry ok combo=18 x7
+floor 44
+floor 45
+stapler spawn
+floor 46
+parry ok combo=19 x7
+stapler return
+floor 47
+parry ok combo=20 x7
+floor 48
+envelope spawn
+floor 49
+parry ok combo=21 x8
+parry ok combo=22 x8
+parry ok combo=23 x8
+floor 50
+phone spawn
+floor 51
+parry ok combo=24 x9
+floor 52
+floor 53
+paper spawn
+floor 54
+parry ok combo=25 x9
+floor 55
+chair spawn
+parry ok combo=26 x9
+floor 56
+airplane spawn
+floor 57
+floor 58
+parry ok combo=27 x10
+paper spawn
+floor 59
+parry ok combo=28 x10
 floor 60
 promote -> 간부 (60F)
-parry ok combo=41 x10
-stapler return
-stapler spawn
-parry ok combo=42 x10
+coffee spawn
 floor 61
 gaze start
 gaze warn
-parry ok combo=43 x10
-stapler return
-stapler spawn
-parry ok combo=44 x10
-floor 62
-parry ok combo=45 x10
-stapler return
-parry ok combo=46 x10
-floor 63
-floor 64
-clipboard spawn
-floor 65
-parry ok combo=47 x10
-gaze sweep
-floor 66
-clipboard spawn
-floor 67
-parry ok combo=48 x10
-floor 68
-stapler spawn
-floor 69
-parry ok combo=49 x10
-stapler return
-floor 70
-parry ok combo=50 x10
-coffee spawn
-gaze warn
-floor 71
 cue coffee
 coffee dodged
+floor 62
+rival spawn
+floor 63
+rival lock stairs
+parry ok combo=29 x10
+floor 64
+coffee spawn
+floor 65
+gaze sweep
+cue coffee
+coffee dodged
+floor 66
+floor 67
+envelope spawn
+parry ok combo=30 x10
+floor 68
+parry ok combo=31 x10
+parry ok combo=32 x10
+floor 69
+paper spawn
+floor 70
+parry ok combo=33 x10
+gaze warn
+floor 71
+envelope spawn
 floor 72
-monitor spawn
+parry ok combo=34 x10
+parry ok combo=35 x10
 vanish fall
 heart -1 (vanish) hearts=2
 parry ok combo=1 x1
-monitor spawn
 floor 73
 heart +1 (floor) hearts=3
+phone spawn
 floor 74
 parry ok combo=2 x1
-phone spawn
 gaze sweep
-parry ok combo=3 x2
+clipboard spawn
 floor 75
-sticky spawn
+parry ok combo=3 x2
 floor 76
-parry ok combo=4 x2
-sticky bounce hp=2
-phone spawn
+suitcase spawn
 floor 77
-parry ok combo=5 x2
-sticky bounce hp=1
-parry ok combo=6 x3
+parry ok combo=4 x2
 floor 78
-parry ok combo=7 x3
-chair spawn
+suitcase spawn
 floor 79
-chair off
-paper spawn
+parry ok combo=5 x2
 gaze warn
 floor 80
 promote -> CEO (80F)
-parry ok combo=8 x3
-envelope spawn
+stapler spawn
+parry ok combo=6 x3
+stapler return
 floor 81
-parry ok combo=9 x4
-airplane spawn
-parry ok combo=10 x4
+parry ok combo=7 x3
+clipboard spawn
 floor 82
-parry ok combo=11 x4
-parry ok combo=12 x5
+parry ok combo=8 x3
 floor 83
 floor 84
 gaze sweep
-monitor spawn
+clipboard spawn
 floor 85
-parry ok combo=13 x5
+parry ok combo=9 x4
 floor 86
-sticky spawn
 floor 87
-parry ok combo=14 x5
-sticky bounce hp=4
+stapler spawn
 floor 88
-paper spawn
-parry ok combo=15 x6
-sticky bounce hp=3
+parry ok combo=10 x4
+stapler return
 floor 89
-parry ok combo=16 x6
-sticky bounce hp=2
-parry ok combo=17 x6
+parry ok combo=11 x4
 gaze warn
 floor 90
-envelope spawn
-parry ok combo=18 x7
-sticky bounce hp=1
-parry ok combo=19 x7
+coffee spawn
 floor 91
-parry ok combo=20 x7
-parry ok combo=21 x8
-parry ok combo=22 x8
-envelope spawn
+cue coffee
+coffee dodged
 floor 92
-parry ok combo=23 x8
-parry ok combo=24 x9
+monitor spawn
 floor 93
-clipboard spawn
-parry ok combo=25 x9
 floor 94
-parry ok combo=26 x9
 gaze sweep
-sticky spawn
+parry ok combo=12 x5
+monitor spawn
 floor 95
-parry ok combo=27 x10
-sticky bounce hp=3
-clipboard spawn
+parry ok combo=13 x5
 floor 96
-parry ok combo=28 x10
-sticky bounce hp=2
-parry ok combo=29 x10
+phone spawn
 floor 97
-parry ok combo=30 x10
-sticky bounce hp=1
-envelope spawn
+parry ok combo=14 x5
 floor 98
-parry ok combo=31 x10
-parry ok combo=32 x10
-rival spawn
-parry ok combo=33 x10
+sticky spawn
 floor 99
-parry ok combo=34 x10
-rival wait 590
+parry ok combo=15 x6
+sticky bounce hp=2
 gaze warn
-envelope spawn
+phone spawn
+parry ok combo=16 x6
+sticky bounce hp=1
 floor 100
 finish 100F
-end floor100 100 132050 3 84 594
+end floor100 100 90820 3 51 594
 run normal 3 bot 18000
 floor 2
 floor 3
@@ -584,265 +478,242 @@ clipboard spawn
 floor 4
 parry ok combo=1 x1
 floor 5
-clipboard spawn
 floor 6
-parry ok combo=2 x1
-floor 7
-floor 8
 clipboard spawn
-parry ok combo=3 x2
+floor 7
+parry ok combo=2 x1
+floor 8
 floor 9
 clipboard spawn
 floor 10
-parry ok combo=4 x2
+parry ok combo=3 x2
 floor 11
-rival spawn
+clipboard spawn
 floor 12
+parry ok combo=4 x2
+floor 13
+rival spawn
+floor 14
 rival lock stairs
 parry ok combo=5 x2
-floor 13
-clipboard spawn
-floor 14
-parry ok combo=6 x3
 floor 15
+clipboard spawn
+floor 16
+parry ok combo=6 x3
+floor 17
+floor 18
 coffee spawn
 cue coffee
 coffee dodged
-floor 16
-rival spawn
-floor 17
-clipboard spawn
-rival lock stairs
-parry ok combo=7 x3
-floor 18
-parry ok combo=8 x3
 floor 19
 rival spawn
 floor 20
 promote -> 대리 (20F)
 rival lock stairs
-rival spawn
-parry ok combo=9 x4
 floor 21
-clipboard spawn
+rival spawn
+parry ok combo=7 x3
 floor 22
 rival lock stairs
-parry ok combo=10 x4
-parry ok combo=11 x4
+parry ok combo=8 x3
 floor 23
 floor 24
-coffee spawn
-cue coffee
-coffee dodged
+rival spawn
 floor 25
+rival lock stairs
 floor 26
-coffee spawn
+parry ok combo=9 x4
 floor 27
-cue coffee
-coffee dodged
 floor 28
 rival spawn
 floor 29
 rival lock stairs
+parry ok combo=10 x4
 floor 30
-parry ok combo=12 x5
-monitor spawn
+clipboard spawn
 floor 31
+parry ok combo=11 x4
 floor 32
-parry ok combo=13 x5
-coffee spawn
 floor 33
+stapler spawn
+floor 34
+parry ok combo=12 x5
+stapler return
+parry ok combo=13 x5
+floor 35
+coffee spawn
+floor 36
 cue coffee
 coffee dodged
-floor 34
-stapler spawn
-floor 35
-parry ok combo=14 x5
-stapler return
-stapler spawn
-parry ok combo=15 x6
-floor 36
-parry ok combo=16 x6
-stapler return
 floor 37
-envelope spawn
-parry ok combo=17 x6
-parry ok combo=18 x7
+phone spawn
 floor 38
-parry ok combo=19 x7
-chair spawn
-parry ok combo=20 x7
+parry ok combo=14 x5
 floor 39
-chair off
-clipboard spawn
+monitor spawn
 floor 40
 promote -> 과장 (40F)
-parry ok combo=21 x8
+parry ok combo=15 x6
+coffee spawn
 floor 41
-phone spawn
-parry ok combo=22 x8
+cue coffee
+coffee dodged
 floor 42
+stapler spawn
 floor 43
-monitor spawn
+parry ok combo=16 x6
+stapler return
 floor 44
-parry ok combo=23 x8
+parry ok combo=17 x6
 floor 45
-paper spawn
+stapler spawn
 floor 46
-parry ok combo=24 x9
+parry ok combo=18 x7
+stapler return
 floor 47
+parry ok combo=19 x7
 floor 48
-chair spawn
-parry ok combo=25 x9
+envelope spawn
 floor 49
+parry ok combo=20 x7
+parry ok combo=21 x8
+parry ok combo=22 x8
 floor 50
-airplane spawn
-parry ok combo=26 x9
+chair spawn
 floor 51
-clipboard spawn
-floor 52
-parry ok combo=27 x10
-coffee spawn
-floor 53
-cue coffee
-coffee dodged
-floor 54
-chair spawn
-floor 55
 chair off
+floor 52
+clipboard spawn
+floor 53
+parry ok combo=23 x8
+floor 54
+phone spawn
+floor 55
+parry ok combo=24 x9
 floor 56
-chair spawn
-parry ok combo=28 x10
+monitor spawn
 floor 57
-coffee spawn
 floor 58
-cue coffee
-coffee dodged
+parry ok combo=25 x9
+paper spawn
 floor 59
-coffee spawn
-cue coffee
+parry ok combo=26 x9
 floor 60
 promote -> 간부 (60F)
-coffee dodged
-monitor spawn
+chair spawn
 floor 61
 gaze start
 gaze warn
-clipboard spawn
-parry ok combo=29 x10
+parry ok combo=27 x10
 floor 62
-parry ok combo=30 x10
+airplane spawn
 floor 63
+parry ok combo=28 x10
 floor 64
-monitor spawn
+rival spawn
 floor 65
 gaze sweep
-parry ok combo=31 x10
+rival gaze
 floor 66
-stapler spawn
 floor 67
-parry ok combo=32 x10
-stapler return
+sticky spawn
 floor 68
-parry ok combo=33 x10
-chair spawn
+parry ok combo=29 x10
+sticky bounce hp=4
 floor 69
-chair off
+parry ok combo=30 x10
+sticky bounce hp=3
 floor 70
-clipboard spawn
+parry ok combo=31 x10
+sticky bounce hp=2
+sticky spawn
 gaze warn
-parry ok combo=34 x10
 floor 71
-suitcase spawn
+parry ok combo=32 x10
+sticky bounce hp=1
+parry ok combo=33 x10
+sticky bounce hp=4
 floor 72
+parry ok combo=34 x10
 parry ok combo=35 x10
+sticky bounce hp=3
 vanish fall
 heart -1 (vanish) hearts=2
-airplane spawn
+parry ok combo=1 x1
+sticky bounce hp=2
+paper spawn
 floor 73
 heart +1 (floor) hearts=3
-parry ok combo=1 x1
-floor 74
-clipboard spawn
-gaze sweep
 parry ok combo=2 x1
-floor 75
-sticky spawn
-floor 76
-parry ok combo=3 x2
-sticky bounce hp=3
-clipboard spawn
-floor 77
-parry ok combo=4 x2
-sticky bounce hp=2
-parry ok combo=5 x2
-floor 78
-parry ok combo=6 x3
 sticky bounce hp=1
-paper spawn
-parry ok combo=7 x3
+heart -1 (attack) hearts=2
+floor 74
+heart +1 (floor) hearts=3
+gaze sweep
+parry ok combo=1 x1
+monitor spawn
+floor 75
+floor 76
+parry ok combo=2 x1
+floor 77
+suitcase spawn
+parry ok combo=3 x2
+floor 78
+envelope spawn
 floor 79
-parry ok combo=8 x3
-sticky spawn
+parry ok combo=4 x2
 gaze warn
 floor 80
 promote -> CEO (80F)
-parry ok combo=9 x4
-sticky bounce hp=1
-monitor spawn
+parry ok combo=5 x2
+clipboard spawn
+parry ok combo=6 x3
 floor 81
-parry ok combo=10 x4
+parry ok combo=7 x3
+clipboard spawn
 floor 82
-monitor spawn
-parry ok combo=11 x4
+parry ok combo=8 x3
 floor 83
-parry ok combo=12 x5
 floor 84
 gaze sweep
-clipboard spawn
-parry ok combo=13 x5
+phone spawn
 floor 85
-clipboard spawn
+parry ok combo=9 x4
 floor 86
-parry ok combo=14 x5
 floor 87
 floor 88
-airplane spawn
+rival spawn
 floor 89
-parry ok combo=15 x6
+rival wait 530
 gaze warn
 floor 90
-paper spawn
+suitcase spawn
+rival lock stairs
 floor 91
-parry ok combo=16 x6
-clipboard spawn
+parry ok combo=10 x4
+parry ok combo=11 x4
 floor 92
-parry ok combo=17 x6
+suitcase spawn
 floor 93
-clipboard spawn
+parry ok combo=12 x5
 floor 94
 gaze sweep
-parry ok combo=18 x7
-paper spawn
 floor 95
-parry ok combo=19 x7
+rival spawn
 floor 96
-envelope spawn
+rival lock stairs
+parry ok combo=13 x5
+suitcase spawn
 floor 97
-parry ok combo=20 x7
-parry ok combo=21 x8
-phone spawn
+parry ok combo=14 x5
 floor 98
-parry ok combo=22 x8
-parry ok combo=23 x8
+paper spawn
 floor 99
-clipboard spawn
+parry ok combo=15 x6
 gaze warn
-parry ok combo=24 x9
-chair spawn
 floor 100
 finish 100F
-end floor100 100 107760 3 59 594
+end floor100 100 89850 3 52 594
 run endless 4 bot 14400
 floor 2
 floor 3
@@ -850,302 +721,249 @@ paper spawn
 floor 4
 parry ok combo=1 x1
 floor 5
-phone spawn
 floor 6
+phone spawn
 parry ok combo=2 x1
 floor 7
-chair spawn
 floor 8
-heart -1 (attack) hearts=2
+chair spawn
 floor 9
-heart +1 (floor) hearts=3
-stapler spawn
-parry ok combo=1 x1
-stapler return
+chair off
 floor 10
-parry ok combo=2 x1
-envelope spawn
 floor 11
+stapler spawn
 parry ok combo=3 x2
+stapler return
 floor 12
 parry ok combo=4 x2
-parry ok combo=5 x2
-monitor spawn
 floor 13
+envelope spawn
 floor 14
+parry ok combo=5 x2
 parry ok combo=6 x3
-chair spawn
 floor 15
-chair off
-floor 16
-paper spawn
-floor 17
 parry ok combo=7 x3
-floor 18
-stapler spawn
-parry ok combo=8 x3
-stapler return
-floor 19
-parry ok combo=9 x4
 monitor spawn
+floor 16
+parry ok combo=8 x3
+floor 17
+chair spawn
+floor 18
+parry ok combo=9 x4
+floor 19
 floor 20
 promote -> 대리 (20F)
+paper spawn
 floor 21
 parry ok combo=10 x4
-sticky spawn
 floor 22
-parry ok combo=11 x4
-sticky bounce hp=3
-monitor spawn
-parry ok combo=12 x5
-sticky bounce hp=2
-floor 23
-parry ok combo=13 x5
-sticky bounce hp=1
-parry ok combo=14 x5
-clipboard spawn
-floor 24
-parry ok combo=15 x6
-parry ok combo=16 x6
-floor 25
-sticky spawn
-floor 26
-parry ok combo=17 x6
-floor 27
-chair spawn
-parry ok combo=18 x7
-floor 28
-suitcase spawn
-floor 29
-parry ok combo=19 x7
-escalator push
 stapler spawn
-floor 30
-parry ok combo=20 x7
+floor 23
+parry ok combo=11 x4
 stapler return
-floor 31
-parry ok combo=21 x8
-coffee spawn
-cue coffee
-coffee dodged
-floor 32
-sticky spawn
-floor 33
-parry ok combo=22 x8
-sticky bounce hp=4
-floor 34
-paper spawn
-parry ok combo=23 x8
-sticky bounce hp=3
-floor 35
-parry ok combo=24 x9
-parry ok combo=25 x9
-sticky bounce hp=2
-clipboard spawn
-floor 36
-parry ok combo=26 x9
-sticky bounce hp=1
-heart -1 (attack) hearts=2
-floor 37
-heart +1 (floor) hearts=3
-airplane spawn
-parry ok combo=1 x1
-floor 38
-parry ok combo=2 x1
+parry ok combo=12 x5
+floor 24
 monitor spawn
+floor 25
+parry ok combo=13 x5
+floor 26
+sticky spawn
+parry ok combo=14 x5
+sticky bounce hp=3
+floor 27
+parry ok combo=15 x6
+sticky bounce hp=2
+monitor spawn
+floor 28
+parry ok combo=16 x6
+sticky bounce hp=1
+floor 29
+parry ok combo=17 x6
+parry ok combo=18 x7
+escalator push
+clipboard spawn
+floor 30
+parry ok combo=19 x7
+floor 31
+sticky spawn
+parry ok combo=20 x7
+floor 32
+floor 33
+chair spawn
+floor 34
+parry ok combo=21 x8
+floor 35
+suitcase spawn
+floor 36
+parry ok combo=22 x8
+floor 37
+stapler spawn
+floor 38
+parry ok combo=23 x8
+stapler return
+parry ok combo=24 x9
 vanish fall
 heart -1 (vanish) hearts=2
+coffee spawn
 floor 39
 heart +1 (floor) hearts=3
-parry ok combo=1 x1
-suitcase spawn
-floor 40
-promote -> 과장 (40F)
-parry ok combo=2 x1
-stapler spawn
-parry ok combo=3 x2
-stapler return
-floor 41
-stapler spawn
-parry ok combo=4 x2
-floor 42
-parry ok combo=5 x2
-stapler return
-paper spawn
-floor 43
-parry ok combo=6 x3
-parry ok combo=7 x3
-floor 44
-monitor spawn
-floor 45
-clipboard spawn
-parry ok combo=8 x3
-floor 46
-parry ok combo=9 x4
-clipboard spawn
-floor 47
-parry ok combo=10 x4
-suitcase spawn
-floor 48
-parry ok combo=11 x4
-suitcase spawn
-floor 49
-parry ok combo=12 x5
-suitcase spawn
-floor 50
-parry ok combo=13 x5
-envelope spawn
-floor 51
-parry ok combo=14 x5
-parry ok combo=15 x6
-floor 52
-clipboard spawn
-parry ok combo=16 x6
-parry ok combo=17 x6
-rival spawn
-floor 53
-paper spawn
-rival lock stairs
-floor 54
-parry ok combo=18 x7
-parry ok combo=19 x7
-floor 55
-clipboard spawn
-floor 56
-parry ok combo=20 x7
-envelope spawn
-floor 57
-parry ok combo=21 x8
-suitcase spawn
-parry ok combo=22 x8
-parry ok combo=23 x8
-floor 58
-sticky spawn
-parry ok combo=24 x9
-floor 59
-parry ok combo=25 x9
-sticky bounce hp=2
-paper spawn
-parry ok combo=26 x9
-sticky bounce hp=1
-floor 60
-promote -> 간부 (60F)
-heart -1 (attack) hearts=2
-chair spawn
-parry ok combo=1 x1
-parry ok combo=2 x1
-floor 61
-heart +1 (floor) hearts=3
-gaze start
-gaze warn
-stapler spawn
-paper spawn
-parry ok combo=3 x2
-stapler return
-floor 62
-parry ok combo=4 x2
-parry ok combo=5 x2
-rival spawn
-floor 63
-envelope spawn
-rival lock stairs
-floor 64
-parry ok combo=6 x3
-parry ok combo=7 x3
-envelope spawn
-floor 65
-parry ok combo=8 x3
-gaze sweep
-parry ok combo=9 x4
-parry ok combo=10 x4
-sticky spawn
-parry ok combo=11 x4
-floor 66
-parry ok combo=12 x5
-parry ok combo=13 x5
-sticky bounce hp=2
-coffee spawn
-floor 67
-cue coffee
-parry ok combo=14 x5
-sticky bounce hp=1
-coffee parried
-heart -1 (coffee) hearts=2
-stapler spawn
-floor 68
-heart +1 (floor) hearts=3
-parry ok combo=1 x1
-chair spawn
-parry ok combo=2 x1
-stapler return
-parry ok combo=3 x2
-floor 69
-parry ok combo=4 x2
-paper spawn
-floor 70
-parry ok combo=5 x2
-paper spawn
-gaze warn
-floor 71
-parry ok combo=6 x3
-coffee spawn
-floor 72
 cue coffee
 coffee dodged
+floor 40
+promote -> 과장 (40F)
+sticky spawn
+floor 41
+parry ok combo=1 x1
+sticky bounce hp=4
+floor 42
+paper spawn
+parry ok combo=2 x1
+sticky bounce hp=3
+parry ok combo=3 x2
+floor 43
+heart -1 (attack) hearts=2
+clipboard spawn
+floor 44
+heart +1 (floor) hearts=3
+parry ok combo=1 x1
+floor 45
 airplane spawn
-envelope spawn
-floor 73
-parry ok combo=7 x3
-rival spawn
-parry ok combo=8 x3
-floor 74
-parry ok combo=9 x4
-parry ok combo=10 x4
+floor 46
+parry ok combo=2 x1
+floor 47
+monitor spawn
+floor 48
+parry ok combo=3 x2
 suitcase spawn
-rival wait 442
+floor 49
+parry ok combo=4 x2
+stapler spawn
+floor 50
+parry ok combo=5 x2
+stapler return
+stapler spawn
+floor 51
+parry ok combo=6 x3
+parry ok combo=7 x3
+stapler return
+floor 52
+paper spawn
+parry ok combo=8 x3
+parry ok combo=9 x4
+floor 53
+monitor spawn
+floor 54
+clipboard spawn
+floor 55
+parry ok combo=10 x4
+parry ok combo=11 x4
+floor 56
+clipboard spawn
+floor 57
+parry ok combo=12 x5
+suitcase spawn
+floor 58
+parry ok combo=13 x5
+floor 59
+suitcase spawn
+parry ok combo=14 x5
+floor 60
+promote -> 간부 (60F)
+suitcase spawn
+floor 61
+gaze start
+gaze warn
+parry ok combo=15 x6
+floor 62
+envelope spawn
+parry ok combo=16 x6
+floor 63
+parry ok combo=17 x6
+clipboard spawn
+parry ok combo=18 x7
+floor 64
+parry ok combo=19 x7
+rival spawn
+floor 65
+gaze sweep
+rival gaze
+paper spawn
+floor 66
+parry ok combo=20 x7
+floor 67
+clipboard spawn
+floor 68
+parry ok combo=21 x8
+envelope spawn
+floor 69
+parry ok combo=22 x8
+parry ok combo=23 x8
+floor 70
+suitcase spawn
+parry ok combo=24 x9
+gaze warn
+parry ok combo=25 x9
+floor 71
+sticky spawn
+parry ok combo=26 x9
+sticky bounce hp=2
+floor 72
+paper spawn
+parry ok combo=27 x10
+sticky bounce hp=1
+floor 73
+parry ok combo=28 x10
+chair spawn
+parry ok combo=29 x10
+floor 74
+chair off
+stapler spawn
 gaze sweep
 floor 75
-rival fall cracked
-rival spawn
-parry ok combo=11 x4
+parry ok combo=30 x10
+stapler return
+paper spawn
+parry ok combo=31 x10
 floor 76
-clipboard spawn
-rival lock stairs
-parry ok combo=12 x5
-floor 77
-chair spawn
-parry ok combo=13 x5
-parry ok combo=14 x5
-floor 78
+parry ok combo=32 x10
 rival spawn
-floor 79
-envelope spawn
+floor 77
 rival lock stairs
-parry ok combo=15 x6
+floor 78
+parry ok combo=33 x10
+envelope spawn
+parry ok combo=34 x10
+floor 79
+parry ok combo=35 x10
+envelope spawn
+parry ok combo=36 x10
 floor 80
 promote -> CEO (80F)
-parry ok combo=16 x6
-suitcase spawn
+parry ok combo=37 x10
 gaze warn
-parry ok combo=17 x6
-parry ok combo=18 x7
+sticky spawn
+parry ok combo=38 x10
+parry ok combo=39 x10
 floor 81
-parry ok combo=19 x7
-airplane spawn
+parry ok combo=40 x10
+sticky bounce hp=2
+coffee spawn
 vanish fall
 heart -1 (vanish) hearts=2
 vanish fall
 heart -1 (vanish) hearts=1
+parry ok combo=1 x1
+sticky bounce hp=1
 vanish fall
 heart -1 (vanish) hearts=0
 gameover hearts
-end hearts 81 70460 0 89 483
+end hearts 81 80650 0 68 483
 run practice 5 bot 3600
 stapler spawn
 parry ok combo=1 x1
 stapler return
-clipboard spawn
 parry ok combo=2 x1
+clipboard spawn
 parry ok combo=3 x2
 monitor spawn
 parry ok combo=4 x2
@@ -1156,12 +974,12 @@ parry ok combo=6 x3
 envelope spawn
 parry ok combo=7 x3
 parry ok combo=8 x3
-stapler spawn
 parry ok combo=9 x4
+stapler spawn
 parry ok combo=10 x4
 stapler return
-airplane spawn
 parry ok combo=11 x4
+airplane spawn
 parry ok combo=12 x5
 clipboard spawn
 parry ok combo=13 x5
@@ -1195,8 +1013,8 @@ parry ok combo=25 x9
 stapler spawn
 parry ok combo=26 x9
 stapler return
-clipboard spawn
 parry ok combo=27 x10
+clipboard spawn
 parry ok combo=28 x10
 coffee spawn
 cue coffee
@@ -1204,27 +1022,7 @@ coffee dodged
 clipboard spawn
 parry ok combo=29 x10
 phone spawn
-parry ok combo=30 x10
-envelope spawn
-parry ok combo=31 x10
-parry ok combo=32 x10
-stapler spawn
-parry ok combo=33 x10
-parry ok combo=34 x10
-stapler return
-phone spawn
-parry ok combo=35 x10
-parry ok combo=36 x10
-phone spawn
-parry ok combo=37 x10
-clipboard spawn
-parry ok combo=38 x10
-suitcase spawn
-parry ok combo=39 x10
-phone spawn
-parry ok combo=40 x10
-stapler spawn
-end - 11 13700 3 40 60
+end - 11 8200 3 29 60
 run normal 6 climb 7200
 floor 2
 clipboard spawn
@@ -1233,126 +1031,98 @@ heart -1 (attack) hearts=2
 floor 4
 heart +1 (floor) hearts=3
 clipboard spawn
-heart -1 (attack) hearts=2
 floor 5
-heart +1 (floor) hearts=3
-clipboard spawn
 heart -1 (attack) hearts=2
 floor 6
 heart +1 (floor) hearts=3
-floor 7
 clipboard spawn
 heart -1 (attack) hearts=2
-floor 8
+floor 7
 heart +1 (floor) hearts=3
+floor 8
 clipboard spawn
 heart -1 (attack) hearts=2
 floor 9
 heart +1 (floor) hearts=3
-clipboard spawn
 floor 10
-heart -1 (attack) hearts=2
 clipboard spawn
+heart -1 (attack) hearts=2
 floor 11
 heart +1 (floor) hearts=3
-heart -1 (attack) hearts=2
+rival spawn
 floor 12
-heart +1 (floor) hearts=3
-clipboard spawn
+rival lock stairs
 heart -1 (attack) hearts=2
+clipboard spawn
 floor 13
 heart +1 (floor) hearts=3
-coffee spawn
-cue coffee
-coffee dodged
-floor 14
-coffee spawn
-cue coffee
-coffee dodged
-floor 15
-rival spawn
-floor 16
-rival lock stairs
-clipboard spawn
 heart -1 (attack) hearts=2
-heart -1 (attack) hearts=1
+floor 14
+heart +1 (floor) hearts=3
+clipboard spawn
+floor 15
+heart -1 (attack) hearts=2
+floor 16
+heart +1 (floor) hearts=3
+stapler spawn
+heart -1 (attack) hearts=2
 floor 17
-heart +1 (floor) hearts=2
-rival spawn
+heart +1 (floor) hearts=3
+stapler spawn
+heart -1 (attack) hearts=2
 floor 18
 heart +1 (floor) hearts=3
-rival lock stairs
 rival spawn
-heart -1 (attack) hearts=2
-rival lock stairs
 floor 19
-heart +1 (floor) hearts=3
-heart -1 (attack) hearts=2
-rival spawn
-stapler spawn
 rival lock stairs
-heart -1 (attack) hearts=1
+heart -1 (attack) hearts=2
+clipboard spawn
 floor 20
-heart +1 (floor) hearts=2
+heart +1 (floor) hearts=3
 promote -> 대리 (20F)
 heart -1 (attack) hearts=2
-rival spawn
+coffee spawn
 floor 21
 heart +1 (floor) hearts=3
-rival spawn
-rival lock stairs
-heart -1 (attack) hearts=2
-rival lock stairs
+cue coffee
+coffee dodged
+monitor spawn
 floor 22
-heart +1 (floor) hearts=3
 heart -1 (attack) hearts=2
-rival spawn
 floor 23
 heart +1 (floor) hearts=3
-rival lock stairs
-heart -1 (attack) hearts=2
-clipboard spawn
 floor 24
-heart +1 (floor) hearts=3
-heart -1 (attack) hearts=2
+monitor spawn
 floor 25
-heart +1 (floor) hearts=3
-envelope spawn
-envelope miss 0
-heart -1 (attack) hearts=2
-floor 26
-heart +1 (floor) hearts=3
-envelope miss 1
-heart -1 (attack) hearts=2
-envelope miss 2
-heart -1 (attack) hearts=1
-monitor spawn
-floor 27
-heart +1 (floor) hearts=2
-heart -1 (attack) hearts=1
-monitor spawn
-floor 28
-heart +1 (floor) hearts=2
-heart -1 (attack) hearts=1
-floor 29
-heart +1 (floor) hearts=2
-rival spawn
-floor 30
-heart +1 (floor) hearts=3
-rival lock stairs
-heart -1 (attack) hearts=2
-clipboard spawn
-floor 31
-heart +1 (floor) hearts=3
 heart -1 (attack) hearts=2
 airplane spawn
-floor 32
+floor 26
 heart +1 (floor) hearts=3
 airplane miss 0
 heart -1 (attack) hearts=2
+floor 27
+heart +1 (floor) hearts=3
+rival spawn
+floor 28
+rival lock stairs
+heart -1 (attack) hearts=2
+floor 29
+heart +1 (floor) hearts=3
+rival spawn
+rival lock stairs
+floor 30
+heart -1 (attack) hearts=2
+rival spawn
+floor 31
+heart +1 (floor) hearts=3
+rival lock stairs
+heart -1 (attack) hearts=2
+floor 32
+heart +1 (floor) hearts=3
+clipboard spawn
 shock hit
 gameover shock
-end shock 32 4990 2 0 189
+end shock 32 4990 3 0 189
 run endless 7 climb 7200
 floor 2
 clipboard spawn
@@ -1361,23 +1131,19 @@ heart -1 (attack) hearts=2
 floor 4
 heart +1 (floor) hearts=3
 coffee spawn
+floor 5
 cue coffee
 coffee dodged
-floor 5
-phone spawn
 floor 6
-heart -1 (attack) hearts=2
 phone spawn
 floor 7
-heart +1 (floor) hearts=3
 heart -1 (attack) hearts=2
-coffee spawn
 floor 8
 heart +1 (floor) hearts=3
-cue coffee
-coffee dodged
-floor 9
 phone spawn
+heart -1 (attack) hearts=2
+floor 9
+heart +1 (floor) hearts=3
 shock hit
 gameover shock
 end shock 9 1290 3 0 49
@@ -1386,10 +1152,8 @@ clipboard spawn
 heart -1 (attack) hearts=2
 clipboard spawn
 heart -1 (attack) hearts=1
-clipboard spawn
-heart -1 (attack) hearts=0
-gameover hearts
-end hearts 1 0 0 0 0
+gameover days
+end days 1 0 1 0 0
 run normal 9 wrong 1800
 wrong direction
 heart -1 (wrong) hearts=2

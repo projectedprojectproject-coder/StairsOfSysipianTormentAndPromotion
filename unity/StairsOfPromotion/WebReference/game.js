@@ -86,6 +86,7 @@ const CONFIG = {
   drainStart: 1.0,         // 기획서 미정: 1층 일수 감소 배속
   normalTileShare: 0.71,  // 결정(2026-12-03): 보통 모드의 계단 장애물 칸(금 간 · 젖은 · 에스컬레이터 · 사라지는 · 거꾸로)을 모두 합쳐 25% 줄인다 (1~100층 194칸 → 145칸, 종류끼리 겹치지 않게 빼는 순서 때문에 비율은 0.71)
   normalAttackEase: 1.15, // 결정(2026-12-03): 보통 모드를 조금 쉽게 — 공격 평균 간격 ×1.15
+  attackRate: 0.75,       // 결정(2026-12-14): 날아오는 장애물을 모든 모드에서 25% 줄인다 — 공격 횟수 ×0.75 (평균 간격 ÷0.75)
   normalDrainEnd: 1.2,    // 결정(2026-12-03): 보통 모드 구간 끝 일수 감소 배속 (무한 · 연습은 drainEnd)
   drainEnd: 1.35,          // 기획서 미정: 구간(20층) 끝 일수 감소 배속 (구간마다 1층 값부터 다시 증가)
   attackIntervalStart: 2.4,// 기획서 미정: 구간 첫 층 공격 평균 간격(초)
@@ -614,7 +615,7 @@ function diffT(r) {   // 보통은 20층 구간마다, 무한은 60층에 걸쳐
 }   // 승급 구간(20층)마다 다시 쉬워진다
 function drainMult(r) { return lerp(CONFIG.drainStart, r.mode === 'normal' ? CONFIG.normalDrainEnd : CONFIG.drainEnd, diffT(r)); }
 function attackInterval(r) {
-  const base = lerp(CONFIG.attackIntervalStart, CONFIG.attackIntervalEnd, diffT(r)) * (r.mode === 'normal' ? CONFIG.normalAttackEase : 1);
+  const base = lerp(CONFIG.attackIntervalStart, CONFIG.attackIntervalEnd, diffT(r)) * (r.mode === 'normal' ? CONFIG.normalAttackEase : 1) / CONFIG.attackRate;
   return base * (1 + (r.rng() * 2 - 1) * CONFIG.attackJitter);
 }
 function addText(s, x, y, color) { run.texts.push({ s: s, x: x, y: y, t: 0, color: color || PAL.text }); }
@@ -2050,18 +2051,26 @@ function drawAirplanes(p, px, py) {   // px, py: 정해진 자리   // 종이비
 function plate(x, y, w, h) {   // 05-3 컨셉의 이중 테두리 명판
   rect(x, y, w, h, PAL.bg, 0.92); frameRect(x, y, w, h, '#9AA0A8'); frameRect(x + 2, y + 2, w - 4, h - 4, '#5A5F66');
 }
-function drawKeyCap(x, y, idx, iconName, label) {
+function drawKeyCap(x, y, idx, iconName) {
+  const action = ['stepL', 'stepR', 'parryL', 'parryR'][idx], code = KEYS[action], key = keyName(code), changed = code !== KEY_DEFAULTS[action];
   const lit = time < padUntil[idx] || (idx >= 2 && !demo && screen === 'play' && run && run.held[idx - 2]);   // 누르고 있는 막기 키도 켠다
   rect(x - 1, y - 1, 20, 20, '#121317', 0.92);                          // 컨셉 키 아이콘: 짙은 바깥 테두리
   rect(x, y, 18, 18, lit ? PAL.green : '#2B2E35');
   frameRect(x + 1, y + 1, 16, 16, lit ? PAL.text : '#C9CCD1');          // 밝은 안쪽 테두리
-  const drawn = { shield_q: 'Q', shield_e: 'E' }[iconName], swapped = drawn && drawn !== label;   // 방패 그림에는 Q·E가 그려져 있어, 키를 바꾸면 그림 대신 '막기'
-  if (swapped) txt('막기', x + 9, y + 7, { align: 'center', base: 'middle', size: 6, bold: true, color: lit ? PAL.bg : PAL.text, shadow: false, fit: 14 });
-  const ok = swapped || drawSprite('hud_icons', 'default', iconName, time, x + 3, y + 3, { anchor: 'tl', dw: 12, dh: 12, nofb: true });
-  if (!ok) txt(label, x + 9, y + 9, { align: 'center', base: 'middle', size: 9, bold: true, color: lit ? PAL.bg : PAL.text, shadow: false });
-  const tw = label.length > 1 ? 19 : 7;                                  // 긴 키 이름(Space 등)은 딱지를 넓게
-  rect(x + 19 - tw, y + 12, tw + 2, 8, '#121317'); rect(x + 20 - tw, y + 13, tw, 6, '#C24A64');   // 오른쪽 아래 빨간 딱지: 키 이름
-  txt(label, x + 20 - tw / 2, y + 16, { fit: label.length > 1 ? tw - 2 : 0, align: 'center', base: 'middle', size: 5, bold: true, color: '#FFFFFF', shadow: false });
+  if (changed) {   // 바꾼 키: 버튼 가운데에 새 키 이름을 크게, 아래 딱지에는 하는 일 (그림에는 처음 키가 그려져 있어 쓰지 않는다)
+    const o = { align: 'center', base: 'middle', bold: true, color: lit ? PAL.bg : PAL.text, shadow: false, fit: 13 };
+    const w = key.split(' ');
+    if (w.length > 1) { txt(w[0], x + 9, y + 5, Object.assign(o, { size: 5 })); txt(w[1], x + 9, y + 10, o); }   // L Shift 등은 두 줄
+    else txt(key, x + 9, y + 8, Object.assign(o, { size: key.length > 2 ? 6 : 9 }));
+    rect(x, y + 13, 18, 7, '#121317'); rect(x + 1, y + 14, 16, 5, '#C24A64');
+    if (idx < 2) for (let k = 0; k < 3; k++) rect(x + (idx ? 10 - k : 7 + k), y + 16 - k, 1, 1 + 2 * k, '#FFFFFF');   // 오르기: 화살촉
+    else txt('막기', x + 9, y + 17, { align: 'center', base: 'middle', size: 5, bold: true, color: '#FFFFFF', shadow: false, fit: 15 });
+    return;
+  }
+  const ok = drawSprite('hud_icons', 'default', iconName, time, x + 3, y + 3, { anchor: 'tl', dw: 12, dh: 12, nofb: true });
+  if (!ok) txt(key, x + 9, y + 9, { align: 'center', base: 'middle', size: 9, bold: true, color: lit ? PAL.bg : PAL.text, shadow: false });
+  rect(x + 12, y + 12, 9, 8, '#121317'); rect(x + 13, y + 13, 7, 6, '#C24A64');   // 오른쪽 아래 빨간 딱지: 키 이름
+  txt(key, x + 16.5, y + 16, { align: 'center', base: 'middle', size: 5, bold: true, color: '#FFFFFF', shadow: false });
 }
 function drawHud() {
   const r = run;
@@ -2092,10 +2101,10 @@ function drawHud() {
     txtO(T('점수 ×') + r.mult, 160, 21, { align: 'center', size: 6, bold: true, color: r.mult >= CONFIG.maxMult ? '#FF8A7A' : '#E8E6DF' });
   }
   // 4 조작 키 (아래 가운데)
-  drawKeyCap(114, 158, 0, 'arrow_left', keyName(KEYS.stepL));
-  drawKeyCap(136, 158, 1, 'arrow_right', keyName(KEYS.stepR));
-  drawKeyCap(166, 158, 2, 'shield_q', keyName(KEYS.parryL));
-  drawKeyCap(188, 158, 3, 'shield_e', keyName(KEYS.parryR));
+  drawKeyCap(114, 158, 0, 'arrow_left');
+  drawKeyCap(136, 158, 1, 'arrow_right');
+  drawKeyCap(166, 158, 2, 'shield_q');
+  drawKeyCap(188, 158, 3, 'shield_e');
 }
 function drawPlay() {
   const r = run;
@@ -2295,7 +2304,7 @@ function drawDemo() {
   txt(sc.name, 160, 4, { align: 'center', size: 11, bold: true, color: '#E3B65C' });
   const howL = wrapLines(KT(sc.how), 308, { size: 6 });
   howL.forEach(function (l, i) { txt(l, 160, howL.length > 1 ? 18 + i * 8 : 22, { align: 'center', size: 6, maxW: 312 }); });
-  for (let i = 0; i < 4; i++) drawKeyCap(DEMO_KEY_X[i], 158, i, ['arrow_left', 'arrow_right', 'shield_q', 'shield_e'][i], keyName(KEYS[['stepL', 'stepR', 'parryL', 'parryR'][i]]));
+  for (let i = 0; i < 4; i++) drawKeyCap(DEMO_KEY_X[i], 158, i, ['arrow_left', 'arrow_right', 'shield_q', 'shield_e'][i]);
   if (time < d.nowUntil) {                                          // 지금 누른 키
     const kx = DEMO_KEY_X[d.nowKey] + 9;
     txtO(d.nowText, kx, 134, { align: 'center', base: 'middle', size: 7, bold: true, color: '#F2C46A' });   // 층 표시와 겹치지 않게 위로
