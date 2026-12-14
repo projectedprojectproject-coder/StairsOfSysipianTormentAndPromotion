@@ -157,8 +157,15 @@ namespace Stairs.Game
             foreach (var c in sh.cap)
             {
                 if (t < c.t0 || t > c.t1) continue;   // 자막은 말과 설명만 (소리 효과는 글자로 쓰지 않는다)
-                int n = Math.Min(c.text.Length, (int)Math.Floor((t - c.t0) * 26) + 1);
-                Txt(c.text.Substring(0, n), 160, 167, T(8, "center", "middle", bold: c.kind == "s", color: Hex(c.kind == "s" ? "#F2C46A" : "#E8E6DF")));
+                var capO = MaxW(312, T(8, "center", "middle", bold: c.kind == "s", color: Hex(c.kind == "s" ? "#F2C46A" : "#E8E6DF")));
+                var lines = WrapLines(Tr(c.text), 304, capO); int total = 0; foreach (var l in lines) total += l.Length;
+                double rate = lang == "ko" ? 26 : Math.Max(26, total / ((c.t1 - c.t0) * 0.6));   // 긴 말은 더 빨리 써서 자막 시간 안에 다 보이게
+                int n = Math.Min(total, (int)Math.Floor((t - c.t0) * rate) + 1);
+                for (int i = 0; i < lines.Length; i++)
+                {
+                    int m = Math.Min(lines[i].Length, Math.Max(0, n)); n -= lines[i].Length;
+                    if (m > 0) Txt(lines[i].Substring(0, m), 160, lines.Length > 1 ? 162 + i * 10 : 167, capO);
+                }
             }
             Txt("Enter · 건너뛰기", 314, 4, T(6, "right", color: Hex("#6E737A"), shadow: false));
         }
@@ -169,7 +176,7 @@ namespace Stairs.Game
             double k = Clamp((t - 0.25) / 0.3, 0, 1), sc = kind == "go" ? 1 + (1 - CsEase("b", Clamp(t / 0.25, 0, 1))) * 1.2 : 1 + (1 - CsEase("b", k)) * 1.0;
             if (kind == "title" && t < 0.25) return;
             cv.Save(); cv.Translate(160, kind == "go" ? 88 : 80); cv.Scale((float)sc, (float)sc);
-            TxtO(kind == "go" ? "업무 시작!" : "승급의 계단", 0, 0, T(kind == "go" ? 22 : 24, "center", "middle", bold: true, color: kind == "go" ? Hex("#F2C46A") : PalText));
+            TxtO(kind == "go" ? "업무 시작!" : "승급의 계단", 0, 0, MaxW(296, T(kind == "go" ? 22 : 24, "center", "middle", bold: true, color: kind == "go" ? Hex("#F2C46A") : PalText)));
             cv.Restore();
             if (kind == "title")
             {

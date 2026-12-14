@@ -4,7 +4,7 @@
 //            한 줄씩 옮긴 것. WebCanvas가 웹 캔버스(rect/txt/drawSprite/drawImg, save/translate/rotate)를 흉내 낸다.
 //   입력·메뉴·소리 → getButtons/keydown/mousedown/syncAudio를 옮긴 것.
 // 빈 씬에 GameObject 하나를 만들고 이 컴포넌트를 붙이면 된다 (Stairs > Create Game Scene).
-// 명령줄: -seed N (웹 ?seed=N), -bot (웹 ?bot=1), -mute (웹 ?mute=1).
+// 명령줄: -seed N (웹 ?seed=N), -bot (웹 ?bot=1), -mute (웹 ?mute=1), -lang ko|en|zh (웹 ?lang=).
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -153,6 +153,7 @@ namespace Stairs.Game
             var bold = uiFontBold ? uiFontBold : Resources.Load<Font>("Fonts/NotoSansKR-Bold");
             if (!font) { font = Font.CreateDynamicFontFromOSFont(new[] { "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans CJK KR" }, 16); bold = null; }
             cv = new WebCanvas(font, bold);
+            fontRegular = font; fontBoldFile = bold; InitLang();
             Camera.onPostRender += OnCamPostRender;
             Resize();
             cv.Warm("0123456789FDx×-+·.,:()→∞%#!?/ ", new[] { 5, 6, 7, 8, 9, 10, 11, 12, 13, 16, 18, 26 });
@@ -295,13 +296,22 @@ namespace Stairs.Game
         public void OpenHelp() { helpOpen = true; focus = 0; }
         public void CloseHelp() { helpOpen = false; focus = 0; }
         public string ShareResult() => DoShare();
+        public void GoTitle() => ToTitle();
+        public void PressButton(string id) { var b = GetButtons().Find(x => x.id == id); if (b != null) b.fn(); }
+        /// <summary>자동 점검용: 기록에 남기지 않고 결과 화면만 보여 준다.</summary>
+        public void ShowSampleResult(bool promoted)
+        {
+            result = new RunResult { promoted = promoted, mode = promoted ? GameMode.Normal : GameMode.Endless, floor = promoted ? 100 : 37, rankIdx = promoted ? 4 : 1, score = 22345, maxCombo = 30, maxMult = 5, cause = promoted ? null : "hearts", tip = "stapler", newBest = true };
+            resultTaunt = promoted ? null : Taunts[17];
+            settingsOpen = false; helpOpen = false; CloseKeys(); screen = Screen.Result; focus = 0; resultT0 = time; resultStamped = false;
+        }
         void Toast(string s) { toastText = s; toastUntil = time + 2.5; }
         void ToTitle() { screen = Screen.Title; focus = 0; settingsOpen = false; helpOpen = false; CloseKeys(); }
 
         // ================================================================ 버튼 (웹 btn/getButtons/activate)
         sealed class Btn
         {
-            public string id, label, tone, icon; public float x, y, w, h; public int size; public Action fn; public bool off;
+            public string id, label, tone, icon; public float x, y, w, h; public int size; public Action fn; public bool off, lang;
         }
         static Btn Off(Btn b, bool off) { b.off = off; return b; }
         static Btn B(string id, string label, float x, float y, float w, float h, Action fn, int size = 0) => new Btn { id = id, label = label, x = x, y = y, w = w, h = h, fn = fn, size = size };
@@ -330,6 +340,7 @@ namespace Stairs.Game
                     B("help", "보기", 170, 96, 42, 14, OpenHelp), B("keys", "키 변경", 216, 96, 42, 14, OpenKeys),
                     B("demo", "보기", 170, 114, 88, 14, () => OpenDemo("climb")),   // 장애물 보기 (장애물마다 대처법 장면)
                     B("close", "닫기", 110, 144, 100, 16, CloseSettings),
+                    LangBtn(250, 17, 16, 13),   // 언어 (설정 창 제목 옆)
                 };
             }
             switch (screen)
@@ -337,11 +348,11 @@ namespace Stairs.Game
                 case Screen.Title:
                     var start = B("start", "시작하기", 122, 98, 76, 18, () => { screen = Screen.Lobby; focus = 0; }, 10); start.tone = "red";
                     var gear = B("settings", "", 298, 4, 18, 18, OpenSettings); gear.icon = "gear";
-                    return new List<Btn> { start, gear };
+                    return new List<Btn> { start, gear, LangBtn(278, 4, 18, 18) };   // 언어는 설정 옆
                 case Screen.Lobby:
                     var work = B("work", "업무 시작", 104, 150, 112, 18, () => StartNormal(), 10); work.tone = "red";   // 05-2 요소 4 (ESC: 타이틀로)
                     var lobbyGear = B("settings", "", 226, 5, 18, 18, OpenSettings); lobbyGear.icon = "gear";   // 설정 (층 명판과 D-30 사이)
-                    return new List<Btn> { work, B("endless", "무한 모드", 224, 150, 84, 18, () => StartRun(GameMode.Endless), 8), B("practice", "연습 모드", 12, 150, 84, 18, () => StartRun(GameMode.Practice), 8), lobbyGear };
+                    return new List<Btn> { work, B("endless", "무한 모드", 224, 150, 84, 18, () => StartRun(GameMode.Endless), 8), B("practice", "연습 모드", 12, 150, 84, 18, () => StartRun(GameMode.Practice), 8), lobbyGear, LangBtn(206, 5, 18, 18) };
                 case Screen.Pause:
                     return new List<Btn>
                     {
@@ -349,11 +360,12 @@ namespace Stairs.Game
                         B("help", "조작법", 100, 84, 120, 14, OpenHelp),
                         B("settings", "설정", 100, 102, 120, 14, OpenSettings),
                         B("main", "메인으로", 100, 120, 120, 14, () => { Debug.Log("[stairs] quit to title"); ToTitle(); }),
+                        LangBtn(222, 102, 16, 14),
                     };
                 case Screen.Result:
                     var again = B("again", result != null && result.promoted ? "1층부터 다시" : "다시 하기", 63, 155, 62, 16, () => { if (result == null || result.mode == GameMode.Normal) StartNormal(); else StartRun(result.mode); }, 8); again.tone = "red";   // 05-5 요소 5
                     var resultGear = B("settings", "", 298, 4, 18, 18, OpenSettings); resultGear.icon = "gear";   // 설정 (장애물 보기도 여기서)
-                    return new List<Btn> { again, B("share", "기록 공유", 129, 155, 62, 16, () => DoShare(), 8), B("lobby", "로비로", 195, 155, 62, 16, () => { screen = Screen.Lobby; focus = 0; }, 8), resultGear };   // 요소 2, 로비로 돌아가기 (ESC와 같다)
+                    return new List<Btn> { again, B("share", "기록 공유", 129, 155, 62, 16, () => DoShare(), 8), B("lobby", "로비로", 195, 155, 62, 16, () => { screen = Screen.Lobby; focus = 0; }, 8), resultGear, LangBtn(278, 4, 18, 18) };   // 요소 2, 로비로 돌아가기 (ESC와 같다)
             }
             return new List<Btn>();
         }
@@ -455,13 +467,14 @@ namespace Stairs.Game
         void FrameRect(double x, double y, double w, double h, Color c) => cv.FrameRect((float)x, (float)y, (float)w, (float)h, c);
         void FrameRect(double x, double y, double w, double h, string c) => FrameRect(x, y, w, h, Hex(c));
 
-        struct TO { public int size; public bool bold, noShadow; public WebCanvas.Align align; public WebCanvas.Base bas; public Color? color; }
+        struct TO { public float maxW, fit; public int size; public bool bold, noShadow; public WebCanvas.Align align; public WebCanvas.Base bas; public Color? color; }
         static TO T(int size, string align = "left", string bas = "top", bool bold = false, Color? color = null, bool shadow = true) => new TO
         {
             size = size, bold = bold, noShadow = !shadow, color = color,
             align = align == "center" ? WebCanvas.Align.Center : align == "right" ? WebCanvas.Align.Right : WebCanvas.Align.Left,
             bas = bas == "middle" ? WebCanvas.Base.Middle : WebCanvas.Base.Top,
         };
+        static TO MaxW(float w, TO o) { o.maxW = w; return o; }   // 웹 txt의 maxW
         void TxtO(string s, double x, double y, TO o)
         {   // 테두리 글자 (웹 txtO): 짙은 1px 테두리
             var d = o; d.noShadow = true; d.color = Hex("#0E0F12");
@@ -470,8 +483,21 @@ namespace Stairs.Game
         }
         void Txt(string s, double x, double y, TO o)
         {
+            s = Tr(s);
             float rx = JsRound(x), ry = JsRound(y);
-            int size = o.size > 0 ? o.size : 8;
+            int size = TextSize(s, o);
+            // 영어·중국어는 글자 길이가 달라 칸(또는 화면) 밖으로 나가지 않게 가로로 줄인다 (한국어는 그대로). fit은 언어와 상관없이
+            float mw = o.fit;
+            if (mw <= 0 && lang != "ko") mw = o.maxW > 0 ? o.maxW : o.align == WebCanvas.Align.Center ? 2 * Mathf.Min(rx, W - rx) - 4 : o.align == WebCanvas.Align.Right ? rx - 2 : W - rx - 2;
+            float tw = mw > 0 ? cv.Measure(s, size, o.bold) : 0;
+            if (tw > mw && mw > 0)
+            {
+                cv.Save(); cv.Translate(rx, 0); cv.Scale(mw / tw, 1);
+                if (!o.noShadow) cv.FillText(s, tw / mw, ry + 1, size, o.bold, o.align, o.bas, PalBg);
+                cv.FillText(s, 0, ry, size, o.bold, o.align, o.bas, o.color ?? PalText);
+                cv.Restore();
+                return;
+            }
             if (!o.noShadow) cv.FillText(s, rx + 1, ry + 1, size, o.bold, o.align, o.bas, PalBg);
             cv.FillText(s, rx, ry, size, o.bold, o.align, o.bas, o.color ?? PalText);
         }
@@ -550,6 +576,13 @@ namespace Stairs.Game
             for (int i = 0; i < bs.Count; i++)
             {
                 var b = bs[i]; bool f = i == focus;
+                if (b.lang)   // 언어 버튼: 톱니바퀴 버튼과 같은 모양, 글자는 지금 언어
+                {
+                    Rect(b.x, b.y, b.w, b.h, PalBg, f ? 0.9 : 0.6);
+                    FrameRect(b.x, b.y, b.w, b.h, f ? PalText : PalGray);
+                    Txt(b.label, b.x + b.w / 2, b.y + b.h / 2 + 0.5, MaxW(b.w - 2, T(7, "center", "middle", true)));
+                    continue;
+                }
                 if (b.icon != null)   // 아이콘만 있는 버튼 (타이틀의 톱니바퀴)
                 {
                     Rect(b.x, b.y, b.w, b.h, PalBg, f ? 0.9 : 0.6);
@@ -562,7 +595,7 @@ namespace Stairs.Game
                 Rect(b.x, b.y, b.w, b.h, red ? (f ? Hex("#B84545") : PalRed) : b.off ? Hex("#4A4E55") : (f ? PalGreen : PalGray));   // 꺼짐은 고른 때도 회색
                 FrameRect(b.x, b.y, b.w, b.h, f ? PalText : PalBg);
                 if (red) FrameRect(b.x + 1, b.y + 1, b.w - 2, b.h - 2, "#6E2626");
-                Txt(b.label, b.x + b.w / 2, b.y + b.h / 2 + 0.5, T(b.size > 0 ? b.size : 8, "center", "middle", false, b.off ? Hex("#E8E6DF") : f && !red ? PalBg : PalText, !f || red));
+                Txt(b.label, b.x + b.w / 2, b.y + b.h / 2 + 0.5, MaxW(b.w - 4, T(b.size > 0 ? b.size : 8, "center", "middle", false, b.off ? Hex("#E8E6DF") : f && !red ? PalBg : PalText, !f || red)));
             }
         }
         void DrawHeart(double x, double y, bool full)
@@ -605,6 +638,7 @@ namespace Stairs.Game
                 double iw = lg.rect.width, ih = lg.rect.height;
                 double s = Math.Min(1.0 / PX, Math.Min(280 / iw, 70 / ih));
                 cv.DrawImage(lg, JsRound((W - iw * s) / 2), 34, (float)(iw * s), (float)(ih * s));   // 05-1 컨셉: 본사 앞 가운데 명판
+                if (lang != "ko") TxtO("승급의 계단", 160, 34 + ih * s + 5, MaxW(260, T(9, "center", bold: true, color: Hex("#F2C46A"))));   // 로고 그림은 한국어라 아래에 그 언어 이름
             }
             else
             {
@@ -633,7 +667,7 @@ namespace Stairs.Game
             {
                 double yy = y + 73 + i * 11;
                 Txt(rows[i, 0], x + 5, yy, T(5, bold: true, color: Hex("#2A2C31"), shadow: false));
-                Txt(rows[i, 1], x + (rows[i, 0].Length > 5 ? 44 : 28), yy, T(5, color: PalGray, shadow: false));
+                Txt(rows[i, 1], x + (rows[i, 0].Length > 5 ? 44 : 28), yy, MaxW(71 - (rows[i, 0].Length > 5 ? 44 : 28), T(5, color: PalGray, shadow: false)));
                 Rect(x + 4, yy + 8, 66, 1, "#9AA0A8", 0.6);
             }
         }
@@ -667,8 +701,8 @@ namespace Stairs.Game
             Txt("D-" + Num(D(C.startDays)), 280, 14.5, T(11, "center", "middle", true));
             DrawIdCard(12, 38, rIdx);                                                                // 3 사원증
             Rect(244, 80, 68, 22, PalBg, 0.9); FrameRect(244, 80, 68, 22, PalGray);                  // 5 화이트보드 위 기록
-            Txt("최고 " + bestFloor + "F", 278, 87, T(7, "center", "middle", true));
-            Txt("무한 최고 " + SaveData.BestEndless + "F · 랭킹 오프라인", 278, 96, T(5, "center", "middle", color: Hex("#9AA0A8")));
+            Txt(Tr("최고 ") + bestFloor + "F", 278, 87, MaxW(64, T(7, "center", "middle", true)));
+            Txt(Tr("무한 최고 ") + SaveData.BestEndless + Tr("F · 랭킹 오프라인"), 278, 96, MaxW(66, T(5, "center", "middle", color: Hex("#9AA0A8"))));
             DrawButtons();                                                                           // 4 업무 시작
         }
 
@@ -1085,7 +1119,7 @@ namespace Stairs.Game
             foreach (var t in r.texts)
             {
                 cv.globalAlpha = (float)(t.t < 0.3 ? 1 : Clamp(1 - (t.t - 0.3) / 0.5, 0, 1));   // 떠오르는 글자: 0.3초 동안 또렷하게, 밝은 색 + 테두리
-                TxtO(t.s, t.x, t.y, T(9, "center", bold: true, color: t.color == "green" ? Hex("#C8F06A") : t.color == "red" ? Hex("#FF6A5E") : PalText));
+                TxtO(TrFloat(t.s), t.x, t.y, T(9, "center", bold: true, color: t.color == "green" ? Hex("#C8F06A") : t.color == "red" ? Hex("#FF6A5E") : PalText));
                 cv.globalAlpha = 1;
             }
             // 모니터 예고: 형광등이 불규칙하게 깜박인다 (화면이 어두워졌다 밝아짐, 떨어질 쪽 위가 더 깜박임)
@@ -1256,12 +1290,12 @@ namespace Stairs.Game
             {   // 연습: 층 대신 모드 이름, 일수·하트 대신 막은 수와 맞은 수
                 Txt("연습 모드", 56, 14.5, T(9, "center", "middle", true));
                 Plate(W - 92, 5, 86, 19);
-                Txt("막음 " + r.parries + " · 맞음 " + r.hits, W - 49, 14.5, T(8, "center", "middle", true));
+                Txt(Tr("막음 ") + r.parries + Tr(" · 맞음 ") + r.hits, W - 49, 14.5, T(8, "center", "middle", true));
                 Txt("ESC → 메인으로", W - 49, 31, T(6, "center", "middle", color: Hex("#9AA0A8")));
             }
             else
             {
-                Txt((r.Mode == GameMode.Endless ? "∞ " : "") + r.floor + "F · " + C.rankNames[r.rankIdx], 56, 14.5, T(r.Mode == GameMode.Endless ? 8 : 9, "center", "middle", true));
+                Txt((r.Mode == GameMode.Endless ? "∞ " : "") + r.floor + "F · " + RN(r.rankIdx), 56, 14.5, T(r.Mode == GameMode.Endless ? 8 : 9, "center", "middle", true));
                 // 2 남은 일수 명판 + 하트
                 int dayInt = (int)Math.Ceiling(r.days);
                 bool low = r.days <= 7;
@@ -1276,7 +1310,7 @@ namespace Stairs.Game
             if (r.combo > 0)
             {
                 Txt(r.combo + " COMBO", 160, 8, T(10, "center", bold: true, color: Hex("#E3B65C")));
-                TxtO("점수 ×" + r.mult, 160, 21, T(6, "center", bold: true, color: r.mult >= C.maxMult ? Hex("#FF8A7A") : Hex("#E8E6DF")));
+                TxtO(Tr("점수 ×") + r.mult, 160, 21, T(6, "center", bold: true, color: r.mult >= C.maxMult ? Hex("#FF8A7A") : Hex("#E8E6DF")));
             }
             // 4 조작 키 (아래 가운데)
             DrawKeyCap(114, 158, 0, "arrow_left");
@@ -1313,10 +1347,10 @@ namespace Stairs.Game
             Txt("볼륨", 62, 55, T(8));
             Txt(Math.Round(audioDirector.vol * 100, MidpointRounding.AwayFromZero) + "%", 214, 55, T(8, "center"));
             Txt("화면", 62, 73, T(8));
-            Txt("배율 ×" + Num(scale) + " (창 크기에 맞춰 자동)", 62, 86, T(7, color: PalGreen));
+            Txt(Tr("배율 ×") + Num(scale) + Tr(" (창 크기에 맞춰 자동)"), 62, 86, MaxW(204, T(7, color: PalGreen)));
             Txt("조작법", 62, 99, T(8));
             Txt("장애물", 62, 117, T(8));
-            Txt(KT("{L} {R} 이동 · {PL} {PR} 패링 · {P} 일시정지"), 62, 132, T(6, color: PalGray));
+            Txt(KT("{L} {R} 이동 · {PL} {PR} 패링 · {P} 일시정지"), 62, 132, MaxW(204, T(6, color: PalGray)));
             DrawButtons();
         }
         void DrawHelp()
@@ -1330,16 +1364,16 @@ namespace Stairs.Game
                 double y = 34 + i * 13;
                 Rect(60, y, 36, 13, PalGray); FrameRect(60, y, 36, 13, PalText);
                 TxtFit(rows[i, 0], 78, y + 7, T(7, "center", "middle", true), 33);
-                Txt(rows[i, 1], 104, y + 7, T(7, bas: "middle"));
+                Txt(rows[i, 1], 104, y + 7, MaxW(162, T(7, bas: "middle")));
             }
-            Txt("\"!\" 1초 뒤 도착 · 도착 직전 0.2초 안에 맞는 쪽 키 (소리의 박)", 160, 100, T(6, "center", color: PalGreen));
-            Txt("11층~ 경쟁 사원 · 커피(× 표시: 막으면 하트 -1) · 15층~ 스테이플러(반대쪽)", 160, 106, T(6, "center", color: Hex("#D9DCE0")));
-            Txt("20층~ 종이비행기(키 꾹) · 에스컬레이터 · 21층~ 모니터 · 금 간 계단", 160, 112, T(6, "center", color: Hex("#D9DCE0")));
-            Txt("25층~ 편지 3장(박자) · 30층~ 젖은 계단 · 튀어 내려오는 의자(내 칸이면 막기)", 160, 118, T(6, "center", color: Hex("#D9DCE0")));
-            Txt("31층~ 전화기 · 35층~ 거꾸로 칸(반대 키) · 41층~ 서류 · 사라지는 칸", 160, 124, T(6, "center", color: Hex("#D9DCE0")));
-            Txt("61층~ 상사의 눈 · 포스트잇(색=횟수) · 카메라 플래시(무해)", 160, 130, T(6, "center", color: Hex("#D9DCE0")));
-            Txt("71층~ 서류가방(터질 때 막기)", 160, 136, T(6, "center", color: Hex("#D9DCE0")));
-            Txt("틀린 방향·놓친 공격은 하트 -1, 새 층마다 하트 +1", 160, 142, T(6, "center", color: PalText));
+            Txt("\"!\" 1초 뒤 도착 · 도착 직전 0.2초 안에 맞는 쪽 키 (소리의 박)", 160, 100, MaxW(214, T(6, "center", color: PalGreen)));
+            Txt("11층~ 경쟁 사원 · 커피(× 표시: 막으면 하트 -1) · 15층~ 스테이플러(반대쪽)", 160, 106, MaxW(214, T(6, "center", color: Hex("#D9DCE0"))));
+            Txt("20층~ 종이비행기(키 꾹) · 에스컬레이터 · 21층~ 모니터 · 금 간 계단", 160, 112, MaxW(214, T(6, "center", color: Hex("#D9DCE0"))));
+            Txt("25층~ 편지 3장(박자) · 30층~ 젖은 계단 · 튀어 내려오는 의자(내 칸이면 막기)", 160, 118, MaxW(214, T(6, "center", color: Hex("#D9DCE0"))));
+            Txt("31층~ 전화기 · 35층~ 거꾸로 칸(반대 키) · 41층~ 서류 · 사라지는 칸", 160, 124, MaxW(214, T(6, "center", color: Hex("#D9DCE0"))));
+            Txt("61층~ 상사의 눈 · 포스트잇(색=횟수) · 카메라 플래시(무해)", 160, 130, MaxW(214, T(6, "center", color: Hex("#D9DCE0"))));
+            Txt("71층~ 서류가방(터질 때 막기)", 160, 136, MaxW(214, T(6, "center", color: Hex("#D9DCE0"))));
+            Txt("틀린 방향·놓친 공격은 하트 -1, 새 층마다 하트 +1", 160, 142, MaxW(214, T(6, "center", color: PalText)));
             DrawButtons();
         }
 
@@ -1489,9 +1523,10 @@ namespace Stairs.Game
             var d = demo; var sc = Demos[d.idx];
             WithDemo(DrawPlayWorld);
             Rect(0, 0, W, 36, PalBg, 0.88); Rect(0, 36, W, 1, "#9AA0A8", 0.6);
-            Txt("장애물 보기 " + (d.idx + 1) + "/" + Demos.Length, 6, 4, T(6, color: Hex("#9AA0A8")));
+            Txt(Tr("장애물 보기 ") + (d.idx + 1) + "/" + Demos.Length, 6, 4, T(6, color: Hex("#9AA0A8")));
             Txt(sc.name, 160, 4, T(11, "center", bold: true, color: Hex("#E3B65C")));
-            Txt(KT(sc.how), 160, 22, T(6, "center"));
+            var how = WrapLines(KT(sc.how), 308, T(6));
+            for (int i = 0; i < how.Length; i++) Txt(how[i], 160, how.Length > 1 ? 18 + i * 8 : 22, MaxW(312, T(6, "center")));
             string[] icons = { "arrow_left", "arrow_right", "shield_q", "shield_e" };
             for (int i = 0; i < 4; i++) DrawKeyCap(DemoKeyX[i], 158, i, icons[i]);
             if (time < d.nowUntil)
@@ -1513,8 +1548,8 @@ namespace Stairs.Game
             cv.Translate((float)(x + w / 2), (float)(y + h / 2)); cv.Rotate(-0.04f);
             Rect(-w / 2, -h / 2, w, h, promo ? PalGreen : PalRed);
             FrameRect(-w / 2 + 2, -h / 2 + 2, w - 4, h - 4, promo ? PalBg : PalText);
-            Txt(promo ? "승급" : "구조조정 대상", 0, -6, T(18, "center", "middle", true, promo ? PalBg : PalText, false));
-            Txt(subtext, 0, 12, T(7, "center", "middle", false, promo ? PalBg : PalText, false));
+            Txt(promo ? "승급" : "구조조정 대상", 0, -6, MaxW((float)w - 10, T(18, "center", "middle", true, promo ? PalBg : PalText, false)));
+            Txt(subtext, 0, 12, MaxW((float)w - 10, T(7, "center", "middle", false, promo ? PalBg : PalText, false)));
             cv.Restore();
         }
         string CauseText(RunResult r) => r.cause == "days" ? "남은 일수 소진" : r.cause == "cracked" ? "금 간 계단이 무너짐" : r.cause == "shock" ? "젖은 계단에서 감전" : "하트 소진";
@@ -1524,9 +1559,9 @@ namespace Stairs.Game
             return new List<(string, string)>
             {
                 ("도달 층수", r.floor + "F"),
-                ("직급", r.promoted ? C.rankNames[r.rankIdx - 1] + " → " + C.rankNames[r.rankIdx] : C.rankNames[r.rankIdx]),
+                ("직급", r.promoted ? RN(r.rankIdx - 1) + " → " + RN(r.rankIdx) : RN(r.rankIdx)),
                 ("점수", r.score.ToString()),
-                ("최고 콤보", r.maxCombo + "회 (점수 ×" + r.maxMult + ")"),
+                ("최고 콤보", r.maxCombo + Tr("회 (점수 ×") + r.maxMult + ")"),
                 ("전체 랭킹", "#-- (오프라인)"),
             };
         }
@@ -1548,7 +1583,7 @@ namespace Stairs.Game
                 cv.Save(); cv.Translate((float)(160 + shake), 11); float s = (float)(1 + (1 - k) * (1 - k) * 1.8); cv.Scale(s, s); cv.Rotate((float)((1 - k) * -0.12)); cv.Translate(-160, -11);
                 cv.globalAlpha = (float)k;
                 Rect(64, 0, 192, 22, promo ? PalGreen : PalRed); FrameRect(64, 0, 192, 22, PalText); FrameRect(66, 2, 188, 18, promo ? "#4E5733" : "#6E2626");
-                Txt(promo ? "승급" : "구조조정 대상", 160, 11, T(13, "center", "middle", true));
+                Txt(promo ? "승급" : "구조조정 대상", 160, 11, MaxW(180, T(13, "center", "middle", true)));
                 cv.Restore(); cv.globalAlpha = 1;
             }
             if (rt > 0.37 && rt < 1.1)
@@ -1557,8 +1592,8 @@ namespace Stairs.Game
                 int[,] ink = { { 58, 6 }, { 262, 14 }, { 70, 24 }, { 250, 2 }, { 150, 26 }, { 184, 25 } };
                 for (int i = 0; i < 6; i++) Rect(ink[i, 0] + (i % 2 == 1 ? 1 : -1) * (1 - f) * 6, ink[i, 1], 2, 2, promo ? PalGreen : PalRed, 0.8 * f);
             }
-            Txt(promo ? C.rankNames[r.rankIdx - 1] + " → " + rk + " · " + r.floor + "층 도달 (PoC 종료)"
-                      : ((r.mode == GameMode.Endless ? "무한 모드 · " + r.floor + "F 도달 (최고 " + SaveData.BestEndless + "F) · " : "") + CauseText(r)),
+            Txt(promo ? RN(r.rankIdx - 1) + " → " + RN(r.rankIdx) + " · " + r.floor + Tr("층 도달 (PoC 종료)")
+                      : ((r.mode == GameMode.Endless ? Tr("무한 모드 · ") + r.floor + Tr("F 도달 (최고 ") + SaveData.BestEndless + "F) · " : "") + Tr(CauseText(r))),
                 160, 28, T(6, "center", "middle", color: Hex("#9AA0A8")));
             // 4 인사 평가 결과 표 (칸마다 테두리, 값은 올리브 글자, 최고 콤보는 흰 테두리)
             Rect(112, 34, 140, 100, "#18191C", 0.95); FrameRect(112, 34, 140, 100, "#9AA0A8"); FrameRect(114, 36, 136, 96, PalGray);
@@ -1566,16 +1601,16 @@ namespace Stairs.Game
             Txt("인사 평가 결과", 182, 47.5, T(7, "center", "middle", true));
             (string a, string b, bool hi)[] rows =
             {
-                ("도달 층수", r.floor + "F", false), ("직급", promo ? C.rankNames[r.rankIdx - 1] + "→" + rk : rk, false), ("점수", r.score.ToString(), false),
-                ("최고 콤보", r.maxCombo + "회 ×" + r.maxMult, true), ("전체 랭킹", "#--", false),
+                ("도달 층수", r.floor + "F", false), ("직급", promo ? RN(r.rankIdx - 1) + "→" + RN(r.rankIdx) : RN(r.rankIdx), false), ("점수", r.score.ToString(), false),
+                ("최고 콤보", r.maxCombo + Tr("회 ×") + r.maxMult, true), ("전체 랭킹", "#--", false),
             };
             for (int i = 0; i < rows.Length; i++)
             {
                 double y = 57 + i * 15;
                 Rect(120, y, 76, 12, "#141518"); FrameRect(120, y, 76, 12, "#6E737A");
-                Txt(rows[i].a, 124, y + 6.5, T(6, bas: "middle", color: Hex("#C9CCD1"), shadow: false));
+                Txt(rows[i].a, 124, y + 6.5, MaxW(70, T(6, bas: "middle", color: Hex("#C9CCD1"), shadow: false)));
                 Rect(200, y, 44, 12, "#141518"); FrameRect(200, y, 44, 12, rows[i].hi ? PalText : PalGreen);
-                Txt(rows[i].b, 222, y + 6.5, T(6, "center", "middle", true, rows[i].hi ? PalText : Hex("#A9B57C"), false));
+                Txt(rows[i].b, 222, y + 6.5, MaxW(41, T(6, "center", "middle", true, rows[i].hi ? PalText : Hex("#A9B57C"), false)));
             }
             if (r.newBest) TxtO("NEW", 262, 49, T(6, "right", bold: true, color: Hex("#FF6A5E")));
             // 구조조정 팁: 도장이 찍힌 뒤 떠오른다
@@ -1586,8 +1621,8 @@ namespace Stairs.Game
                 Rect(40, ty, 240, th, "#141518", 0.94 * a);   // rect는 알파를 받으면 끝에 1로 되돌리므로 먼저 그린다
                 cv.globalAlpha = (float)a; FrameRect(40, ty, 240, th, "#E3B65C");
                 Txt("TIP", 50, ty + 7, T(6, "center", "middle", true, Hex("#E3B65C")));
-                Txt(Tips.TryGetValue(r.tip ?? "", out var tip) ? tip : Tips["clipboard"], 166, ty + 7, T(6, "center", "middle", color: PalText));
-                if (resultTaunt != null) Txt(resultTaunt, 166, ty + 16, T(5, "center", "middle", color: Hex("#FF8A7A")));
+                Txt(Tips.TryGetValue(r.tip ?? "", out var tip) ? tip : Tips["clipboard"], 166, ty + 7, MaxW(224, T(6, "center", "middle", color: PalText)));
+                if (resultTaunt != null) Txt(resultTaunt, 166, ty + 16, MaxW(224, T(5, "center", "middle", color: Hex("#FF8A7A"))));
                 cv.globalAlpha = 1;
             }
             // 2, 5 버튼
@@ -1611,14 +1646,14 @@ namespace Stairs.Game
                 bool promo = result.promoted;
                 Rect(0, 0, W, H, PalBg);
                 Txt("승급의 계단", 160, 12, T(16, "center", bold: true));
-                DrawVerdict(60, 38, 200, 42, promo, promo ? C.rankNames[result.rankIdx - 1] + " → " + C.rankNames[result.rankIdx] + " · " + result.floor + "층 승급" : (result.cause == "days" ? "남은 일수 소진" : "하트 소진"));
+                DrawVerdict(60, 38, 200, 42, promo, promo ? RN(result.rankIdx - 1) + " → " + RN(result.rankIdx) + " · " + result.floor + Tr("층 승급") : (result.cause == "days" ? "남은 일수 소진" : "하트 소진"));
                 Rect(60, 92, 200, 72, PalBg); FrameRect(60, 92, 200, 72, PalGray);
                 Txt("인사 평가표", 68, 95, T(8, bold: true, color: PalGreen));
                 var rows = ResultRows();
                 for (int i = 0; i < rows.Count; i++)
                 {
                     Txt(rows[i].a, 68, 108 + i * 10, T(8));
-                    Txt(rows[i].b, 252, 108 + i * 10, T(8, "right"));
+                    Txt(rows[i].b, 252, 108 + i * 10, MaxW(110, T(8, "right")));
                 }
                 Txt("v0.1 PoC", 160, 168, T(7, "center", color: PalGray));
                 cv.End();
