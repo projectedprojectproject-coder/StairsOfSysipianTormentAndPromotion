@@ -339,6 +339,9 @@ namespace Stairs.Game
             { "느리게 ×¼", "Slow ×¼", "慢放 ×¼" },
             { "지금! ", "Now! ", "现在！" },
             { "보내세요!", "Let it go!", "放过它！" },
+            { "일 안 하세요?", "Not working?", "不干活吗？" },
+            { "근무 태만!", "Slacking!", "消极怠工！" },
+            { "3초 서 있으면 다 보여요. 계단은 서 있으라고 있는 게 아니에요", "Stand still for 3 seconds and everyone notices. Stairs are not for standing", "站3秒大家都看得见。楼梯不是让你站着的" },
         };
         public static readonly Dictionary<string, string> En = Make(1), Zh = Make(2);
         static Dictionary<string, string> Make(int col)
