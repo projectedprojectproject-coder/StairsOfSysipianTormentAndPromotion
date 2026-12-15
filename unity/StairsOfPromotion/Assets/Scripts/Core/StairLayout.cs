@@ -4,7 +4,7 @@ using System.Collections.Generic;
 
 namespace Stairs.Core
 {
-    public enum GameMode { Normal, Endless, Practice }
+    public enum GameMode { Normal, Endless, Practice, Intern }   // Intern: 인턴십 과제 (계단 장애물 칸은 보통 모드와 같은 층부터)
 
     public struct ShockState
     {
