@@ -13,6 +13,7 @@ namespace Stairs.Core
         public float maxDays = 30f, startDays = 30f;
         public float dayDuration = 0.33f;     // 1일 = 약 0.33초
         public float stepDays = 1f, parryDays = 1.5f;
+        public float idleWarn = 2.0f, idleLimit = 3.0f;   // 결정(2026-12-15): 보통·무한 모드에서 오르지도 막지도 않고 idleWarn초면 "일 안 하세요?", idleLimit초면 하트 -1
         public float parryWindow = 0.20f;     // 패링 판정 창(초)
         public float parryPerfect = 0.035f;   // 창 한가운데에서 이만큼(초) 안이면 '완벽' (새 막기 소리)
         public float warnTime = 1.0f;         // 공격 예고(초) = 비행 시간

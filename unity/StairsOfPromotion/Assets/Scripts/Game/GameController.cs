@@ -88,6 +88,7 @@ namespace Stairs.Game
             { "cracked", "금 간 계단에서 쉬지 마세요. 1.5초면 무너져요" },
             { "shock", "불꽃 튀면 기다렸다 건너세요. 감전은 산재 처리 안 돼요" },
             { "days", "오르고 막아야 일수가 늘어요. 쉬는 건 퇴근하고 하시죠" },
+            { "idle", "3초 서 있으면 다 보여요. 계단은 서 있으라고 있는 게 아니에요" },
         };
         // 가끔(TauntChance) 팁 아래에 붙는 비꼬는 한마디 (웹 TAUNTS와 같음, 그림 · 연출만 — 게임 난수와 무관)
         const float TauntChance = 0.4f;
@@ -1341,10 +1342,23 @@ namespace Stairs.Game
                 TxtO(Tr("점수 ×") + r.mult, 160, 21, T(6, "center", bold: true, color: r.mult >= C.maxMult ? Hex("#FF8A7A") : Hex("#E8E6DF")));
             }
             // 4 조작 키 (아래 가운데)
+            DrawIdleBubble(r);
             DrawKeyCap(114, 158, 0, "arrow_left");
             DrawKeyCap(136, 158, 1, "arrow_right");
             DrawKeyCap(166, 158, 2, "shield_q");
             DrawKeyCap(188, 158, 3, "shield_e");
+        }
+        void DrawIdleBubble(RunSimulation r)
+        {   // "일 안 하세요?" (웹 drawIdleBubble): 가만히 선 지 idleWarn초부터 머리 위 말풍선, 하트를 잃기까지 남은 시간 막대
+            if (r.idleT < D(C.idleWarn) || r.Ended || (r.Mode != GameMode.Normal && r.Mode != GameMode.Endless)) return;
+            double k = Clamp((r.idleT - D(C.idleWarn)) / (D(C.idleLimit) - D(C.idleWarn)), 0, 1);
+            string s = Tr("일 안 하세요?");
+            double w = Math.Min(120, Math.Ceiling(cv.Measure(s, TextSize(s, T(7, bold: true)), true)) + 10), px = PlayerScreenX(), x = Clamp(px + 4, 4, W - w - 4), y = PLAYER_Y - 49;
+            int sh = k > 0.6 && Math.Floor(time * 20) % 2 != 0 ? 1 : 0;
+            Rect(x + sh, y, w, 15, "#F4F1E8"); FrameRect(x + sh, y, w, 15, "#1E1F22");
+            Rect(px + 2, y + 15, 3, 2, "#F4F1E8"); Rect(px + 1, y + 17, 2, 2, "#F4F1E8"); Rect(px, y + 19, 1, 1, "#F4F1E8");   // 말꼬리 (머리 쪽으로)
+            Txt(s, x + sh + w / 2, y + 7.5, MaxW((float)w - 6, T(7, "center", "middle", true, Hex("#A13D3D"), false)));
+            Rect(x + 2, y + 12, (w - 4) * (1 - k), 1.5, k > 0.6 ? "#FF6A5E" : "#E3B65C");   // 남은 시간
         }
         void DrawPlay()
         {
@@ -1484,7 +1498,7 @@ namespace Stairs.Game
             int rk = 0; foreach (var f in C.promoteFloors) if (r.floor >= f) rk++;
             r.rankIdx = Math.Min(C.rankNames.Length - 1, rk);
             r.SnapCamera();
-            r.nextAttack = sc.threat.HasValue ? 0.6 : 1e9; r.forceType = sc.threat;
+            r.nextAttack = sc.threat.HasValue ? 0.6 : 1e9; r.forceType = sc.threat; r.noIdle = true;   // 장애물 보기는 "일 안 하세요?" 없음
             r.nextFlash = sc.flash ?? 1e9;
             r.vanishPhase = sc.vanishPhase ?? 0;
             if (sc.gazeT0.HasValue) r.gazeT0 = sc.gazeT0;

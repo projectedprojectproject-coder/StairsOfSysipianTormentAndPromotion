@@ -128,6 +128,8 @@ namespace Stairs.Core
         public event Action<string> InternFail;
         /// <summary>인턴십: 완벽하게 막은 수, 막지 않고 보낸 커피 수, 뒤로 갈 수 있는 맨 앞 칸.</summary>
         public int internPerfect, internDodged, flatMin;
+        /// <summary>오르지도 막지도 않고 서 있은 시간 ("일 안 하세요?"). noIdle이면 세지 않는다 (장애물 보기).</summary>
+        public double idleT; public bool noIdle;
         /// <summary>인턴십: 완벽이 아닌 막기 때 띄우는 그 과제의 한마디 (게임 쪽이 정한다).</summary>
         public string internNpText;
 
@@ -225,7 +227,7 @@ namespace Stairs.Core
                 LoseHeart("gaze");
                 if (Ended) return;
             }
-            steps++; crackT = 0; escT = 0;
+            steps++; crackT = 0; escT = 0; idleT = 0;   // 일하는 중 (가만히 선 시간 초기화)
             if (Stairs.IsCracked(steps)) { Sfx?.Invoke("sfx_stair_crack"); Log?.Invoke("crack step"); }
             days = Math.Min(D(C.maxDays), days + D(C.stepDays));
             score += C.stepPoints * mult;
@@ -556,6 +558,20 @@ namespace Stairs.Core
             }
             if (flashing) { flashLeft -= dt; if (flashLeft <= 0) flashing = false; }   // 웹 camFlash.t: 터진 프레임부터 줄어든다
             if (days <= 0) { days = 0; Sfx?.Invoke("sfx_gameover"); End(false, "days"); return false; }
+            // "일 안 하세요?" (2026-12-15, 웹과 같다): 보통·무한 모드에서 오르지도 막지도 않고 idleLimit초면 하트 -1. 기다려야 하는 때(상사의 눈, 다음 칸이 젖은 칸·사라지는 칸)는 세지 않는다
+            if ((Mode == GameMode.Normal || Mode == GameMode.Endless) && !noIdle)
+            {
+                var ig = Gaze(); var iv = Vanish();
+                bool wait = (ig.active && (ig.warn || ig.sweep)) || Stairs.IsWet(steps + 1) || (Stairs.IsVanish(steps + 1) && (iv.gone || iv.warn));
+                if (!wait) idleT += dt;
+                if (idleT >= D(C.idleLimit))
+                {
+                    idleT = 0; Log?.Invoke("idle"); lastKind = "idle";
+                    AddText("근무 태만!", PlayerScreenX, PlayerY - 30, "red");
+                    LoseHeart("idle");
+                    if (Ended) return false;
+                }
+            }
 
             if (time >= nextAttack) { SpawnThreat(); nextAttack = time + AttackInterval(); }
 
@@ -692,7 +708,7 @@ namespace Stairs.Core
         void GainParry(Threat p, double? th = null)   // th: 맞는 순간 (편지는 장마다 다르다)
         {
             parryHitT = time; parryHitSide = p.side;   // 막기 성공 프레임 (그리기용)
-            parries++; combo++;
+            parries++; combo++; idleT = 0;   // 막는 것도 일이다
             mult = Math.Min(C.maxMult, 1 + combo / C.comboPerMult);   // 3연속마다 ×1, 최대 ×10
             maxMult = Math.Max(maxMult, mult);
             maxCombo = Math.Max(maxCombo, combo);
