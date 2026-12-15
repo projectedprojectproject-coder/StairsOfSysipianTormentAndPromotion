@@ -195,10 +195,11 @@ namespace Stairs.Game
             if (resultLock > 0) resultLock -= dt;
             if (demo != null) DemoUpdate(dt);
             else if (screen == Screen.Cutscene) UpdateCutscene(dt);
-            else if (screen == Screen.Play && run != null && !settingsOpen)
+            else if (screen == Screen.Play && run != null && !settingsOpen && intern?.card == null)
             {
                 run.Bot = bot;
                 if (run.Tick(dt)) FinishRun();
+                else if (intern != null) InternTick();
             }
             SyncAudio(false);
         }
@@ -268,7 +269,7 @@ namespace Stairs.Game
             run.Sfx += Sfx;
             run.Log += m => { if (bot) Debug.Log("[stairs] " + m); };
             animState = ""; animStart = 0;
-            screen = Screen.Play; focus = 0; settingsOpen = false; CloseKeys();
+            screen = Screen.Play; focus = 0; settingsOpen = false; CloseKeys(); intern = null;
             Debug.Log("[stairs] run start seed=" + s + " mode=" + mode.ToString().ToLowerInvariant());
         }
 
@@ -287,10 +288,10 @@ namespace Stairs.Game
         }
 
         // PlaytestDriver와 외부에서 쓰는 조작 (웹 버튼과 같은 동작)
-        public void GoLobby() { screen = Screen.Lobby; focus = 0; }
+        public void GoLobby() { screen = Screen.Lobby; focus = 0; intern = null; }
         public void PauseGame() { if (screen == Screen.Play) { screen = Screen.Pause; focus = 0; } }
         public void Resume() { if (screen == Screen.Pause) { screen = Screen.Play; focus = 0; } }
-        public void QuitToLobby() { screen = Screen.Lobby; focus = 0; settingsOpen = false; helpOpen = false; CloseKeys(); }
+        public void QuitToLobby() { screen = Screen.Lobby; focus = 0; settingsOpen = false; helpOpen = false; CloseKeys();  intern = null; }
         public void OpenSettings() { settingsOpen = true; focus = 0; }
         public void CloseSettings() { settingsOpen = false; focus = 0; }
         public void OpenHelp() { helpOpen = true; focus = 0; }
@@ -306,7 +307,7 @@ namespace Stairs.Game
             settingsOpen = false; helpOpen = false; CloseKeys(); screen = Screen.Result; focus = 0; resultT0 = time; resultStamped = false;
         }
         void Toast(string s) { toastText = s; toastUntil = time + 2.5; }
-        void ToTitle() { screen = Screen.Title; focus = 0; settingsOpen = false; helpOpen = false; CloseKeys(); }
+        void ToTitle() { screen = Screen.Title; focus = 0; settingsOpen = false; helpOpen = false; CloseKeys();  intern = null; }
 
         // ================================================================ 버튼 (웹 btn/getButtons/activate)
         sealed class Btn
@@ -343,6 +344,7 @@ namespace Stairs.Game
                     LangBtn(250, 17, 16, 13),   // 언어 (설정 창 제목 옆)
                 };
             }
+            if (screen == Screen.Play && intern?.card != null) return new List<Btn> { InternCardBtn() };
             switch (screen)
             {
                 case Screen.Title:
@@ -352,16 +354,18 @@ namespace Stairs.Game
                 case Screen.Lobby:
                     var work = B("work", "업무 시작", 104, 150, 112, 18, () => StartNormal(), 10); work.tone = "red";   // 05-2 요소 4 (ESC: 타이틀로)
                     var lobbyGear = B("settings", "", 226, 5, 18, 18, OpenSettings); lobbyGear.icon = "gear";   // 설정 (층 명판과 D-30 사이)
-                    return new List<Btn> { work, B("endless", "무한 모드", 224, 150, 84, 18, () => StartRun(GameMode.Endless), 8), B("practice", "연습 모드", 12, 150, 84, 18, () => StartRun(GameMode.Practice), 8), lobbyGear, LangBtn(206, 5, 18, 18) };
+                    return new List<Btn> { work, B("endless", "무한 모드", 224, 150, 84, 18, () => StartRun(GameMode.Endless), 8), B("intern", "인턴십", 12, 150, 84, 18, () => StartInternship(), 8), lobbyGear, LangBtn(206, 5, 18, 18) };
                 case Screen.Pause:
-                    return new List<Btn>
+                    var pauseBtns = new List<Btn>
                     {
                         B("resume", "계속하기", 100, 66, 120, 14, () => { screen = Screen.Play; focus = 0; }),
                         B("help", "조작법", 100, 84, 120, 14, OpenHelp),
                         B("settings", "설정", 100, 102, 120, 14, OpenSettings),
-                        B("main", "메인으로", 100, 120, 120, 14, () => { Debug.Log("[stairs] quit to title"); ToTitle(); }),
-                        LangBtn(222, 102, 16, 14),
+                        B("main", "메인으로", 100, 120, 120, 14, () => { Debug.Log("[stairs] quit to title"); intern = null; ToTitle(); }),
                     };
+                    if (intern != null) pauseBtns.Add(B("skip", "과제 건너뛰기", 100, 138, 120, 14, InternSkip));   // 인턴십: 과제 건너뛰기
+                    pauseBtns.Add(LangBtn(222, 102, 16, 14));
+                    return pauseBtns;
                 case Screen.Result:
                     var again = B("again", result != null && result.promoted ? "1층부터 다시" : "다시 하기", 63, 155, 62, 16, () => { if (result == null || result.mode == GameMode.Normal) StartNormal(); else StartRun(result.mode); }, 8); again.tone = "red";   // 05-5 요소 5
                     var resultGear = B("settings", "", 298, 4, 18, 18, OpenSettings); resultGear.icon = "gear";   // 설정 (장애물 보기도 여기서)
@@ -372,7 +376,7 @@ namespace Stairs.Game
         void Activate(Btn b) { if (b == null) return; Sfx("sfx_click"); b.fn(); }
 
         // ================================================================ 입력 (웹 keydown/mousemove/mousedown/visibilitychange)
-        bool MenuMode() => screen != Screen.Play || settingsOpen || keysOpen || helpOpen || demo != null;
+        bool MenuMode() => screen != Screen.Play || intern?.card != null || settingsOpen || keysOpen || helpOpen || demo != null;
 
         void HandleKeys()
         {
@@ -708,7 +712,7 @@ namespace Stairs.Game
 
         // ================================================================ 05-3 플레이
         // 위협 위 표시(!, ×, ↺, 꾹!, …)를 보일지: 10층까지만. 연습 모드와 장애물 보기에서는 늘 보인다 (웹 showMarks)
-        bool ShowMarks() => demo != null || run.Mode == GameMode.Practice || run.floor <= 10;
+        bool ShowMarks() => demo != null || run.Mode == GameMode.Practice || run.Mode == GameMode.Intern || run.floor <= 10;
         static readonly string[] HitVar = { "", "2", "3", "4", "5" };   // 맞은 자세 다섯 (웹 HIT_VAR)
         static readonly string[] ParryVar = { "", "2", "3" };   // 막기 동작: 곧게 막기, 두 손 밀기, 위로 쳐내기 (웹 PARRY_VAR)
         string PlayerAnim()
@@ -1283,6 +1287,7 @@ namespace Stairs.Game
         void DrawHud()
         {
             var r = run;
+            if (intern != null) { DrawInternHud(); return; }
             // 1 층수·직급 명판
             Plate(6, 5, 86, 19);
             DrawBadgeIcon(10, 9, 12);
@@ -1327,6 +1332,7 @@ namespace Stairs.Game
             DrawPlayWorld();
             cv.Restore();
             DrawHud();
+            if (intern != null && screen == Screen.Play) DrawInternOverlay();
         }
 
         // ================================================================ 05-4 일시정지 / 설정 / 조작법
@@ -1334,7 +1340,8 @@ namespace Stairs.Game
         {
             DrawPlay();
             Rect(0, 0, W, H, PalBg, 0.65);                       // 5 반투명 오버레이
-            Rect(80, 38, 160, 100, PalBg, 0.95); FrameRect(80, 38, 160, 100, PalGray);
+            float ph = intern != null ? 118 : 100;   // 인턴십은 '과제 건너뛰기'가 하나 더
+            Rect(80, 38, 160, ph, PalBg, 0.95); FrameRect(80, 38, 160, ph, PalGray);
             Txt("일시정지", 160, 48, T(12, "center", bold: true));   // 1 제목
             DrawButtons();
         }

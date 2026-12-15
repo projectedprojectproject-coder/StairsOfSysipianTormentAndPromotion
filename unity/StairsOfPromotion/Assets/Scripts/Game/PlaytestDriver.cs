@@ -55,6 +55,7 @@ namespace Stairs.Game
                 Finish(); yield break;
             }
             if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-stairsKeyCheck") >= 0) { yield return KeyCheck(gc); Finish(); yield break; }
+            if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-stairsInternCheck") >= 0) { yield return InternCheck(gc); Finish(); yield break; }
             if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-stairsLangCheck") >= 0) { yield return LangCheck(gc); Finish(); yield break; }
             Line("screen " + Screen.width + "x" + Screen.height + ", catalog " + (gc.catalog ? "ok" : "없음") + ", font " + gc.FontName);
             // 컷신: 켤 때 인트로가 도는지 보고, 세 컷신의 정해진 순간을 멈춰 찍는다 (web_shots.py: ?cs=..&cst=..&csfreeze=1)
@@ -168,6 +169,49 @@ namespace Stairs.Game
             yield return Press(Key.Escape); Check("ESC도 일시정지", gc.screen == GameController.Screen.Pause);
             gc.ignoreInput = true; gc.SetKeys(before);
             PlayerPrefs.SetString("stairs_keys", gc.KeysText); PlayerPrefs.Save();
+        }
+
+        // 인턴십 확인: 봇이 과제 20개를 처음부터 끝까지 (카드는 누른다), 그다음 일부러 맞아서 다시 하기, 건너뛰기, 이어 하기를 세 언어로 찍는다.
+        // 끝나면 저장된 과제 번호를 되돌린다
+        IEnumerator InternCheck(GameController gc)
+        {
+            int saved = PlayerPrefs.GetInt("stairs_intern", 0);
+            gc.SkipCutscene(); gc.SetLang("ko");
+            PlayerPrefs.SetInt("stairs_intern", 0); gc.bot = true; gc.StartInternship();
+            var passed = new System.Collections.Generic.List<int>(); int fails = 0, lastFailing = -1;
+            float t0 = Time.realtimeSinceStartup;
+            while (gc.InInternship && Time.realtimeSinceStartup - t0 < 240)
+            {
+                if (gc.InternFailing && lastFailing != gc.InternIndex) { fails++; lastFailing = gc.InternIndex; Line("봇이 맞음: 과제 " + (gc.InternIndex + 1)); }
+                if (gc.InternCard == "pass") { passed.Add(gc.InternIndex); lastFailing = -1; gc.PressInternCard(); }
+                else if (gc.InternCard == "intro") gc.PressInternCard();
+                else if (gc.InternCard == "done") { gc.PressInternCard(); break; }
+                yield return null;
+            }
+            Check("봇이 과제 " + passed.Count + "/" + gc.InternCount + " 통과, 맞은 적 " + fails + "번, 끝나고 " + gc.screen, passed.Count == gc.InternCount && gc.screen == GameController.Screen.Lobby);
+            gc.bot = false;
+            foreach (var l in new[] { "ko", "en", "zh" })
+            {
+                gc.SetLang(l);
+                gc.GoLobby(); yield return new WaitForSecondsRealtime(0.3f); yield return Shot(l + "_i0_lobby");
+                gc.InternLessonStart(1, true, 0); yield return new WaitForSecondsRealtime(0.2f); yield return Shot(l + "_i1_card");
+                gc.PressInternCard(); yield return Until(() => gc.InternFailing, 15);   // 가만히 있으면 결재판에 맞는다
+                yield return new WaitForSecondsRealtime(0.2f); yield return Shot(l + "_i2_fail");
+                Check(l + ": 가만히 있으면 맞고 한마디", gc.InternFailing && gc.InternTries == 1);
+                yield return Until(() => !gc.InternFailing, 5);
+                Check(l + ": 같은 과제를 다시 (카드 없이)", gc.InternIndex == 1 && gc.InternCard == null && gc.InternTries == 1);
+                yield return new WaitForSecondsRealtime(0.4f); yield return Shot(l + "_i3_hud");
+                gc.PauseGame(); yield return new WaitForSecondsRealtime(0.2f); yield return Shot(l + "_i4_pause");
+                gc.InternSkip(); Check(l + ": 건너뛰기 → 과제 3 카드", gc.InternIndex == 2 && gc.InternCard == "intro");
+                foreach (int i in new[] { 12, 16, 18 }) { gc.InternLessonStart(i, true, 0); yield return new WaitForSecondsRealtime(0.15f); yield return Shot(l + "_i5_card_" + (i + 1)); }
+                gc.InternLessonStart(16, true, 0); gc.PressInternCard(); yield return new WaitForSecondsRealtime(0.7f); yield return Shot(l + "_i6_wet");
+                gc.InternLessonStart(19, true, 0); gc.InternSkip(); yield return new WaitForSecondsRealtime(0.2f); yield return Shot(l + "_i7_done");
+                Check(l + ": 마지막 과제 뒤 수료 카드", gc.InternCard == "done");
+                gc.PressInternCard(); Check(l + ": 수료 → 로비", gc.screen == GameController.Screen.Lobby && !gc.InInternship);
+            }
+            PlayerPrefs.SetInt("stairs_intern", 5); gc.StartInternship(); Check("이어 하기: 저장된 과제 6부터", gc.InternIndex == 5);
+            gc.QuitToLobby(); gc.SetLang("ko");
+            PlayerPrefs.SetInt("stairs_intern", saved); PlayerPrefs.Save();
         }
 
         // 언어 확인: 세 언어로 화면마다 찍고, 언어 버튼이 설정 옆 어디서나 듣는지 눌러 본다. 끝나면 저장된 언어를 되돌린다
