@@ -2610,7 +2610,7 @@ function drawInternSlow() {   // 느린 시간: 푸른 빛, 오른쪽 위 표시
   if (!c) return;
   rect(0, 37, W, H - 37, '#7FB0FF', 0.08);
   txtO('느리게 ×¼', 314, 40, { align: 'right', size: 7, bold: true, color: '#7FB0FF' });
-  const cx = playerScreenX() + c.side * 13, cy = PLAYER_Y - 16, now = Math.abs(c.u) <= CONFIG.parryPerfect;
+  const cx = playerScreenX(), cy = PLAYER_Y - 14, now = Math.abs(c.u) <= CONFIG.parryPerfect;   // 고리는 플레이어 몸 한가운데에 (맞는 자리가 아니라)
   if (c.type === 'coffee') { txtO('보내세요!', cx, cy - 22, { align: 'center', base: 'middle', size: 8, bold: true, color: '#FF6A5E' }); return; }
   const rad = 3 + Math.max(0, c.u) * 45, col = now ? '#C8F06A' : '#E3B65C';
   for (let k = 0; k < 28; k++) { const a = k / 28 * Math.PI * 2; rect(cx + Math.cos(a) * rad - 0.5, cy + Math.sin(a) * rad - 0.5, 1, 1, col); }
