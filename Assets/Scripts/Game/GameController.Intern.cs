@@ -19,7 +19,7 @@ namespace Stairs.Game
         sealed class InternState
         {
             public int i, spawned, tries; public string card;   // "intro", "pass", "done" 또는 null(하는 중)
-            public double? failAt, doneAt; public string[] failText; public string passText = ""; public bool sawSweep, sawFlash;
+            public double? failAt, doneAt; public string[] failText; public string passText = ""; public bool sawSweep, sawFlash, slowing, slowDone;
         }
         const int InternAt = 10;     // 평평한 바닥의 시작 칸 (왼쪽에도 바닥이 보이게)
         const int InternNeed = 3;    // 막기 과제: 완벽 막기 3번 (커피는 막지 않고 3잔 보내기)
@@ -47,10 +47,33 @@ namespace Stairs.Game
             new InternLesson { id = "gaze", goal = 2, gazeT0 = -3.6, intro = "상사의 눈이에요. 레이저가 지나갈 땐 가만히 있으세요. 움직이면 찍혀요. 원래 그래요" },
             new InternLesson { id = "flash", goal = 4, flash = 0.8, intro = "카메라 플래시는 아무 해도 없어요. 사내 홍보용이에요. 인턴은 사진에 안 나오니까 그냥 오르세요" },
         };
-        static readonly string[] InternPass = { "오, 해냈네요. 기대를 안 해서 더 놀랍네요", "합격이에요. 축하는 따로 안 해 드려요", "잘했어요. 정규직 전환이랑은 상관없지만요",
-            "이 정도는 다들 해요. 그래도 해냈으니 다음 거요", "통과. 커피는 셀프예요", "좋아요. 이걸 칭찬으로 듣진 마세요" };
-        static readonly string[] InternFail = { "다시요. 다들 한 번에 하던데", "괜찮아요, 인턴이잖아요. 아직은요", "그걸 맞네요. 신기하다", "방금 건 못 본 걸로 할게요. 한 번만요",
-            "다시 해 보세요. 어차피 무급이라 시간은 많잖아요", "설명 읽으셨죠? 읽기만 하셨구나", "인사팀엔 말 안 할게요. 아마도요" };
+        sealed class InternLine { public string pass, np; public string[] fail; }
+        // 과제마다 고유한 한마디: 통과(pass), 실패(fail, 번갈아), 완벽이 아닌 막기(np). 웹 INTERN_LINES와 같다
+        static readonly Dictionary<string, InternLine> InternLines = new Dictionary<string, InternLine>
+        {
+            { "climb", new InternLine { pass = "걸을 줄은 아시네요. 이력서에 적어도 되겠어요", fail = new[] { "앞으로 가랬지 춤추랬나요", "걷기에서 막히는 인턴은 처음 봐요" } } },
+            { "clipboard", new InternLine { pass = "결재 세 번 받아냈네요. 우리 팀장님보다 빠르네요", fail = new[] { "결재판이 얼굴로 결재했네요", "두 번째 \"딱\"이라니까요. 숫자 세는 건 면접에서 봤는데" }, np = "막긴 했는데 결재는 반려예요" } },
+            { "rival", new InternLine { pass = "옆 팀 인턴이 울면서 갔어요. 잘했어요, 아마도", fail = new[] { "벌써 자리 뺏겼네요. 빠르다", "등 뒤를 보라니까요. 눈치 빠른 사람이 살아남아요" }, np = "막긴 했는데 그 인턴 아직 웃고 있어요" } },
+            { "coffee", new InternLine { pass = "커피 세 잔이 무사히 부장님께 갔어요. 승진 확률 0.1% 올랐어요", fail = new[] { "부장님 커피를 쳤어요. 이력서 다시 쓰세요", "막지 말라는 말이 그렇게 어려워요?" } } },
+            { "monitor", new InternLine { pass = "모니터 살렸네요. 당신보다 비싼 건데", fail = new[] { "모니터가 당신보다 튼튼하네요", "형광등 깜박일 때 뭐 하셨어요? 멍때리기?" }, np = "막긴 했는데 액정은 이미 금 갔어요" } },
+            { "phone", new InternLine { pass = "두 번째 벨, 완벽해요. 전화 공포증은 없나 봐요", fail = new[] { "전화를 얼굴로 받으셨어요", "벨 소리 두 번이요. 셀 수 있잖아요" }, np = "받긴 했는데 상대가 이미 끊었어요" } },
+            { "paper", new InternLine { pass = "반대쪽에서 온다는 걸 아셨네요. 책임 회피 재능 있어요", fail = new[] { "던진 사람만 보다가 맞았네요. 순진해라", "반대쪽이라니까요. 회사 생활 첫 교훈이에요" }, np = "막긴 했는데 서류에 커피 자국 남았어요" } },
+            { "sticky", new InternLine { pass = "포스트잇 다 처리했네요. 내일 또 붙어 있을 거예요", fail = new[] { "포스트잇한테 졌어요. 종이한테요", "색이 남은 횟수라니까요. 색맹 검사는 통과했잖아요" }, np = "떼긴 했는데 끈끈이가 남았어요" } },
+            { "suitcase", new InternLine { pass = "\"펑\"에 딱 맞췄네요. 폭탄 처리반 지원해 보세요", fail = new[] { "가방이 먼저 터졌네요. 당신 멘탈처럼", "\"똑, 똑\" 다음이 \"펑\"이에요. 리듬감 어디 갔어요" }, np = "막긴 했는데 서류가 다 흩어졌어요" } },
+            { "stapler", new InternLine { pass = "두 번 다 막았네요. 반려 대응력 합격", fail = new[] { "돌아온다고 했잖아요. 보고서처럼", "한 번 막고 안심했죠? 회사 일은 늘 두 번 와요" }, np = "막긴 했는데 철심이 소매에 박혔어요" } },
+            { "airplane", new InternLine { pass = "끝까지 누르고 있었네요. 야근 체질이에요", fail = new[] { "중간에 손 뗐죠? 칼퇴 마인드 보이네요", "꾹 누르고 있으라는 게 그렇게 힘들어요?" } } },
+            { "envelope", new InternLine { pass = "세 통 다 받았네요. 해고 통지서는 아니었어요, 이번엔", fail = new[] { "세 통이라니까요. 두 통에서 퇴근하셨네요", "박자 맞춰서요. 노래방은 잘 가시잖아요" }, np = "막긴 했는데 박자가 엇나갔어요" } },
+            { "chair", new InternLine { pass = "의자를 지켰네요. 이 회사에서 가장 중요한 능력이에요", fail = new[] { "의자에 깔렸네요. 의자 싸움에서 졌어요", "내 칸에 올 때라니까요. 미리 막으면 허공이에요" }, np = "막긴 했는데 의자 바퀴가 하나 빠졌어요" } },
+            { "reverse", new InternLine { pass = "반대로 잘 가네요. 시킨 반대로 하는 건 원래 잘하셨죠", fail = new[] { "보라색이라니까요. 색까지 칠해 드렸는데", "반대로요, 반대로. 평소처럼 하면 안 돼요" } } },
+            { "cracked", new InternLine { pass = "무너지기 전에 지나갔네요. 회사 생활 요약이에요", fail = new[] { "바닥이 무너졌어요. 쉬지 말랬잖아요", "1.5초요. 커피 한 모금도 안 되는 시간이에요" } } },
+            { "escalator", new InternLine { pass = "밀려나지 않았네요. 커리어도 이렇게만 하세요", fail = new[] { "가만히 있다 밀렸네요. 승진도 이렇게 밀려요", "쉬지 말고 지나가라니까요. 걷는 건 1번 과제였어요" } } },
+            { "shock", new InternLine { pass = "감전 안 됐네요. 산재 서류 안 써서 인사팀이 기뻐해요", fail = new[] { "지지직. 불꽃 튀면 기다리라니까요", "전기 흐를 때 들어가셨어요. 용기는 인정해요" } } },
+            { "vanish", new InternLine { pass = "기다렸다 건넜네요. 인내심 가산점이에요", fail = new[] { "칸이 없는데 밟으셨어요. 자신감은 좋네요", "깜박이면 기다리라니까요. 계약 갱신처럼요" } } },
+            { "gaze", new InternLine { pass = "상사 눈에 안 띄었네요. 직장인 최고의 덕목이에요", fail = new[] { "찍혔어요. 다음 인사 평가 기대하세요", "레이저 지나갈 땐 가만히요. 숨도 참으면 더 좋고요" } } },
+            { "flash", new InternLine { pass = "사진엔 안 나왔지만 잘 걸었어요. 원래 인턴은 안 나와요", fail = new[] { "플래시는 해가 없다니까요. 그걸로 넘어지는 것도 재능이에요", "눈부셔도 걸으라니까요. 회사는 원래 눈부셔요" } } },
+        };
+        const double InternSlow = 0.25;   // 막기 과제: 완벽 순간이 다가오면 시간을 ¼로 (효과음도 같이 느리게)
+        double slowMo = 1;
         const string InternPref = "stairs_intern";
 
         InternState intern;
@@ -60,6 +83,9 @@ namespace Stairs.Game
         public int InternTries => intern != null ? intern.tries : 0;
         public bool InternFailing => intern != null && intern.failAt.HasValue;
         public int InternCount => Intern.Length;
+        public double SlowMo => slowMo;
+        public string InternFailLine => intern?.failText?[0];
+        public double RunTime => run != null ? run.time : 0;
 
         static (string name, string how) InternDemo(InternLesson L) { var d = Array.Find(Demos, x => x.id == L.id); return (L.name ?? d.name, L.how ?? d.how); }   // 이름 · 대처법은 장애물 보기와 같다 (평평한 바닥에 맞게 바꾼 것만 따로)
 
@@ -77,6 +103,7 @@ namespace Stairs.Game
             r.Stairs.Flat = true; if (L.tiles != null) r.Stairs.Tiles = L.tiles;   // 계단 없는 평평한 바닥. 계단 장애물 칸은 그 과제에 필요한 것만
             r.Sfx += Sfx; r.Log += m => { if (bot) Debug.Log("[stairs] " + m); };
             r.InternFail += InternFailed;
+            r.internNpText = InternLines[L.id].np;
             run = r;
             r.steps = r.flatMin = InternAt; r.floor = 1; r.rankIdx = 0; r.facing = 1;
             r.SnapCamera();
@@ -103,7 +130,8 @@ namespace Stairs.Game
             if (I == null || I.card != null || I.failAt.HasValue || I.doneAt.HasValue) return;
             I.failAt = run.time; I.tries++;
             string tip = Tips.TryGetValue(kind ?? "", out var a) ? a : Tips.TryGetValue(Intern[I.i].id, out var b) ? b : Tips["wrong"];
-            I.failText = new[] { InternFail[(I.i * 3 + I.tries) % InternFail.Length], tip };
+            var ln = InternLines[Intern[I.i].id];
+            I.failText = new[] { ln.fail[(I.tries - 1) % ln.fail.Length], tip };   // 그 과제의 한마디 + 장애물 팁
             Debug.Log("[stairs] intern fail " + kind);
         }
         public void InternSkip()
@@ -133,7 +161,7 @@ namespace Stairs.Game
             if (I.failAt.HasValue) { if (r.time - I.failAt.Value >= 2.2) InternLessonStart(I.i, false, I.tries); return; }
             if (I.doneAt.HasValue)
             {
-                if (r.time - I.doneAt.Value >= 0.6 && I.card == null) { I.card = "pass"; focus = 0; I.passText = InternPass[(I.i + I.tries) % InternPass.Length]; Sfx("sfx_parry_perfect"); }
+                if (r.time - I.doneAt.Value >= 0.6 && I.card == null) { I.card = "pass"; focus = 0; I.passText = InternLines[L.id].pass; Sfx("sfx_parry_perfect"); }
                 return;
             }
             var gz = r.Gaze();
@@ -149,6 +177,34 @@ namespace Stairs.Game
             if (ok) { I.doneAt = r.time; Debug.Log("[stairs] intern pass " + L.id); }
         }
 
+        /// <summary>가장 가까운 '완벽' 순간까지 남은 게임 시간 u (막을 쪽이 정해진 위협만, 웹 internSlowCue). 없으면 null.</summary>
+        (double u, int side, ThreatType type)? InternSlowCue()
+        {
+            var r = run; (double u, int side, ThreatType type)? best = null;
+            foreach (var p in r.threats)
+            {
+                if (p.done || !p.SideKnown) continue;
+                double t;
+                if (p.type == ThreatType.Chair) { var ch = r.ChairHitT(p); if (!ch.HasValue) continue; t = ch.Value.t; }
+                else t = p.type == ThreatType.Envelope ? p.impactT + p.k * D(C.envelopeGap) : p.impactT;
+                double u = t - D(C.parryWindow) / 2 - r.time;   // 이때 누르면 판정 창 한가운데 = 완벽
+                if (u < -0.12 || u > 0.6) continue;
+                if (!best.HasValue || u < best.Value.u) best = (u, p.side, p.type);
+            }
+            return best;
+        }
+        void DrawInternSlow()
+        {   // 느린 시간: 푸른 빛, 오른쪽 위 표시, 막을 쪽으로 좁혀 드는 고리, 완벽 순간에 "지금!" (웹 drawInternSlow)
+            var cue = InternSlowCue(); if (!cue.HasValue) return; var c = cue.Value;
+            Rect(0, 37, W, H - 37, "#7FB0FF", 0.08);
+            TxtO("느리게 ×¼", 314, 40, T(7, "right", bold: true, color: Hex("#7FB0FF")));
+            double cx = PlayerScreenX(), cy = PLAYER_Y - 14; bool now = Math.Abs(c.u) <= D(C.parryPerfect);   // 고리는 플레이어 몸 한가운데에 (맞는 자리가 아니라)
+            if (c.type == ThreatType.Coffee) { TxtO("보내세요!", cx, cy - 22, T(8, "center", "middle", true, Hex("#FF6A5E"))); return; }
+            double rad = 3 + Math.Max(0, c.u) * 45; string col = now ? "#C8F06A" : "#E3B65C";
+            for (int k = 0; k < 28; k++) { double a = k / 28.0 * Math.PI * 2; Rect(cx + Math.Cos(a) * rad - 0.5, cy + Math.Sin(a) * rad - 0.5, 1, 1, col); }
+            for (int k = 0; k < 12; k++) { double a = k / 12.0 * Math.PI * 2; Rect(cx + Math.Cos(a) * 3 - 0.5, cy + Math.Sin(a) * 3 - 0.5, 1, 1, "#E8E6DF", 0.8); }
+            if (now) TxtO(Tr("지금! ") + KT(c.side < 0 ? "{PL}" : "{PR}"), cx, cy - 22, T(9, "center", "middle", true, Hex("#C8F06A")));
+        }
         string InternGoalText()
         {
             var r = run; var I = intern; var L = Intern[I.i];
@@ -191,6 +247,7 @@ namespace Stairs.Game
         void DrawInternOverlay()
         {
             var I = intern; var L = Intern[I.i]; var d = InternDemo(L);
+            if (slowMo < 1 && I.card == null) DrawInternSlow();
             if (I.failAt.HasValue && I.card == null)
             {   // 맞았다: 한마디 + 팁
                 Rect(24, 52, 272, 34, PalBg, 0.92); FrameRect(24, 52, 272, 34, PalRed);
