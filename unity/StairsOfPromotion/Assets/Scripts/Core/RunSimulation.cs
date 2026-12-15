@@ -128,6 +128,8 @@ namespace Stairs.Core
         public event Action<string> InternFail;
         /// <summary>인턴십: 완벽하게 막은 수, 막지 않고 보낸 커피 수, 뒤로 갈 수 있는 맨 앞 칸.</summary>
         public int internPerfect, internDodged, flatMin;
+        /// <summary>인턴십: 완벽이 아닌 막기 때 띄우는 그 과제의 한마디 (게임 쪽이 정한다).</summary>
+        public string internNpText;
 
         /// <summary>테스트용: 다음 공격의 종류를 정한다 (난수는 웹처럼 그대로 쓴다).</summary>
         public ThreatType? forceType;
@@ -708,7 +710,7 @@ namespace Stairs.Core
             if (Mode == GameMode.Intern)   // 인턴십: 완벽 막기만 센다 (남은 일수는 없다)
             {
                 if (perfect) { internPerfect++; AddText("완벽!", PlayerScreenX, PlayerY - 44, "green"); }
-                else AddText("그건 그냥 막은 거예요", PlayerScreenX, PlayerY - 44, "gold");
+                else AddText(internNpText ?? "그건 그냥 막은 거예요", PlayerScreenX, PlayerY - 44, "gold");
             }
             else AddText("+" + D(C.parryDays).ToString(System.Globalization.CultureInfo.InvariantCulture), px, PlayerY - 42, "green");
             Log?.Invoke("parry ok combo=" + combo + " x" + mult);
