@@ -117,7 +117,7 @@ def run_one(page, engine: dict, url: str, prof, rng) -> dict:
             if key not in planned:  # 도착 0.1초 전을 노린다 (판정은 도착 직전 0.20초)
                 planned[key] = None if rng.random() < miss_parry else off + a["hitAt"] - 0.1 + rng.gauss(0, sigma)
         for key in [k for k, w in planned.items() if w is not None and w <= now]:
-            page.keyboard.press("KeyQ" if key[0] < 0 else "KeyE")
+            page.keyboard.press("KeyZ" if key[0] < 0 else "KeyC")
             planned[key] = None
         if now >= next_step and s.get("wetDanger"):   # 다음 칸이 젖었고 전기가 흐르거나 곧 흐르면 사람처럼 잠깐 기다린다
             next_step = now + 0.05

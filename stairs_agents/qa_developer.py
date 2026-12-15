@@ -22,7 +22,7 @@ from .util import Paths, read
 # 기획서 04 주요 수치 (mechanics.json이 없을 때 쓰는 기본 목록)
 GDD_VALUES = {"하트": 3, "남은 일수 최대": 30, "1일 길이(초)": 0.33, "패링 성공 +일": 1.5, "패링 판정(초)": 0.2,
               "공격 예고(초)": 1.0, "승급 층": 20}
-KEYS = {"←": "ArrowLeft", "→": "ArrowRight", "Q 패링": "KeyQ", "E 패링": "KeyE", "ESC 일시정지": "Escape", "Enter 결정": "Enter"}
+KEYS = {"←": "ArrowLeft", "→": "ArrowRight", "Z 패링": "KeyZ", "C 패링": "KeyC", "ESC 일시정지": "Escape", "Enter 결정": "Enter"}
 SCREENS = ["title", "lobby", "play", "pause", "result"]
 
 
