@@ -15,7 +15,7 @@ Developer 바로 뒤에 도는 품질 확인 에이전트입니다. 코드를 �
 
 ## 확인 방법
 
-1. 규칙 검사(LLM 없음): 필수 파일, `sprite_definition.js`를 `game.js`보다 먼저 불러오는지, `node --check` 문법, `CONFIG` 객체와 기획서 04 수치(mechanics.json에서 출처가 04인 값), "기획서 미정" 표시, 조작 키(← → Q E ESC Enter), 화면 5종, 시험 훅 `window.__stairs`, 정의에 ASSET_LIST 에셋·이름 모두, 수용 형식, 정의한 에셋 사용 여부, `pixel_scale` 사용, 외부 주소·`fetch`·`eval` 없음.
+1. 규칙 검사(LLM 없음): 필수 파일, `sprite_definition.js`를 `game.js`보다 먼저 불러오는지, `node --check` 문법, `CONFIG` 객체와 기획서 04 수치(mechanics.json에서 출처가 04인 값), "기획서 미정" 표시, 조작 키(← → Z C ESC Enter), 화면 5종, 시험 훅 `window.__stairs`, 정의에 ASSET_LIST 에셋·이름 모두, 수용 형식, 정의한 에셋 사용 여부, `pixel_scale` 사용, 외부 주소·`fetch`·`eval` 없음.
 2. Claude 검토: 규칙 결과, Developer 규칙, `game.js`를 보내 판정 규칙·진행·화면 흐름·버그 위험을 검토받습니다(`prompts/qa_developer.md`). 재생 모드에 `qa_developer_review.txt`가 없으면 건너뜁니다.
 3. 판정과 고침 반복(최대 11번)은 Designer QA와 같습니다. 차례별 판정: `output/qa_out/developer_loop.json`
 
@@ -58,7 +58,7 @@ python -m stairs_agents qa --replay replay      # Designer QA와 함께
 
 ## 볼 것
 1. 판정 규칙 (04): 남은 일수가 계속 줄고 계단 이동(+1일)과 패링 성공(+1.5일)으로 늘어나는가. 방향 실수와 막지 못한 공격은 하트 -1인가. 남은 일수 0 또는 하트 0이면 구조조정인가. 패링 판정 창(도착 직전 0.20초)과 예고(1.0초 전)가 코드대로인가.
-2. 진행: 20층 도달 시 승급 결과, 승급 시 하트 1 회복, 새 층마다 하트 1 회복(최대 3), 11층부터 경쟁 사원이 공격의 약 40%이고 Q/E로 막히는가.
+2. 진행: 20층 도달 시 승급 결과, 승급 시 하트 1 회복, 새 층마다 하트 1 회복(최대 3), 11층부터 경쟁 사원이 공격의 약 40%이고 Z/C로 막히는가.
 3. 화면 흐름: 타이틀 → 로비 → 플레이 → 일시정지(ESC, 남은 일수 멈춤) → 결과. 타이틀의 톱니 → 설정 → 조작법.
 4. 버그 위험: 프레임 시간(dt)에 따라 판정이 바뀌는 곳, 키 반복 처리, 일시정지 중 시간이 흐르는 곳, 배열을 돌며 지우는 곳, 화면 밖 좌표, 탭 전환 시 멈춤.
 5. 상수: 기획서 수치가 코드 곳곳에 숫자로 흩어져 있지 않고 CONFIG에 모여 있는가.
@@ -141,7 +141,7 @@ from .util import Paths, read
 # 기획서 04 주요 수치 (mechanics.json이 없을 때 쓰는 기본 목록)
 GDD_VALUES = {"하트": 3, "남은 일수 최대": 30, "1일 길이(초)": 0.33, "패링 성공 +일": 1.5, "패링 판정(초)": 0.2,
               "공격 예고(초)": 1.0, "승급 층": 20}
-KEYS = {"←": "ArrowLeft", "→": "ArrowRight", "Q 패링": "KeyQ", "E 패링": "KeyE", "ESC 일시정지": "Escape", "Enter 결정": "Enter"}
+KEYS = {"←": "ArrowLeft", "→": "ArrowRight", "Z 패링": "KeyZ", "C 패링": "KeyC", "ESC 일시정지": "Escape", "Enter 결정": "Enter"}
 SCREENS = ["title", "lobby", "play", "pause", "result"]
 
 
@@ -229,7 +229,7 @@ class DeveloperQAAgent:
         # ---- 조작과 화면
         lost = [n for n, code in KEYS.items() if code not in js]
         rep.check("조작 키", not lost, "처리하지 않는 키: " + (", ".join(lost) or "없음"), "high", "입력",
-                  "기획서 04 조작(← → Q E, ESC, Enter)을 모두 처리한다")
+                  "기획서 04 조작(← → Z C, ESC, Enter)을 모두 처리한다")
         gone = [s for s in SCREENS if not re.search(rf"['\"]{s}['\"]", js)]
         rep.check("화면 5종", not gone, "없는 화면: " + (", ".join(gone) or "없음"), "high", "화면",
                   "05-1~05-5 화면을 모두 만든다")

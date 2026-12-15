@@ -1,6 +1,6 @@
 """Designer가 PixelLab 결과를 시트로 묶은 뒤 마지막으로 다듬는 일 (사람이 정함 2026-12-02).
 
-1. 승인된 파일 (approved_files): data/approved/files/ 의 파일을 그대로 쓴다 (예전 로고 · 방향과 Q/E가 그려진 버튼 아이콘).
+1. 승인된 파일 (approved_files): data/approved/files/ 의 파일을 그대로 쓴다 (예전 로고 · 방향과 Z/C가 그려진 버튼 아이콘).
 2. 예전 크기에 맞추기 (fit_reference): 계단 · 장애물은 PixelLab 이전 그림(data/reference/pre_pixellab — unity-port-standalone 브랜치
    01cd9f4의 WebReference/assets, Unity 판이 맞추는 웹 사본)의 같은 프레임이 차지하던 자리와 크기에 맞춘다.
    (예전 계단은 칸의 가운데 절반을 채운 덩어리, 새 그림은 칸 전체를 채워 계단이 너무 넓어 보였다)

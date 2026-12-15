@@ -1423,26 +1423,28 @@ function goFullscreen() {   // 휴대폰: 탭할 때 전체 화면 + 가로 고�
     if (o && o.lock) o.lock('landscape').catch(function () {});
   }).catch(function () {});
 }
-/* 터치 버튼 그림: 20×20 픽셀 그림을 그려 키운다 (HUD 키 아이콘과 같은 짙은 바깥 테두리 · 밝은 안쪽 테두리, 누르면 초록).
+/* 터치 버튼 그림: 20×20 픽셀 그림을 그려 키운다 (오르기는 가로로 긴 32×20) (HUD 키 아이콘과 같은 짙은 바깥 테두리 · 밝은 안쪽 테두리, 누르면 초록).
  * 오르기 = 화살표, 막기 = 방패 (테두리 빨강, 누르면 빨강), 일시정지 = 두 막대 */
 function touchPic(id, down) {
-  const c = document.createElement('canvas'); c.width = c.height = 20;
+  const step = id === 'stepL' || id === 'stepR', W = step ? 32 : 20;
+  const c = document.createElement('canvas'); c.width = W; c.height = 20;
   const g = c.getContext('2d');
   const px = function (x, y, w, h, col) { g.fillStyle = col; g.fillRect(x, y, w, h); };
   const parry = id === 'parryL' || id === 'parryR';
   const face = down ? (parry ? '#C24A64' : PAL.green) : '#2B2E35', rim = parry ? (down ? '#FFD0D8' : '#C24A64') : (down ? PAL.text : '#C9CCD1');
   const ink = down && !parry ? PAL.bg : PAL.text;
-  px(1, 0, 18, 20, '#121317'); px(0, 1, 20, 18, '#121317');             // 짙은 바깥 테두리 (모서리 한 칸 깎음)
-  px(2, 1, 16, 18, rim); px(1, 2, 18, 16, rim);                          // 밝은 안쪽 테두리
-  px(3, 2, 14, 16, face); px(2, 3, 16, 14, face);
-  px(3, 16, 14, 1, 'rgba(0,0,0,.35)'); px(16, 3, 1, 14, 'rgba(0,0,0,.2)'); // 아래·오른쪽 그늘
-  px(3, 3, 13, 1, 'rgba(255,255,255,.18)');                              // 위 빛
-  if (id === 'stepL' || id === 'stepR') {                                // 화살표 ◀ ▶
+  px(1, 0, W - 2, 20, '#121317'); px(0, 1, W, 18, '#121317');           // 짙은 바깥 테두리 (모서리 한 칸 깎음)
+  px(2, 1, W - 4, 18, rim); px(1, 2, W - 2, 16, rim);                    // 밝은 안쪽 테두리
+  px(3, 2, W - 6, 16, face); px(2, 3, W - 4, 14, face);
+  px(3, 16, W - 6, 1, 'rgba(0,0,0,.35)'); px(W - 4, 3, 1, 14, 'rgba(0,0,0,.2)'); // 아래·오른쪽 그늘
+  px(3, 3, W - 7, 1, 'rgba(255,255,255,.18)');                          // 위 빛
+  if (step) {                                                            // 긴 화살표 ◀━ ━▶ (머리 5칸 + 대)
+    const L = id === 'stepL';
     for (let y = 5; y <= 14; y++) {
       const d = Math.abs(y - 9.5) - 0.5, w = 5 - d;
-      if (id === 'stepL') px(6 + d, y, w, 1, ink); else px(9, y, w, 1, ink);
+      if (L) px(6 + d, y, w, 1, ink); else px(W - 6 - 5, y, w, 1, ink);
     }
-    if (id === 'stepL') px(11, 8, 3, 4, ink); else px(6, 8, 3, 4, ink);   // 화살 대
+    if (L) px(11, 8, W - 17, 4, ink); else px(6, 8, W - 17, 4, ink);     // 긴 화살 대
   } else if (parry) {                                                    // 방패
     const sh = [[5, 4, 10], [5, 5, 10], [5, 6, 10], [5, 7, 10], [5, 8, 10], [5, 9, 10], [6, 10, 8], [7, 11, 6], [8, 12, 4], [9, 13, 2]];
     sh.forEach(function (r) { px(r[0] - 1, r[1], r[2] + 2, 1, '#141518'); });
@@ -1469,6 +1471,7 @@ function buildTouchUI() {
     'background:var(--up) center/100% 100% no-repeat;image-rendering:pixelated;opacity:.88;font-size:0;color:transparent;',
     '-webkit-tap-highlight-color:transparent;outline:none}',
     '#touch button.dn{background-image:var(--dn);opacity:1}',
+    '#touch button.step{width:calc(var(--b)*1.6)}',
     '#t-stepL{left:var(--s);bottom:var(--m)}#t-stepR{right:var(--e);bottom:var(--m)}',
     '#t-parryL{left:calc(var(--s) + var(--b)*.55);bottom:calc(var(--m) + var(--b)*1.08)}',
     '#t-parryR{right:calc(var(--e) + var(--b)*.55);bottom:calc(var(--m) + var(--b)*1.08)}',

@@ -110,7 +110,7 @@ class DeveloperQAAgent:
         # ---- 조작과 화면
         lost = [n for n, code in KEYS.items() if code not in js]
         rep.check("조작 키", not lost, "처리하지 않는 키: " + (", ".join(lost) or "없음"), "high", "입력",
-                  "기획서 04 조작(← → Q E, ESC, Enter)을 모두 처리한다")
+                  "기획서 04 조작(← → Z C, ESC, Enter)을 모두 처리한다")
         gone = [s for s in SCREENS if not re.search(rf"['\"]{s}['\"]", js)]
         rep.check("화면 5종", not gone, "없는 화면: " + (", ".join(gone) or "없음"), "high", "화면",
                   "05-1~05-5 화면을 모두 만든다")
