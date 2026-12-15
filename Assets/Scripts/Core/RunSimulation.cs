@@ -124,6 +124,8 @@ namespace Stairs.Core
         public event Action<string> Log;
         /// <summary>화면에 띄울 짧은 문구 (예: "승급! 사원 → 대리").</summary>
         public event Action<string> Toast;
+        /// <summary>인턴십: 맞거나 떨어졌다 (게임 오버 대신). 값은 팁 키(lastKind 또는 끝난 까닭).</summary>
+        public event Action<string> InternFail;
 
         /// <summary>테스트용: 다음 공격의 종류를 정한다 (난수는 웹처럼 그대로 쓴다).</summary>
         public ThreatType? forceType;
@@ -260,7 +262,12 @@ namespace Stairs.Core
             combo = 0; mult = 1;
             hitTimer = 0.35; shake = 0.25; hurtFlash = 0.35; hitVar = HitPoseRng.Next(5);
             Sfx?.Invoke("sfx_hit");
-            if (Mode == GameMode.Practice) { hits++; Log?.Invoke("hit (" + reason + ") practice"); return; }
+            if (Mode == GameMode.Practice || Mode == GameMode.Intern)   // 연습·인턴십: 하트를 잃지 않고 맞은 수만 센다. 인턴십은 그 과제를 다시 한다
+            {
+                hits++; Log?.Invoke("hit (" + reason + ") " + Mode.ToString().ToLowerInvariant());
+                if (Mode == GameMode.Intern) InternFail?.Invoke(lastKind ?? reason);
+                return;
+            }
             hearts--;
             Log?.Invoke("heart -1 (" + reason + ") hearts=" + hearts);
             if (hearts <= 0) { hearts = 0; Sfx?.Invoke("sfx_gameover"); End(false, "hearts"); }
@@ -279,6 +286,7 @@ namespace Stairs.Core
 
         void End(bool promoted, string cause)
         {
+            if (Mode == GameMode.Intern && !promoted) { InternFail?.Invoke(cause); return; }   // 인턴십은 끝나지 않고 그 과제를 다시 한다
             ended = new RunResult
             {
                 promoted = promoted, cause = cause, floor = floor, rankIdx = rankIdx, score = score,
@@ -485,7 +493,7 @@ namespace Stairs.Core
             if (Ended) { endTimer -= dt; return endTimer <= 0; }
             if (Bot) { BotTick(dt); if (Ended) return false; }
 
-            if (Mode != GameMode.Practice) days -= dt / D(C.dayDuration) * DrainMult();
+            if (Mode != GameMode.Practice && Mode != GameMode.Intern) days -= dt / D(C.dayDuration) * DrainMult();
 
             var sh = Stairs.Shock(time);   // 젖은 계단: 전기가 흐르는 순간 그 칸에 있으면 감전
             if (sh.live && sh.cycle != shockCycle)
@@ -518,7 +526,7 @@ namespace Stairs.Core
                 LoseHeart("vanish");
                 if (Ended) return false;
             }
-            if (Mode != GameMode.Practice && gazeT0 == null && floor >= C.gazeFromFloor) { gazeT0 = time; Log?.Invoke("gaze start"); }
+            if (Mode != GameMode.Practice && Mode != GameMode.Intern && gazeT0 == null && floor >= C.gazeFromFloor) { gazeT0 = time; Log?.Invoke("gaze start"); }
             var gz = Gaze();   // 상사의 눈: 예고·훑기가 시작될 때 소리
             if (gz.active && !gz.rest)
             {
