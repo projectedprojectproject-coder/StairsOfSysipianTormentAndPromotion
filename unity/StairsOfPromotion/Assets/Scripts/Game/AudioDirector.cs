@@ -10,7 +10,8 @@ namespace Stairs.Game
     {
         public SpriteCatalog catalog;
         public bool muted;
-        [Range(0, 1)] public float vol = 0.5f;   // 웹 Snd.vol (설정 화면의 볼륨, 0.1 단위)
+        [Range(0, 1)] public float vol = 0.5f;
+        public float rate = 1;   // 효과음 빠르기 (인턴십 느린 시간: 0.25, 웹 playbackRate)   // 웹 Snd.vol (설정 화면의 볼륨, 0.1 단위)
 
         readonly Dictionary<string, AudioSource> loops = new Dictionary<string, AudioSource>();
         readonly HashSet<string> paused = new HashSet<string>();
@@ -44,7 +45,7 @@ namespace Stairs.Game
             rr[id] = (rr[id] + 1) % pool.Length;
             var a = pool[rr[id]];
             a.volume = Mathf.Clamp01(sfxVolume * vol);
-            a.Stop(); a.time = 0; a.Play();
+            a.pitch = rate; a.Stop(); a.time = 0; a.Play();
             played[id] = played.TryGetValue(id, out var n) ? n + 1 : 1;
         }
 

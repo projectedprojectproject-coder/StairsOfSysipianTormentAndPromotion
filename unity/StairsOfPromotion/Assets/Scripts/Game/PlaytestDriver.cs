@@ -178,16 +178,20 @@ namespace Stairs.Game
             int saved = PlayerPrefs.GetInt("stairs_intern", 0);
             gc.SkipCutscene(); gc.SetLang("ko");
             PlayerPrefs.SetInt("stairs_intern", 0); gc.bot = true; gc.StartInternship();
-            var passed = new System.Collections.Generic.List<int>(); int fails = 0, lastFailing = -1;
+            var passed = new System.Collections.Generic.List<int>(); int fails = 0, lastFailing = -1, slowFrames = 0, slowPeriods = 0; double slowGame = 0, slowReal = 0; bool wasSlow = false;
             float t0 = Time.realtimeSinceStartup;
             while (gc.InInternship && Time.realtimeSinceStartup - t0 < 240)
             {
+                if (gc.SlowMo < 1) { slowFrames++; slowReal += Time.unscaledDeltaTime; if (!wasSlow) slowPeriods++; }
+                wasSlow = gc.SlowMo < 1;
                 if (gc.InternFailing && lastFailing != gc.InternIndex) { fails++; lastFailing = gc.InternIndex; Line("봇이 맞음: 과제 " + (gc.InternIndex + 1)); }
                 if (gc.InternCard == "pass") { passed.Add(gc.InternIndex); lastFailing = -1; gc.PressInternCard(); }
                 else if (gc.InternCard == "intro") gc.PressInternCard();
                 else if (gc.InternCard == "done") { gc.PressInternCard(); break; }
                 yield return null;
             }
+            Check("막기 과제에서 느린 시간이 켜짐 (" + slowFrames + "프레임, " + slowReal.ToString("0.0") + "초)", slowFrames > 30);
+            Check("느린 구간은 막기 과제마다 한 번, 커피는 없음 (" + slowPeriods + "번)", slowPeriods == 11);
             Check("봇이 과제 " + passed.Count + "/" + gc.InternCount + " 통과, 맞은 적 " + fails + "번, 끝나고 " + gc.screen, passed.Count == gc.InternCount && gc.screen == GameController.Screen.Lobby);
             gc.bot = false;
             foreach (var l in new[] { "ko", "en", "zh" })
@@ -197,7 +201,7 @@ namespace Stairs.Game
                 gc.InternLessonStart(1, true, 0); yield return new WaitForSecondsRealtime(0.2f); yield return Shot(l + "_i1_card");
                 gc.PressInternCard(); yield return Until(() => gc.InternFailing, 15);   // 가만히 있으면 결재판에 맞는다
                 yield return new WaitForSecondsRealtime(0.2f); yield return Shot(l + "_i2_fail");
-                Check(l + ": 가만히 있으면 맞고 한마디", gc.InternFailing && gc.InternTries == 1);
+                Check(l + ": 가만히 있으면 맞고 그 과제의 한마디 (" + gc.InternFailLine + ")", gc.InternFailing && gc.InternTries == 1 && gc.InternFailLine == "결재판이 얼굴로 결재했네요");
                 yield return Until(() => !gc.InternFailing, 5);
                 Check(l + ": 같은 과제를 다시 (카드 없이)", gc.InternIndex == 1 && gc.InternCard == null && gc.InternTries == 1);
                 yield return new WaitForSecondsRealtime(0.4f); yield return Shot(l + "_i3_hud");

@@ -192,13 +192,19 @@ namespace Stairs.Game
         void StepFrame(double dt)
         {
             time += dt;
+            slowMo = 1; audioDirector.rate = 1;
             if (resultLock > 0) resultLock -= dt;
             if (demo != null) DemoUpdate(dt);
             else if (screen == Screen.Cutscene) UpdateCutscene(dt);
             else if (screen == Screen.Play && run != null && !settingsOpen && intern?.card == null)
             {
                 run.Bot = bot;
-                if (run.Tick(dt)) FinishRun();
+                // 인턴십 막기 과제: 그 판의 첫 막기만 완벽 순간 근처를 ¼ 속도로 (커피는 막지 않으니 느리게 하지 않는다)
+                bool slowCue = intern != null && !intern.slowDone && Intern[intern.i].threat.HasValue && Intern[intern.i].threat != ThreatType.Coffee && !intern.failAt.HasValue && InternSlowCue().HasValue;
+                slowMo = slowCue ? InternSlow : 1;
+                if (intern != null) { if (intern.slowing && !slowCue) intern.slowDone = true; intern.slowing = slowCue; }   // 첫 막기의 느린 시간이 끝났다
+                audioDirector.rate = (float)slowMo;
+                if (run.Tick(dt * slowMo)) FinishRun();
                 else if (intern != null) InternTick();
             }
             SyncAudio(false);
