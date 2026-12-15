@@ -1148,12 +1148,12 @@ shock hit
 gameover shock
 end shock 9 1290 3 0 49
 run normal 8 idle 3600
-clipboard spawn
-heart -1 (attack) hearts=2
+heart -1 (idle) hearts=2
 clipboard spawn
 heart -1 (attack) hearts=1
-gameover days
-end days 1 0 1 0 0
+heart -1 (idle) hearts=0
+gameover hearts
+end hearts 1 0 0 0 0
 run normal 9 wrong 1800
 wrong direction
 heart -1 (wrong) hearts=2
@@ -1177,17 +1177,20 @@ run scene 7 356:3.6:0 300
 rival spawn
 rival lock stairs
 heart -1 (attack) hearts=2
-end - 60 0 2 0 356
+heart -1 (idle) hearts=1
+end - 60 0 1 0 356
 run scene 7 212:0:0 240
 rival spawn
 rival lock stairs
 rival fall cracked
-end - 36 50 3 0 212
+heart -1 (idle) hearts=2
+end - 36 50 2 0 212
 run scene 7 326:0:0 240
 rival spawn
 rival lock stairs
 heart -1 (attack) hearts=2
-end - 55 0 2 0 326
+heart -1 (idle) hearts=1
+end - 55 0 1 0 326
 run scene 7 366:0:20 1800
 gaze start
 gaze warn
