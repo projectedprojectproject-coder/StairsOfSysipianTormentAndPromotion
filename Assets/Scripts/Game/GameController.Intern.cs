@@ -13,35 +13,39 @@ namespace Stairs.Game
     {
         sealed class InternLesson
         {
-            public string id, intro; public int at, goal, need = 1, hp; public ThreatType? threat; public double? vanishPhase, gazeT0, flash; public double t0;
+            public string id, intro, name, how; public int goal, hp; public ThreatType? threat; public double? vanishPhase, gazeT0, flash; public double t0;
+            public Dictionary<string, int[]> tiles;
         }
         sealed class InternState
         {
             public int i, spawned, tries; public string card;   // "intro", "pass", "done" 또는 null(하는 중)
             public double? failAt, doneAt; public string[] failText; public string passText = ""; public bool sawSweep, sawFlash;
         }
+        const int InternAt = 10;     // 평평한 바닥의 시작 칸 (왼쪽에도 바닥이 보이게)
+        const int InternNeed = 3;    // 막기 과제: 완벽 막기 3번 (커피는 막지 않고 3잔 보내기)
+        static Dictionary<string, int[]> Tiles(string kind, params int[] at) => new Dictionary<string, int[]> { { kind, at } };
         static readonly InternLesson[] Intern =
         {
-            new InternLesson { id = "climb", at = 0, goal = 6, intro = "인턴 첫날이죠? 계단은 오르라고 있는 거예요. 엘리베이터는 정규직 전용이고요" },
-            new InternLesson { id = "clipboard", at = 156, threat = ThreatType.Clipboard, need = 3, intro = "결재판이 날아와요. 막으세요. 맞으면 결재 대신 병원비가 나와요" },
-            new InternLesson { id = "rival", at = 156, threat = ThreatType.Rival, intro = "옆 팀 인턴이에요. 당신 자리 노리는 중이고요. 등 뒤는 알아서 지키세요, 다들 그렇게 살아요" },
-            new InternLesson { id = "coffee", at = 156, threat = ThreatType.Coffee, intro = "부장님 커피예요. 막지 마세요. 그걸 쳐내는 인턴은 아마 당신이 처음일 거예요" },
-            new InternLesson { id = "monitor", at = 156, threat = ThreatType.Monitor, intro = "형광등이 깜박이면 위를 보세요. 모니터가 떨어지는 건 시설팀 탓이지만, 맞는 건 당신 탓이에요" },
-            new InternLesson { id = "phone", at = 156, threat = ThreatType.Phone, intro = "전화는 두 번째 벨에 받으세요. 첫 벨에 받으면 할 일 없는 사람처럼 보여요" },
-            new InternLesson { id = "paper", at = 156, threat = ThreatType.Paper, intro = "서류는 머리 위로 넘어가서 반대쪽을 쳐요. 던진 사람 말고 맞을 쪽을 보세요. 책임 소재처럼요" },
-            new InternLesson { id = "sticky", at = 156, threat = ThreatType.Sticky, hp = 3, intro = "포스트잇은 한 번 막아서는 안 끝나요. 우리 회사 업무처럼요. 색깔이 남은 횟수예요" },
-            new InternLesson { id = "suitcase", at = 156, threat = ThreatType.Suitcase, intro = "서류가방은 \"펑\" 할 때 막으세요. 일찍 막으면 오버, 늦게 막으면 무능이에요" },
-            new InternLesson { id = "stapler", at = 156, threat = ThreatType.Stapler, intro = "스테이플러는 돌아와요. 한 번 막고 끝났다고 웃지 마세요. 반려된 보고서처럼 꼭 돌아와요" },
-            new InternLesson { id = "airplane", at = 156, threat = ThreatType.Airplane, intro = "종이비행기는 꾹 누르고 계세요. 끝까지요. 야근처럼 중간에 손 떼면 다 날아가요" },
-            new InternLesson { id = "envelope", at = 156, threat = ThreatType.Envelope, intro = "편지는 세 통이에요. 한 통 막았다고 퇴근 준비하지 마세요" },
-            new InternLesson { id = "chair", at = 186, threat = ThreatType.Chair, intro = "의자가 계단을 튀어 내려와요. 내 칸에 올 때 막거나 한 칸 올라가 피하세요. 의자 싸움은 원래 이래요" },
-            new InternLesson { id = "reverse", at = 236, goal = 4, intro = "보라색 칸에선 반대로 누르세요. 회사에선 시킨 반대로 해야 할 때도 있어요. 오늘만요" },
-            new InternLesson { id = "cracked", at = 170, goal = 4, intro = "금 간 계단에선 쉬지 마세요. 1.5초면 무너져요. 원래 쉬면 안 되지만요" },
-            new InternLesson { id = "escalator", at = 204, goal = 4, intro = "내려가는 에스컬레이터예요. 가만히 있으면 밀려나요. 커리어도 똑같아요" },
-            new InternLesson { id = "shock", at = 188, goal = 3, t0 = 1.9, intro = "젖은 계단엔 전기가 흘러요. 불꽃이 튀면 기다리세요. 인턴은 산재 처리도 안 돼요" },
-            new InternLesson { id = "vanish", at = 261, goal = 3, vanishPhase = 5.3, intro = "하늘색 칸은 5초 있다가 1초 사라져요. 깜박이면 기다리세요. 당신 계약처럼요" },
-            new InternLesson { id = "gaze", at = 402, goal = 2, gazeT0 = -3.6, intro = "상사의 눈이에요. 레이저가 지나갈 땐 가만히 있으세요. 움직이면 찍혀요. 원래 그래요" },
-            new InternLesson { id = "flash", at = 372, goal = 4, flash = 0.8, intro = "카메라 플래시는 아무 해도 없어요. 사내 홍보용이에요. 인턴은 사진에 안 나오니까 그냥 오르세요" },
+            new InternLesson { id = "climb", goal = 6, name = "걷기", how = "{R} 키로 앞으로, {L} 키로 뒤로. 오늘은 바닥에서만 움직여요", intro = "여긴 복도라 계단이 없어요. 계단은 정규직 되면 실컷 오르세요. 오늘은 앞으로 걷기부터요" },
+            new InternLesson { id = "clipboard", threat = ThreatType.Clipboard, intro = "결재판이 날아와요. 막으세요. 맞으면 결재 대신 병원비가 나와요" },
+            new InternLesson { id = "rival", threat = ThreatType.Rival, how = "바닥을 걸어와 옆에서 덤벼요. 덤비는 쪽 키로 막기", intro = "옆 팀 인턴이에요. 당신 자리 노리는 중이고요. 등 뒤는 알아서 지키세요, 다들 그렇게 살아요" },
+            new InternLesson { id = "coffee", threat = ThreatType.Coffee, intro = "부장님 커피예요. 막지 마세요. 그걸 쳐내는 인턴은 아마 당신이 처음일 거예요" },
+            new InternLesson { id = "monitor", threat = ThreatType.Monitor, intro = "형광등이 깜박이면 위를 보세요. 모니터가 떨어지는 건 시설팀 탓이지만, 맞는 건 당신 탓이에요" },
+            new InternLesson { id = "phone", threat = ThreatType.Phone, intro = "전화는 두 번째 벨에 받으세요. 첫 벨에 받으면 할 일 없는 사람처럼 보여요" },
+            new InternLesson { id = "paper", threat = ThreatType.Paper, intro = "서류는 머리 위로 넘어가서 반대쪽을 쳐요. 던진 사람 말고 맞을 쪽을 보세요. 책임 소재처럼요" },
+            new InternLesson { id = "sticky", threat = ThreatType.Sticky, hp = 3, intro = "포스트잇은 한 번 막아서는 안 끝나요. 우리 회사 업무처럼요. 색깔이 남은 횟수예요" },
+            new InternLesson { id = "suitcase", threat = ThreatType.Suitcase, intro = "서류가방은 \"펑\" 할 때 막으세요. 일찍 막으면 오버, 늦게 막으면 무능이에요" },
+            new InternLesson { id = "stapler", threat = ThreatType.Stapler, intro = "스테이플러는 돌아와요. 한 번 막고 끝났다고 웃지 마세요. 반려된 보고서처럼 꼭 돌아와요" },
+            new InternLesson { id = "airplane", threat = ThreatType.Airplane, intro = "종이비행기는 꾹 누르고 계세요. 끝까지요. 야근처럼 중간에 손 떼면 다 날아가요" },
+            new InternLesson { id = "envelope", threat = ThreatType.Envelope, intro = "편지는 세 통이에요. 한 통 막았다고 퇴근 준비하지 마세요" },
+            new InternLesson { id = "chair", threat = ThreatType.Chair, how = "바닥을 두 칸씩 튀며 굴러와요. 내 칸에 내려앉을 때 막거나, 한 칸 비켜서 피하기", intro = "의자가 튀어 와요. 내 칸에 올 때 막거나 비켜서 피하세요. 의자 싸움은 원래 이래요" },
+            new InternLesson { id = "reverse", goal = 4, tiles = Tiles("reverse", 11, 12), how = "보라색 칸에서는 반대쪽 키를 눌러야 앞으로 가요 (\"반대로!\")", intro = "보라색 칸에선 반대로 누르세요. 회사에선 시킨 반대로 해야 할 때도 있어요. 오늘만요" },
+            new InternLesson { id = "cracked", goal = 5, tiles = Tiles("cracked", 11, 12, 13), intro = "금 간 바닥에선 쉬지 마세요. 1.5초면 무너져요. 원래 쉬면 안 되지만요" },
+            new InternLesson { id = "escalator", goal = 5, tiles = Tiles("escalator", 11, 12, 13), how = "쇠빛 칸에 가만히 서 있으면 뒤로 밀려요. 쉬지 말고 지나가기", intro = "에스컬레이터예요. 복도엔 계단이 없어서 바닥에 눕혀 놨어요. 가만히 있으면 밀려나요. 커리어도 똑같아요" },
+            new InternLesson { id = "shock", goal = 3, tiles = Tiles("wet", 11), t0 = 1.9, intro = "젖은 계단엔 전기가 흘러요. 불꽃이 튀면 기다리세요. 인턴은 산재 처리도 안 돼요" },
+            new InternLesson { id = "vanish", goal = 3, tiles = Tiles("vanish", 11), vanishPhase = 5.3, intro = "하늘색 칸은 5초 있다가 1초 사라져요. 깜박이면 기다리세요. 당신 계약처럼요" },
+            new InternLesson { id = "gaze", goal = 2, gazeT0 = -3.6, intro = "상사의 눈이에요. 레이저가 지나갈 땐 가만히 있으세요. 움직이면 찍혀요. 원래 그래요" },
+            new InternLesson { id = "flash", goal = 4, flash = 0.8, intro = "카메라 플래시는 아무 해도 없어요. 사내 홍보용이에요. 인턴은 사진에 안 나오니까 그냥 오르세요" },
         };
         static readonly string[] InternPass = { "오, 해냈네요. 기대를 안 해서 더 놀랍네요", "합격이에요. 축하는 따로 안 해 드려요", "잘했어요. 정규직 전환이랑은 상관없지만요",
             "이 정도는 다들 해요. 그래도 해냈으니 다음 거요", "통과. 커피는 셀프예요", "좋아요. 이걸 칭찬으로 듣진 마세요" };
@@ -57,7 +61,7 @@ namespace Stairs.Game
         public bool InternFailing => intern != null && intern.failAt.HasValue;
         public int InternCount => Intern.Length;
 
-        static DemoScene InternDemo(InternLesson L) => Array.Find(Demos, d => d.id == L.id);   // 이름 · 대처법은 장애물 보기와 같다
+        static (string name, string how) InternDemo(InternLesson L) { var d = Array.Find(Demos, x => x.id == L.id); return (L.name ?? d.name, L.how ?? d.how); }   // 이름 · 대처법은 장애물 보기와 같다 (평평한 바닥에 맞게 바꾼 것만 따로)
 
         public void StartInternship()
         {
@@ -70,13 +74,11 @@ namespace Stairs.Game
         {
             var L = Intern[i];
             var r = new RunSimulation(C, DemoSeed, GameMode.Intern);
-            r.Stairs.FullTiles = true;   // 장애물 보기와 같은 칸 (보통 모드의 25% 줄임 없이)
+            r.Stairs.Flat = true; if (L.tiles != null) r.Stairs.Tiles = L.tiles;   // 계단 없는 평평한 바닥. 계단 장애물 칸은 그 과제에 필요한 것만
             r.Sfx += Sfx; r.Log += m => { if (bot) Debug.Log("[stairs] " + m); };
             r.InternFail += InternFailed;
             run = r;
-            r.steps = L.at; r.floor = r.Stairs.FloorOfSteps(L.at); r.facing = r.Stairs.DirAt(r.steps);
-            int rk = 0; foreach (var f in C.promoteFloors) if (r.floor >= f) rk++;
-            r.rankIdx = Math.Min(C.rankNames.Length - 1, rk);
+            r.steps = r.flatMin = InternAt; r.floor = 1; r.rankIdx = 0; r.facing = 1;
             r.SnapCamera();
             r.nextAttack = 1e9; r.nextFlash = 1e9; r.vanishPhase = L.vanishPhase ?? 0;
             r.time = L.t0;   // 젖은 계단: 시작하자마자 불꽃이 튀게 (기다리는 법을 꼭 겪도록)
@@ -140,20 +142,20 @@ namespace Stairs.Game
             bool ok;
             if (L.threat.HasValue)
             {
-                ok = I.spawned >= L.need && r.threats.Count == 0;
-                if (!ok && I.spawned < L.need && r.threats.Count == 0 && !r.forceType.HasValue) { r.forceType = L.threat; r.nextAttack = r.time + 0.8; }   // 다음 것
+                ok = (L.threat == ThreatType.Coffee ? r.internDodged : r.internPerfect) >= InternNeed && r.threats.Count == 0;
+                if (!ok && r.threats.Count == 0 && !r.forceType.HasValue) { r.forceType = L.threat; r.nextAttack = r.time + 0.9; }   // 될 때까지 하나씩
             }
-            else ok = r.steps >= L.at + L.goal && !r.Stairs.IsWet(r.steps) && (!L.gazeT0.HasValue || (I.sawSweep && !gz.sweep)) && (!L.flash.HasValue || I.sawFlash);
+            else ok = r.steps >= InternAt + L.goal && !r.Stairs.IsWet(r.steps) && (!L.gazeT0.HasValue || (I.sawSweep && !gz.sweep)) && (!L.flash.HasValue || I.sawFlash);
             if (ok) { I.doneAt = r.time; Debug.Log("[stairs] intern pass " + L.id); }
         }
 
         string InternGoalText()
         {
             var r = run; var I = intern; var L = Intern[I.i];
-            if (L.threat.HasValue) return Tr("남은 업무 ") + Math.Max(0, L.need - I.spawned + r.threats.Count);
+            if (L.threat.HasValue) return L.threat == ThreatType.Coffee ? Tr("보낸 커피 ") + r.internDodged + "/" + InternNeed : Tr("완벽 막기 ") + r.internPerfect + "/" + InternNeed;
             if (L.gazeT0.HasValue && !I.sawSweep) return Tr("레이저가 지나갈 때까지 버티기");
-            int left = Math.Max(0, L.at + L.goal - r.steps);
-            return L.flash.HasValue && !I.sawFlash ? Tr("플래시를 맞으며 계단 ") + left + Tr("칸 더") : Tr("계단 ") + left + Tr("칸 더");
+            int left = Math.Max(0, InternAt + L.goal - r.steps);
+            return L.flash.HasValue && !I.sawFlash ? Tr("플래시를 맞으며 ") + left + Tr("칸 더") : Tr("앞으로 ") + left + Tr("칸 더");
         }
         /// <summary>여러 줄로 (낱말 사이에서, 중국어는 글자 사이에서). s는 번역 전 원문.</summary>
         List<string> WrapTo(string s, float maxW, int size)

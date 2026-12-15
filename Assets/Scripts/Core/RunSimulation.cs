@@ -126,6 +126,8 @@ namespace Stairs.Core
         public event Action<string> Toast;
         /// <summary>인턴십: 맞거나 떨어졌다 (게임 오버 대신). 값은 팁 키(lastKind 또는 끝난 까닭).</summary>
         public event Action<string> InternFail;
+        /// <summary>인턴십: 완벽하게 막은 수, 막지 않고 보낸 커피 수, 뒤로 갈 수 있는 맨 앞 칸.</summary>
+        public int internPerfect, internDodged, flatMin;
 
         /// <summary>테스트용: 다음 공격의 종류를 정한다 (난수는 웹처럼 그대로 쓴다).</summary>
         public ThreatType? forceType;
@@ -154,7 +156,7 @@ namespace Stairs.Core
         public void SnapCamera()
         {
             pvx = camX = Stairs.StairX(steps);
-            pvy = camY = -steps * D(C.stepH);
+            pvy = camY = Stairs.StairY(steps);
         }
 
         public bool Ended => ended != null;
@@ -207,6 +209,11 @@ namespace Stairs.Core
         {
             if (Ended || Mode == GameMode.Practice) return;
             int need = Stairs.NeedDir(steps);   // 거꾸로 칸에서는 반대쪽
+            if (Stairs.Flat && dir != need && !Stairs.IsReverse(steps))   // 인턴십(평평한 바닥): 반대쪽 키는 한 칸 뒤로 (벌 없음)
+            {
+                if (steps > flatMin) { steps--; crackT = 0; escT = 0; stepTimer = 0.14; lastStepT = time; Sfx?.Invoke("sfx_step"); }
+                facing = -1; return;
+            }
             if (dir != need) { Log?.Invoke("wrong direction"); facing = Stairs.DirAt(steps); lastKind = Stairs.IsReverse(steps) ? "reverse" : "wrong"; LoseHeart("wrong"); return; }
             if (GazeOnPlayer() && gazeHitCycle != Gaze().cycle)   // 상사의 눈이 나를 비추는 동안 움직였다
             {
@@ -224,7 +231,7 @@ namespace Stairs.Core
             facing = Stairs.DirAt(steps);
             Sfx?.Invoke("sfx_step");
             int nf = Stairs.FloorOfSteps(steps);
-            if (nf > floor)
+            if (nf > floor && !Stairs.Flat)   // 인턴십 바닥에는 층이 없다
             {
                 floor = nf;
                 score += C.floorPoints * mult;
@@ -353,7 +360,7 @@ namespace Stairs.Core
                 t.up = 0; while (t.up < 6 && Stairs.DirAt(steps + t.up) == t.side) t.up++;
                 t.down = 0; while (t.down < 8 && steps - 1 - t.down >= 0 && Stairs.DirAt(steps - 1 - t.down) == t.side) t.down++;
             }
-            t.ax = Stairs.StairX(steps); t.ay = -steps * D(C.stepH); t.s0 = steps;       // 정해진 길 (따라가지 않는다)
+            t.ax = Stairs.StairX(steps); t.ay = Stairs.StairY(steps); t.s0 = steps;       // 정해진 길 (따라가지 않는다)
             if (rival)
             {
                 t.locked = false; t.phase = RivalPhase.Walk; t.ri = 0;
@@ -370,14 +377,15 @@ namespace Stairs.Core
         /// <summary>경쟁 사원 발 위치(월드): 걷기·서 있기는 층 바닥 위(wx), 오르기는 계단 칸(ri, 소수).</summary>
         public (double x, double y) RivalPos(Threat p)
         {
-            if (p.phase != RivalPhase.Climb) return (p.wx, -p.floorStep * D(C.stepH));
+            if (p.phase != RivalPhase.Climb) return (p.wx, Stairs.StairY(p.floorStep));
             int i = (int)Math.Floor(p.ri); double f = p.ri - i;
-            return (Lerp(Stairs.StairX(i), Stairs.StairX(i + 1), f), -p.ri * D(C.stepH));
+            return (Lerp(Stairs.StairX(i), Stairs.StairX(i + 1), f), Stairs.Flat ? 0 : -p.ri * D(C.stepH));
         }
 
         void UpdateRival(Threat p, double dt)
         {
             if (p.done) return;
+            if (Stairs.Flat) p.floorStep = steps;   // 인턴십: 경쟁 사원은 같은 바닥을 걸어와 옆에서 덤빈다
             bool above = steps > p.floorStep; double wx0 = p.wx, ri0 = p.ri; var ph0 = p.phase;
             if (p.phase == RivalPhase.Walk || p.phase == RivalPhase.Stand)
             {
@@ -479,7 +487,7 @@ namespace Stairs.Core
             time += dt;
             hitTimer = Math.Max(0, hitTimer - dt); stepTimer = Math.Max(0, stepTimer - dt);
             shake = Math.Max(0, shake - dt); hurtFlash = Math.Max(0, hurtFlash - dt);
-            double tx = Stairs.StairX(steps), ty = -steps * D(C.stepH), k1 = Math.Min(1, dt * 22);
+            double tx = Stairs.StairX(steps), ty = Stairs.StairY(steps), k1 = Math.Min(1, dt * 22);
             pvx += (tx - pvx) * k1; pvy += (ty - pvy) * k1;
             camX += (pvx - camX) * Math.Min(1, dt * 8); camY = pvy;
             foreach (var s in sparks) { s.x += s.vx * dt; s.y += s.vy * dt; s.vy += 120 * dt; s.t += dt; }
@@ -488,7 +496,7 @@ namespace Stairs.Core
             texts.RemoveAll(x => x.t >= 0.8);
             leavers.RemoveAll(l => time - l.t0 >= 0.5);
             fallers.RemoveAll(f => time - f.t0 >= 0.8);
-            if (C.showRivalCameo && rivalIdx < steps - 3) rivalIdx = steps + 8 + (int)Math.Floor(decor.Next() * 6);
+            if (C.showRivalCameo && !Stairs.Flat && rivalIdx < steps - 3) rivalIdx = steps + 8 + (int)Math.Floor(decor.Next() * 6);
 
             if (Ended) { endTimer -= dt; return endTimer <= 0; }
             if (Bot) { BotTick(dt); if (Ended) return false; }
@@ -609,7 +617,7 @@ namespace Stairs.Core
                 if (p.type == ThreatType.Coffee)   // 커피: 막으면 하트 -1, 그냥 두면 지나간다
                 {
                     if (parried) { Log?.Invoke("coffee parried"); lastKind = "coffee"; AddText("커피!", PlayerScreenX + p.side * 10, PlayerY - 30, "red"); LoseHeart("coffee"); if (Ended) break; }
-                    else Log?.Invoke("coffee dodged");
+                    else { Log?.Invoke("coffee dodged"); if (Mode == GameMode.Intern) internDodged++; }
                     continue;
                 }
                 if (parried)
@@ -617,12 +625,12 @@ namespace Stairs.Core
                     GainParry(p);
                     if (p.type == ThreatType.Stapler && !p.returned)   // 스테이플러: 부메랑처럼 반대쪽에서 돌아온다
                     {
-                        p.returned = true; p.side = -p.side; p.from = p.side; p.done = false; p.cued = false; p.spawnT = time; p.impactT = time + D(C.staplerReturn); p.ax = Stairs.StairX(steps); p.ay = -steps * D(C.stepH);
+                        p.returned = true; p.side = -p.side; p.from = p.side; p.done = false; p.cued = false; p.spawnT = time; p.impactT = time + D(C.staplerReturn); p.ax = Stairs.StairX(steps); p.ay = Stairs.StairY(steps);
                         Log?.Invoke("stapler return");
                     }
                     if (p.type == ThreatType.Sticky && p.hp > 1)   // 포스트잇: 튕겨 나갔다가 같은 쪽으로 돌아온다
                     {
-                        p.hp--; p.done = false; p.bounce = true; p.cued = false; p.spawnT = time; p.impactT = time + D(C.warnTime); p.ax = Stairs.StairX(steps); p.ay = -steps * D(C.stepH);
+                        p.hp--; p.done = false; p.bounce = true; p.cued = false; p.spawnT = time; p.impactT = time + D(C.warnTime); p.ax = Stairs.StairX(steps); p.ay = Stairs.StairY(steps);
                         Log?.Invoke("sticky bounce hp=" + p.hp);
                     }
                 }
@@ -647,7 +655,7 @@ namespace Stairs.Core
             int s = p.side, n0 = p.s0; double hop = D(C.chairHop), stepH = D(C.stepH);
             double dx = Math.Abs(Stairs.StairX(n0 + 1) - Stairs.StairX(n0)); if (dx == 0) dx = D(C.stepW);
             double Lx(int j) => Stairs.StairX(n0) + s * j * dx;
-            double Ly(int j) => -(n0 + j) * stepH - 7;
+            double Ly(int j) => Stairs.StairY(n0 + j) - 7;
             int kF = Math.Max(0, (int)Math.Ceiling((6 - p.up) / 2.0)), jF = 6 - 2 * kF, kOff = (int)Math.Floor((6 + p.down) / 2.0) + 1;
             double tPeak = p.spawnT + (kOff - 0.5) * hop, t = T - p.spawnT;
             if (T >= tPeak)
@@ -697,7 +705,12 @@ namespace Stairs.Core
                 double a = decor.Next() * Math.PI * 2;
                 sparks.Add(new Spark { x = px, y = PlayerY - 14, vx = Math.Cos(a) * 50, vy = Math.Sin(a) * 50 - 20, olive = k % 2 == 0 });
             }
-            AddText("+" + D(C.parryDays).ToString(System.Globalization.CultureInfo.InvariantCulture), px, PlayerY - 42, "green");
+            if (Mode == GameMode.Intern)   // 인턴십: 완벽 막기만 센다 (남은 일수는 없다)
+            {
+                if (perfect) { internPerfect++; AddText("완벽!", PlayerScreenX, PlayerY - 44, "green"); }
+                else AddText("그건 그냥 막은 거예요", PlayerScreenX, PlayerY - 44, "gold");
+            }
+            else AddText("+" + D(C.parryDays).ToString(System.Globalization.CultureInfo.InvariantCulture), px, PlayerY - 42, "green");
             Log?.Invoke("parry ok combo=" + combo + " x" + mult);
         }
 

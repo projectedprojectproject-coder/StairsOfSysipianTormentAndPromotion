@@ -1105,6 +1105,11 @@
       "w": 640,
       "h": 360,
       "density": 2
+    },
+    "bg_intern": {
+      "file": "bg_intern.png",
+      "w": 640,
+      "h": 360
     }
   },
   "sounds": {

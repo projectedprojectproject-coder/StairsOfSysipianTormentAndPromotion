@@ -48,9 +48,15 @@ namespace Stairs.Core
         }
 
         /// <summary>i번째 칸에서 다음 칸으로 가는 방향 (-1 왼쪽, +1 오른쪽).</summary>
-        public int DirAt(int i) { Ensure(i + 1); return dirs[i]; }
+        public int DirAt(int i) { if (Flat) return 1; Ensure(i + 1); return dirs[i]; }
         /// <summary>i번째 칸의 가로 위치(논리 px). 세로는 -i * stepH.</summary>
-        public double StairX(int i) { Ensure(i + 1); return xs[i]; }
+        public double StairX(int i) { if (Flat) return i * StairsConfig.D(c.stepW); Ensure(i + 1); return xs[i]; }
+        /// <summary>i번째 칸 윗면의 높이(논리 px, 위가 -). 인턴십의 평평한 바닥(Flat)은 모두 0 (웹 stairY).</summary>
+        public double StairY(int i) => Flat ? 0 : -i * StairsConfig.D(c.stepH);
+        /// <summary>인턴십: 계단 없는 평평한 바닥. 칸은 오른쪽으로 한 줄이고, 계단 장애물 칸은 Tiles에 적은 것만 (웹 run.flat, run.tiles).</summary>
+        public bool Flat;
+        public System.Collections.Generic.Dictionary<string, int[]> Tiles = new System.Collections.Generic.Dictionary<string, int[]>();
+        bool FlatTile(string kind, int i) => Tiles.TryGetValue(kind, out var a) && System.Array.IndexOf(a, i) >= 0;
         public int FloorOfSteps(int n) => 1 + n / c.stairsPerFloor;
         public static int ZoneOf(int f) => f <= 20 ? 1 : f <= 40 ? 2 : f <= 60 ? 3 : f <= 99 ? 4 : 5;
         /// <summary>배경음악 단계 1~5 (20층마다. 배경 구간과 달리 81~99층이 5단계).</summary>
@@ -69,6 +75,7 @@ namespace Stairs.Core
 
         public bool IsCracked(int i)
         {
+            if (Flat) return FlatTile("cracked", i);
             if (Mode == GameMode.Practice) return false;
             int from = Mode == GameMode.Endless ? 2 : c.crackFromFloor;
             if (FloorOfSteps(i) < from || i % c.stairsPerFloor == 0) return false;
@@ -77,6 +84,7 @@ namespace Stairs.Core
 
         public bool IsWet(int i)
         {
+            if (Flat) return FlatTile("wet", i);
             if (Mode == GameMode.Practice) return false;
             int from = Mode == GameMode.Endless ? 3 : c.wetFromFloor;
             if (FloorOfSteps(i) < from || i % c.stairsPerFloor == 0 || IsCracked(i)) return false;
@@ -86,6 +94,7 @@ namespace Stairs.Core
         /// <summary>내려가는 에스컬레이터 칸 (웹 isEscalator): 층이 바뀌는 칸, 금 간·젖은 칸은 빼고 칸 번호로.</summary>
         public bool IsEscalator(int i)
         {
+            if (Flat) return FlatTile("escalator", i);
             if (Mode == GameMode.Practice) return false;
             int from = Mode == GameMode.Endless ? 4 : c.escalatorFromFloor;
             if (FloorOfSteps(i) < from || i % c.stairsPerFloor == 0 || IsCracked(i) || IsWet(i)) return false;
@@ -96,6 +105,7 @@ namespace Stairs.Core
         /// <summary>거꾸로 칸: 35층부터 일부 칸 (층이 바뀌는 칸, 다른 계단 장애물 칸은 빼고). 그 칸에서는 반대쪽 화살표로 오른다 (웹 isReverse).</summary>
         public bool IsReverse(int i)
         {
+            if (Flat) return FlatTile("reverse", i);
             if (Mode == GameMode.Practice) return false;
             int from = Mode == GameMode.Endless ? 6 : c.reverseFromFloor;
             if (FloorOfSteps(i) < from || i % c.stairsPerFloor == 0 || IsCracked(i) || IsWet(i) || IsEscalator(i) || IsVanish(i)) return false;
@@ -106,6 +116,7 @@ namespace Stairs.Core
 
         public bool IsVanish(int i)
         {
+            if (Flat) return FlatTile("vanish", i);
             if (Mode == GameMode.Practice) return false;
             int from = Mode == GameMode.Endless ? 5 : c.vanishFromFloor;
             if (FloorOfSteps(i) < from || i % c.stairsPerFloor == 0 || IsCracked(i) || IsWet(i) || IsEscalator(i)) return false;

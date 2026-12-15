@@ -731,6 +731,17 @@ namespace Stairs.Game
 
         double PlayerScreenX() => run.PlayerScreenX;
 
+        bool DrawFlatTile(double sx, double sy, int i, double w, double h)
+        {   // 인턴십 바닥 칸 (웹 drawFlatTile): 연수실 비닐 바닥, 칸마다 줄눈, 윗면에 노랑·검정 안전 테이프. 그 과제의 계단 장애물 칸은 칸 전체를 그 색으로
+            var st = run.Stairs; double x0 = sx - w / 2; string tint = i % 2 != 0 ? "#C4C4C0" : "#CBCBC7";
+            string hc = st.IsReverse(i) ? "#8E5BC4" : st.IsEscalator(i) ? "#6E747C" : st.IsWet(i) ? "#4F9CC4" : st.IsCracked(i) ? "#9C7B62" : st.IsVanish(i) ? "#BFE9FF" : null;
+            Rect(x0, sy, w, h, hc ?? tint); Rect(x0, sy + h, w, 3, hc != null ? "#2A2C31" : "#A9A9A4");
+            if (hc != null) FrameRect(x0, sy, w, h, "#1E1F22");
+            if (st.IsCracked(i)) for (int k = 0; k < 6; k++) Rect(x0 + 4 + k * 2.4, sy + 2 + (k % 3) * 2.5, 1.5, 1, "#3A2A20");
+            Rect(x0, sy, 1, h, "#9E9E99", 0.8);
+            if (hc == null) for (int t = 0; t < w; t += 4) Rect(x0 + t, sy, 2, 1.5, Math.Floor((t + i * w) / 4) % 2 != 0 ? "#E3B65C" : "#2A2C31");
+            return true;
+        }
         void DrawPlayWorld()
         {
             var r = run;
@@ -743,18 +754,23 @@ namespace Stairs.Game
                 (int x, string n)[] props = { (30, "cooler"), (96, "plant"), (228, "boxes"), (296, "cabinet") };
                 foreach (var pr in props) DrawSprite("props", "default", pr.n, 0, pr.x, PLAYER_Y + 2, new SO { anchor = "bc", fw = 16, fh = 24, nofb = true });
             }
+            else if (r.Stairs.Flat)
+            {   // 인턴십: 밝은 사무실 복도 (바닥이 발 높이에 오게 논리 23px 위로)
+                Rect(0, 0, W, H, "#BBC3CD");
+                if (!DrawImg("bg_intern", 0, -23, W, H, null)) DrawImg("bg_practice", 0, 0, W, H, PalBg);
+            }
             else DrawImg("bg_zone" + zone, 0, 0, W, H, PalBg);
-            if (!practice && !(catalog && catalog.GetImage("bg_zone" + zone)))
+            if (!practice && !r.Stairs.Flat && !(catalog && catalog.GetImage("bg_zone" + zone)))
             {
                 // 아래로 흐르는 가로줄로 위로 오르는 느낌
                 double off = (-r.camY) % 24;
                 for (double y = -24; y < H + 24; y += 24) Rect(0, y + off, W, 1, PalGray, 0.25);
             }
-            Rect(0, 0, W, H, PalBg, 0.15);
+            if (!r.Stairs.Flat) Rect(0, 0, W, H, PalBg, 0.15);
             // 상사의 눈 (배경): 눈은 보이지 않는다. 예고 5초 동안 화면이 붉어지고 먼 배경에 불꽃 하나가 천천히 나타났다 사라졌다 하며
             // (상사의 눈인지 아닌지 모르게), 훑을 때는 그 불꽃에서 거대한 레이저가 부채꼴로 퍼져 화면 전체를 위에서 아래로 쓸어내린다
             var gz = r.Gaze(); double gw = D(C.gazeWidth);
-            if (gz.active) { DrawGazeBackdrop(); DrawDecoyGlints(); }          // 61층부터: 레이저 나오는 자리의 반짝이는 배경 + 배경 곳곳의 가짜 불꽃 (진짜와 같은 모양·박자)
+            if (gz.active && !r.Stairs.Flat) { DrawGazeBackdrop(); DrawDecoyGlints(); }   // 인턴십 연수실은 밝아서 밤 배경 장식은 그리지 않는다          // 61층부터: 레이저 나오는 자리의 반짝이는 배경 + 배경 곳곳의 가짜 불꽃 (진짜와 같은 모양·박자)
             if (gz.warn || gz.sweep)
             {
                 double sx0 = RunSimulation.GazeSrcX(gz.cycle), sy0 = RunSimulation.GazeSrcY;
@@ -787,7 +803,8 @@ namespace Stairs.Game
                 string RAIL = new[] { "#4E5733", "#44484E", "#5C4F3B", "#5E2323", "#8A6A2E" }[zone - 1];
                 string[] PROPS = { "cooler", "boxes", "plant", "cabinet" };
                 // 층 바닥(콘크리트 슬래브)과 그 위 소품: 층이 바뀌는 칸 높이에 화면 끝까지 깐다
-                for (int i = (int)Math.Floor((r.steps - 6) / (double)spf) * spf; i <= r.steps + 14; i += spf)
+                bool flat = r.Stairs.Flat;
+                if (!flat) for (int i = (int)Math.Floor((r.steps - 6) / (double)spf) * spf; i <= r.steps + 14; i += spf)
                 {
                     if (i <= 0) continue;
                     double sy = PLAYER_Y + (-i * stepH - r.camY);
@@ -805,9 +822,9 @@ namespace Stairs.Game
                 // 계단 받침(stringer): 디딤판 아래를 계단 기울기대로 비스듬히 깎아, 아래가 뚫린 계단처럼 보이게 한다 (컨셉 05-3)
                 double tileW = stepW * 2, tileH = stepH;
                 string[] STR = { "#3A4226", "#33363C", "#463A2B", "#461A1A", "#5E4820" }, STR_EDGE = { "#2C3320", "#26282C", "#352C20", "#341313", "#463618" };
-                for (int i = r.steps + 14; i >= Math.Max(0, r.steps - 6); i--)
+                if (!flat) for (int i = r.steps + 14; i >= Math.Max(0, r.steps - 6); i--)
                 {
-                    double sx = 160 + (r.Stairs.StairX(i) - r.camX), sy = PLAYER_Y + (-i * stepH - r.camY);
+                    double sx = 160 + (r.Stairs.StairX(i) - r.camX), sy = PLAYER_Y + (r.Stairs.StairY(i) - r.camY);
                     if (sy > H + 10 || sy < -30) continue;
                     if (r.Stairs.IsVanish(i) && r.Vanish().gone) continue;   // 사라진 칸은 받침도 없다
                     int d = Math.Sign(r.Stairs.StairX(i + 1) - r.Stairs.StairX(i)); if (d == 0) d = 1;
@@ -823,11 +840,11 @@ namespace Stairs.Game
                 var sdef = catalog ? catalog.GetSheet("stairs") : null;
                 bool hasCrack = sdef != null && sdef.anims.Exists(a => a.name == "cracked"), hasWet = sdef != null && sdef.anims.Exists(a => a.name == "wet");
                 var floorLabels = new List<(string, double, double)>();
-                for (int i = r.steps + 14; i >= Math.Max(0, r.steps - 6); i--)
+                for (int i = r.steps + (flat ? 9 : 14); i >= Math.Max(0, r.steps - (flat ? 9 : 6)); i--)
                 {
-                    double sx = 160 + (r.Stairs.StairX(i) - r.camX), sy = PLAYER_Y + (-i * stepH - r.camY);
+                    double sx = 160 + (r.Stairs.StairX(i) - r.camX), sy = PLAYER_Y + (r.Stairs.StairY(i) - r.camY);
                     if (sy > H + 10 || sy < -10) continue;
-                    bool landing = i % spf == 0;
+                    bool landing = !flat && i % spf == 0;
                     // 금 간 계단: 위에 서 있으면 시간이 갈수록 흔들리고 붉어지며 부스러기가 떨어진다
                     bool cracked = r.Stairs.IsCracked(i);
                     double shake = cracked && i == r.steps ? r.crackT / D(C.crackTime) : 0;
@@ -845,7 +862,7 @@ namespace Stairs.Game
                     }
                     double vanK = van && vst.warn ? 1 - vst.goneIn / D(C.vanishWarn) : 0;   // 없어지기까지 다가올수록 1
                     if (van && vst.warn && Math.Floor(time * (10 + vanK * 14)) % 2 == 0) cv.globalAlpha = 0.35f;
-                    bool ok = DrawSprite("stairs", "zone" + zone, cracked && hasCrack ? "cracked" : wet && hasWet ? "wet" : "tile", time, sx + jx, sy, new SO { anchor = "tc", dw = tileW, dh = tileH, nofb = true });
+                    bool ok = flat ? DrawFlatTile(sx, sy, i, stepW, tileH) : DrawSprite("stairs", "zone" + zone, cracked && hasCrack ? "cracked" : wet && hasWet ? "wet" : "tile", time, sx + jx, sy, new SO { anchor = "tc", dw = tileW, dh = tileH, nofb = true });
                     cv.globalAlpha = 1;
                     if (van) Rect(sx - stepW / 2, sy, stepW, 1, "#9FE0FF", 0.8);
                     if (vanK > 0)
@@ -924,9 +941,9 @@ namespace Stairs.Game
                 }
                 foreach (var l in floorLabels) { Rect(l.Item2 - 8, l.Item3 - 1, 16, 9, "#141518", 0.55); Txt(l.Item1, l.Item2, l.Item3, T(6, "center", color: PalText)); }   // 층 표시는 칸 위에, 짙은 바탕
                 // 난간: 칸마다 기둥, 이웃 칸 기둥끼리 손잡이로 잇는다 (아트 픽셀 단위로 그려 계단처럼 각지게)
-                for (int i = Math.Max(0, r.steps - 6); i < r.steps + 14; i++)
+                if (!flat) for (int i = Math.Max(0, r.steps - 6); i < r.steps + 14; i++)
                 {
-                    double ax = 160 + (r.Stairs.StairX(i) - r.camX), ay = PLAYER_Y + (-i * stepH - r.camY);
+                    double ax = 160 + (r.Stairs.StairX(i) - r.camX), ay = PLAYER_Y + (r.Stairs.StairY(i) - r.camY);
                     double bx = 160 + (r.Stairs.StairX(i + 1) - r.camX), by = ay - stepH;
                     if (ay > H + 20 || ay < -20) continue;
                     Rect(ax - 0.5, ay - 12, 1, 12, RAIL, 0.9);
@@ -939,7 +956,7 @@ namespace Stairs.Game
                 Rect(PlayerScreenX() - 9, PLAYER_Y + 1, 18, 2, "#0A0B0D", 0.45);
             }
             // 경쟁 사원 (장식)
-            if (C.showRivalCameo && r.floor < C.rivalFromFloor && r.rivalIdx >= r.steps - 3 && r.rivalIdx <= r.steps + 14)
+            if (C.showRivalCameo && !r.Stairs.Flat && r.floor < C.rivalFromFloor && r.rivalIdx >= r.steps - 3 && r.rivalIdx <= r.steps + 14)
             {
                 double sx = 160 + (r.Stairs.StairX(r.rivalIdx) - r.camX);
                 double sy = PLAYER_Y + (-r.rivalIdx * stepH - r.camY);
@@ -1123,7 +1140,7 @@ namespace Stairs.Game
             foreach (var t in r.texts)
             {
                 cv.globalAlpha = (float)(t.t < 0.3 ? 1 : Clamp(1 - (t.t - 0.3) / 0.5, 0, 1));   // 떠오르는 글자: 0.3초 동안 또렷하게, 밝은 색 + 테두리
-                TxtO(TrFloat(t.s), t.x, t.y, T(9, "center", bold: true, color: t.color == "green" ? Hex("#C8F06A") : t.color == "red" ? Hex("#FF6A5E") : PalText));
+                TxtO(TrFloat(t.s), t.x, t.y, T(9, "center", bold: true, color: t.color == "green" ? Hex("#C8F06A") : t.color == "red" ? Hex("#FF6A5E") : t.color == "gold" ? Hex("#E3B65C") : PalText));
                 cv.globalAlpha = 1;
             }
             // 모니터 예고: 형광등이 불규칙하게 깜박인다 (화면이 어두워졌다 밝아짐, 떨어질 쪽 위가 더 깜박임)
