@@ -3024,7 +3024,11 @@ function update(dt) {
   if (demo) demoUpdate(dt);
   else if (screen === 'cutscene') updateCutscene(dt);
   else if (screen === 'play' && run && !settingsOpen && !(run.intern && run.intern.card)) {
-    slowMo = run.intern && INTERN[run.intern.i].threat && run.intern.failAt === null && internSlowCue(run) ? INTERN_SLOW : 1;   // 인턴십 막기 과제: 완벽 순간 근처는 ¼ 속도
+    // 인턴십 막기 과제: 그 판의 첫 막기만 완벽 순간 근처를 ¼ 속도로 (커피는 막지 않으니 느리게 하지 않는다)
+    const I = run.intern, cue = I && !I.slowDone && INTERN[I.i].threat && INTERN[I.i].threat !== 'coffee' && I.failAt === null ? internSlowCue(run) : null;
+    slowMo = cue ? INTERN_SLOW : 1;
+    if (I && I.slowing && !cue) I.slowDone = true;   // 첫 막기의 느린 시간이 끝났다
+    if (I) I.slowing = !!cue;
     updatePlay(dt * slowMo); if (run.intern) internTick();
   }
   syncAudio(false);
