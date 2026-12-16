@@ -219,7 +219,7 @@ function applyLangDom() {   // 화면 밖 글자 (탭 제목, 터치 버튼, 세
   try {
     document.documentElement.lang = LANG === 'zh' ? 'zh-CN' : LANG;
     document.title = T('승급의 계단');
-    ['parryL', 'parryR'].forEach(function (id) { const b = document.getElementById('t-' + id); if (b) b.textContent = T('막기'); });
+    ['parryL', 'parryR'].forEach(function (id) { const b = document.getElementById('t-' + id); if (b) b.textContent = id === 'parryL' ? '◀ ' + T('막기') : T('막기') + ' ▶'; });   // 막는 방향
     const rot = document.getElementById('rotate'); if (rot) rot.innerHTML = T('📱↻<br>화면을 가로로 돌려 주세요');
   } catch (e) {}
 }
@@ -1445,7 +1445,7 @@ function buildTouchUI() {
   ].join('');
   document.head.appendChild(css);
   const el = document.createElement('div'); el.id = 'touch';
-  [['stepL', '◀', 'step'], ['parryL', '막기', 'parry'], ['parryR', '막기', 'parry'], ['stepR', '▶', 'step'], ['pause', 'Ⅱ', 'pause']].forEach(function (d) {
+  [['stepL', '◀', 'step'], ['parryL', '◀ ' + T('막기'), 'parry'], ['parryR', T('막기') + ' ▶', 'parry'], ['stepR', '▶', 'step'], ['pause', 'Ⅱ', 'pause']].forEach(function (d) {   // 막기 버튼에도 막는 방향
     const b = document.createElement('button'); b.id = 't-' + d[0]; b.className = d[2]; b.textContent = d[1]; b.type = 'button';
     const up = function () { if (!b.classList.contains('dn')) return; b.classList.remove('dn'); touchPress(d[0], false); };
     b.addEventListener('pointerdown', function (e) {
@@ -2108,6 +2108,11 @@ function drawKeyCap(x, y, idx, iconName) {
   rect(x - 1, y - 1, 20, 20, '#121317', 0.92);                          // 컨셉 키 아이콘: 짙은 바깥 테두리
   rect(x, y, 18, 18, lit ? PAL.green : '#2B2E35');
   frameRect(x + 1, y + 1, 16, 16, lit ? PAL.text : '#C9CCD1');          // 밝은 안쪽 테두리
+  if (idx >= 2) {   // 막기 키: 바깥쪽에 막는 방향 화살표 (왼쪽 막기 ◀, 오른쪽 막기 ▶)
+    const L = idx === 2, tx = L ? x - 6 : x + 18, ac = lit ? PAL.green : '#E3B65C';
+    rect(tx, y + 4, 6, 11, '#121317', 0.92);
+    for (let k = 0; k < 4; k++) rect(L ? x - 5 + k : x + 22 - k, y + 9.5 - k, 1, 1 + 2 * k, ac);
+  }
   if (changed) {   // 바꾼 키: 버튼 가운데에 새 키 이름을 크게, 아래 딱지에는 하는 일 (그림에는 처음 키가 그려져 있어 쓰지 않는다)
     const o = { align: 'center', base: 'middle', bold: true, color: lit ? PAL.bg : PAL.text, shadow: false, fit: 13 };
     const w = key.split(' ');
