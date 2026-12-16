@@ -219,7 +219,7 @@ function applyLangDom() {   // 화면 밖 글자 (탭 제목, 터치 버튼, 세
   try {
     document.documentElement.lang = LANG === 'zh' ? 'zh-CN' : LANG;
     document.title = T('승급의 계단');
-    ['parryL', 'parryR'].forEach(function (id) { const b = document.getElementById('t-' + id); if (b) b.textContent = id === 'parryL' ? '◀ ' + T('막기') : T('막기') + ' ▶'; });   // 막는 방향
+    ['parryL', 'parryR'].forEach(function (id) { const b = document.getElementById('t-' + id); if (b) b.setAttribute('aria-label', id === 'parryL' ? '◀ ' + T('막기') : T('막기') + ' ▶'); });   // 그림 버튼: 글은 읽기용 이름으로만 (막는 방향 포함)
     const rot = document.getElementById('rotate'); if (rot) rot.innerHTML = T('📱↻<br>화면을 가로로 돌려 주세요');
   } catch (e) {}
 }
@@ -511,7 +511,7 @@ let result = null;
 let resultLock = 0;
 let settingsOpen = false;
 /* 조작 키 (설정 › 키 변경에서 바꾼다. 이 브라우저에 기억). ESC는 늘 일시정지·뒤로이고 다른 동작에 줄 수 없다 */
-const KEY_DEFAULTS = { stepL: 'ArrowLeft', stepR: 'ArrowRight', parryL: 'KeyQ', parryR: 'KeyE', pause: 'Escape' };
+const KEY_DEFAULTS = { stepL: 'ArrowLeft', stepR: 'ArrowRight', parryL: 'KeyZ', parryR: 'KeyC', pause: 'Escape' };
 const KEY_ACTIONS = [['stepL', '왼쪽 오르기'], ['stepR', '오른쪽 오르기'], ['parryL', '왼쪽 패링'], ['parryR', '오른쪽 패링'], ['pause', '게임 멈추기']];
 const KEY_NAMES = {
   ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓', Escape: 'ESC', Space: 'Space', Enter: 'Enter', NumpadEnter: 'N Enter', Backspace: 'Back',
@@ -551,7 +551,7 @@ let QA_HOOK = null;   // QA: 그리기 자리를 알린다 (평소에는 null. t
 let demo = null;      // 장애물 보기 (조작법·결과 화면에서 연다)
 let runCount = 0;
 let toastText = '', toastUntil = 0;
-const padUntil = [0, 0, 0, 0]; // ←, →, Q, E 키 아이콘 발광
+const padUntil = [0, 0, 0, 0]; // ←, →, Z, C 키 아이콘 발광
 let st = null; // 계단 생성기
 
 function newStairs(seed) {
@@ -595,7 +595,7 @@ function makeRun(seed, mode) {
     botT: 0, ended: null, endTimer: 0, rivalIdx: 8,
     crackT: 0, nextFlash: CONFIG.flashGap, camFlash: null, shockCycle: -1,
     mode: mode, hits: 0, forceType: null,
-    escT: 0, gazeT0: null, gazeHitCycle: -1, gazeKey: -1, vanishPhase: 0, held: [false, false], fallers: [],   // fallers: 계단 장애물에 당한 경쟁 사원   // 새 장애물 상태, held = Q·E를 누르고 있는지
+    escT: 0, gazeT0: null, gazeHitCycle: -1, gazeKey: -1, vanishPhase: 0, held: [false, false], fallers: [],   // fallers: 계단 장애물에 당한 경쟁 사원   // 새 장애물 상태, held = Z·C를 누르고 있는지
   };
   if (mode === 'practice') {                   // 연습: 층 바닥이 있는 칸에 서서 시작, 카메라도 바로 그 자리
     r.steps = (CONFIG.practiceFloor - 1) * CONFIG.stairsPerFloor; r.floor = CONFIG.practiceFloor;
@@ -1400,8 +1400,8 @@ document.addEventListener('visibilitychange', function () {
 });
 
 /* ---------------------------------------------------------------------
- * 휴대폰 터치 조작: 키보드와 같은 동작을 버튼으로 (← → 오르기 = 아래 바깥, Q E 막기 = 그 위 안쪽, Ⅱ 일시정지).
- * 막기는 누르고 있는 동안 꾹(종이비행기 편대)으로 친다 — Q · E 키를 누르고 있는 것과 같다. 메뉴 · 컷신은 화면을 탭(클릭과 같음).
+ * 휴대폰 터치 조작: 키보드와 같은 동작을 버튼으로 (← → 오르기 = 아래 바깥, Z C 막기 = 그 위 안쪽, Ⅱ 일시정지).
+ * 막기는 누르고 있는 동안 꾹(종이비행기 편대)으로 친다 — Z · C 키를 누르고 있는 것과 같다. 메뉴 · 컷신은 화면을 탭(클릭과 같음).
  * 버튼은 HTML로 캔버스 위에 띄워 여러 손가락을 따로 받는다. 판을 하는 동안에만 보인다.
  * ------------------------------------------------------------------- */
 const touchUI = { el: null, on: false, lastFs: 0 };
@@ -1423,21 +1423,61 @@ function goFullscreen() {   // 휴대폰: 탭할 때 전체 화면 + 가로 고�
     if (o && o.lock) o.lock('landscape').catch(function () {});
   }).catch(function () {});
 }
+/* 터치 버튼 그림: 20×20 픽셀 그림을 그려 키운다 (오르기는 가로로 긴 32×20) (HUD 키 아이콘과 같은 짙은 바깥 테두리 · 밝은 안쪽 테두리, 누르면 초록).
+ * 오르기 = 화살표, 막기 = 방패 (테두리 빨강, 누르면 빨강), 일시정지 = 두 막대 */
+function touchPic(id, down) {
+  const step = id === 'stepL' || id === 'stepR', W = step ? 32 : 20;
+  const c = document.createElement('canvas'); c.width = W; c.height = 20;
+  const g = c.getContext('2d');
+  const px = function (x, y, w, h, col) { g.fillStyle = col; g.fillRect(x, y, w, h); };
+  const parry = id === 'parryL' || id === 'parryR';
+  const face = down ? (parry ? '#C24A64' : PAL.green) : '#2B2E35', rim = parry ? (down ? '#FFD0D8' : '#C24A64') : (down ? PAL.text : '#C9CCD1');
+  const ink = down && !parry ? PAL.bg : PAL.text;
+  px(1, 0, W - 2, 20, '#121317'); px(0, 1, W, 18, '#121317');           // 짙은 바깥 테두리 (모서리 한 칸 깎음)
+  px(2, 1, W - 4, 18, rim); px(1, 2, W - 2, 16, rim);                    // 밝은 안쪽 테두리
+  px(3, 2, W - 6, 16, face); px(2, 3, W - 4, 14, face);
+  px(3, 16, W - 6, 1, 'rgba(0,0,0,.35)'); px(W - 4, 3, 1, 14, 'rgba(0,0,0,.2)'); // 아래·오른쪽 그늘
+  px(3, 3, W - 7, 1, 'rgba(255,255,255,.18)');                          // 위 빛
+  if (step) {                                                            // 긴 화살표 ◀━ ━▶ (머리 5칸 + 대)
+    const L = id === 'stepL';
+    for (let y = 5; y <= 14; y++) {
+      const d = Math.abs(y - 9.5) - 0.5, w = 5 - d;
+      if (L) px(6 + d, y, w, 1, ink); else px(W - 6 - 5, y, w, 1, ink);
+    }
+    if (L) px(11, 8, W - 17, 4, ink); else px(6, 8, W - 17, 4, ink);     // 긴 화살 대
+  } else if (parry) {                                                    // 방패
+    const sh = [[5, 4, 10], [5, 5, 10], [5, 6, 10], [5, 7, 10], [5, 8, 10], [5, 9, 10], [6, 10, 8], [7, 11, 6], [8, 12, 4], [9, 13, 2]];
+    sh.forEach(function (r) { px(r[0] - 1, r[1], r[2] + 2, 1, '#141518'); });
+    px(4, 3, 12, 1, '#141518'); px(9, 14, 2, 1, '#141518');
+    sh.forEach(function (r, i) { px(r[0], r[1], r[2], 1, i < 2 ? '#A9B57C' : '#8A9A5B'); });
+    const PL = id === 'parryL';                                           // 방패 가운데: 막는 방향 화살표 (왼쪽 막기 ◀, 오른쪽 막기 ▶)
+    for (let k = 0; k < 3; k++) px(PL ? 6 + k : 13 - k, 8 - k, 1, 2 + 2 * k, '#E8E6DF');   // 화살촉
+    px(PL ? 9 : 6, 8, 5, 2, '#E8E6DF');                                    // 화살 대
+  } else {                                                               // 일시정지 Ⅱ
+    px(6, 5, 3, 10, ink); px(11, 5, 3, 10, ink);
+  }
+  return c.toDataURL();
+}
+function sizeTouchUI() {   // 버튼 크기: 화면 짧은 쪽의 약 27%를 20px 단위로 맞춘다 (픽셀이 고르게 커지게). 80~140px
+  if (!touchUI.el) return;
+  const b = Math.max(80, Math.min(140, Math.round(Math.min(window.innerWidth, window.innerHeight) * 0.27 / 20) * 20));
+  touchUI.el.style.setProperty('--b', b + 'px');
+}
 function buildTouchUI() {
   const css = document.createElement('style');
   css.textContent = [
     '#touch{position:fixed;left:0;top:0;right:0;bottom:0;pointer-events:none;z-index:5;display:none;-webkit-user-select:none;user-select:none;',
-    '--b:clamp(52px,19vmin,96px);--m:max(10px,env(safe-area-inset-bottom));--s:max(10px,env(safe-area-inset-left));--e:max(10px,env(safe-area-inset-right))}',
+    '--b:100px;--m:max(8px,env(safe-area-inset-bottom));--s:max(8px,env(safe-area-inset-left));--e:max(8px,env(safe-area-inset-right))}',
     '#touch.on{display:block}',
-    '#touch button{position:absolute;pointer-events:auto;touch-action:none;width:var(--b);height:var(--b);border-radius:50%;padding:0;margin:0;',
-    'border:2px solid rgba(201,204,209,.8);background:rgba(30,31,34,.5);color:#E8E6DF;font:bold calc(var(--b)*.4) "Noto Sans KR",sans-serif;',
+    '#touch button{position:absolute;pointer-events:auto;touch-action:none;width:var(--b);height:var(--b);border:0;border-radius:0;padding:0;margin:0;',
+    'background:var(--up) center/100% 100% no-repeat;image-rendering:pixelated;opacity:.88;font-size:0;color:transparent;',
     '-webkit-tap-highlight-color:transparent;outline:none}',
-    '#touch button.parry{font-size:calc(var(--b)*.24);border-color:rgba(194,74,100,.9)}',
-    '#touch button.dn{background:rgba(138,154,91,.85);color:#1E1F22}',
+    '#touch button.dn{background-image:var(--dn);opacity:1}',
+    '#touch button.step{width:calc(var(--b)*1.6)}',
     '#t-stepL{left:var(--s);bottom:var(--m)}#t-stepR{right:var(--e);bottom:var(--m)}',
     '#t-parryL{left:calc(var(--s) + var(--b)*.55);bottom:calc(var(--m) + var(--b)*1.08)}',
     '#t-parryR{right:calc(var(--e) + var(--b)*.55);bottom:calc(var(--m) + var(--b)*1.08)}',
-    '#touch #t-pause{width:calc(var(--b)*.6);height:calc(var(--b)*.6);left:var(--s);top:max(10px,env(safe-area-inset-top));font-size:calc(var(--b)*.24)}',
+    '#touch #t-pause{width:calc(var(--b)*.5);height:calc(var(--b)*.5);left:var(--s);top:max(8px,env(safe-area-inset-top))}',
     '#rotate{display:none;position:fixed;left:0;top:0;right:0;bottom:0;z-index:9;background:#1E1F22;color:#E8E6DF;',
     'align-items:center;justify-content:center;text-align:center;font:bold 18px "Noto Sans KR",sans-serif;line-height:1.6}',
     '@media (orientation:portrait){#rotate{display:flex}}',
@@ -1445,8 +1485,10 @@ function buildTouchUI() {
   ].join('');
   document.head.appendChild(css);
   const el = document.createElement('div'); el.id = 'touch';
-  [['stepL', '◀', 'step'], ['parryL', '◀ ' + T('막기'), 'parry'], ['parryR', T('막기') + ' ▶', 'parry'], ['stepR', '▶', 'step'], ['pause', 'Ⅱ', 'pause']].forEach(function (d) {   // 막기 버튼에도 막는 방향
-    const b = document.createElement('button'); b.id = 't-' + d[0]; b.className = d[2]; b.textContent = d[1]; b.type = 'button';
+  [['stepL', '◀', 'step'], ['parryL', '막기', 'parry'], ['parryR', '막기', 'parry'], ['stepR', '▶', 'step'], ['pause', 'Ⅱ', 'pause']].forEach(function (d) {
+    const b = document.createElement('button'); b.id = 't-' + d[0]; b.className = d[2]; b.type = 'button';
+    b.setAttribute('aria-label', d[1]);
+    b.style.setProperty('--up', 'url(' + touchPic(d[0], false) + ')'); b.style.setProperty('--dn', 'url(' + touchPic(d[0], true) + ')');
     const up = function () { if (!b.classList.contains('dn')) return; b.classList.remove('dn'); touchPress(d[0], false); };
     b.addEventListener('pointerdown', function (e) {
       e.preventDefault(); e.stopPropagation();
@@ -1458,6 +1500,7 @@ function buildTouchUI() {
     el.appendChild(b);
   });
   document.body.appendChild(el); touchUI.el = el;
+  sizeTouchUI(); window.addEventListener('resize', sizeTouchUI);
   const rot = document.createElement('div'); rot.id = 'rotate'; rot.innerHTML = '📱↻<br>화면을 가로로 돌려 주세요';
   document.body.appendChild(rot);
   document.addEventListener('pointerdown', function (e) { if (e.pointerType !== 'mouse') goFullscreen(); }, true);

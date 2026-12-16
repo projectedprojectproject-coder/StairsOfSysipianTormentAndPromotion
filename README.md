@@ -9,7 +9,7 @@
 | 조작 | |
 |---|---|
 | ← → | 다음 계단 방향으로 한 칸 오르기 (거꾸로 칸에서는 반대 키) |
-| Q · E | 왼쪽 · 오른쪽 막기(패링) — 종이비행기 편대는 누르고 있기 |
+| Z · C | 왼쪽 · 오른쪽 막기(패링) — 종이비행기 편대는 누르고 있기 |
 | Esc | 일시정지 · 뒤로 |
 | 방향키 · Enter · Space · 마우스 | 메뉴 고르기 · 결정 |
 | Enter · Esc · Space · 클릭 | 컷신 건너뛰기 |
@@ -79,4 +79,4 @@
 
 ## Unity 판
 
-같은 게임의 Unity 판은 `unity` 브랜치(`unity/StairsOfPromotion/`)와 [Unity 판 저장소](https://github.com/projectedprojectproject-coder/StairsofSisipiantormentandpromotionunityport)에 있습니다. 규칙·화면·그림·소리가 웹과 같고, `PlayNow_Windows/StairsOfPromotion.exe`로 바로 할 수 있습니다.
+같은 게임의 Unity 판은 이 저장소의 `unity/StairsOfPromotion/`(main · `unity` 브랜치 모두)과 [Unity 판 저장소](https://github.com/projectedprojectproject-coder/StairsofSisipiantormentandpromotionunityport)에 있습니다. 규칙·화면·그림·소리가 웹과 같고, `PlayNow_Windows/StairsOfPromotion.exe`로 바로 할 수 있습니다.

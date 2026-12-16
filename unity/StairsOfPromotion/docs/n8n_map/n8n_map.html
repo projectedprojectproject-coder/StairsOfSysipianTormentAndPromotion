@@ -1,0 +1,1669 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+</head>
+<body>
+<title>승급의 계단 에이전트 맵</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap">
+<style>
+/* Layout: one reading column; the workflow canvas breaks out to full width and scrolls sideways like an n8n canvas. Colors follow agent map v9 (ink boxes, olive QA, brick-red human stops). */
+:root{
+  --bg:#f3f2ec; --surface:#e9e7df; --card:#fbfaf6; --ink:#1e1e20; --muted:#5f5d55; --line:#9a978c;
+  --olive:#5b7a2a; --red:#9e2f2b; --human:#f6e4e1; --active:#b8740f; --activeSoft:#f3dfb8;
+  --f-body:"IBM Plex Sans KR","Noto Sans SC","PingFang SC","Microsoft YaHei","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#17171a; --surface:#25252a; --card:#1e1e22; --ink:#ecebe5; --muted:#a6a49b; --line:#6f6d66;
+  --olive:#9dbd62; --red:#e1786c; --human:#3a2523; --active:#f0b24a; --activeSoft:#4a3816; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#17171a; --surface:#25252a; --card:#1e1e22; --ink:#ecebe5; --muted:#a6a49b; --line:#6f6d66;
+  --olive:#9dbd62; --red:#e1786c; --human:#3a2523; --active:#f0b24a; --activeSoft:#4a3816; color-scheme:dark}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.6}
+.wrap{max-width:1180px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:28px 56px;display:flex;flex-direction:column;gap:44px}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px}
+header > div{min-width:0}
+h1{font-size:clamp(26px,4vw,36px);line-height:1.2;margin:0;font-weight:700;letter-spacing:-.01em;text-wrap:balance}
+h2{font-size:21px;margin:0;font-weight:700;text-wrap:balance}
+h3{font-size:13px;margin:0;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+p{margin:0;max-width:68ch}
+.sub{color:var(--muted);margin-top:6px}
+code{font-family:var(--f-mono);font-size:.88em;background:var(--surface);padding:1px 5px;border-radius:3px;overflow-wrap:anywhere}
+section{display:flex;flex-direction:column;gap:14px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg button{border:0;background:transparent;color:var(--ink);font:inherit;font-size:14px;padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.btn{font:inherit;font-size:14px;font-weight:600;border:1px solid var(--ink);background:var(--card);color:var(--ink);padding:7px 14px;border-radius:6px;cursor:pointer}
+.btn.primary{background:var(--ink);color:var(--bg)}
+.btn:disabled{opacity:.45;cursor:default}
+button:focus-visible,.btn:focus-visible,input:focus-visible{outline:3px solid var(--active);outline-offset:2px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.bar label{display:inline-flex;gap:6px;align-items:center;font-size:14px;cursor:pointer}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-left:auto}
+.chip{font-size:13px;border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.chip b{font-weight:600}
+.canvas{overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:var(--card);
+  background-image:radial-gradient(var(--surface) 1.3px,transparent 1.3px);background-size:18px 18px}
+.canvas svg{display:block}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{width:18px;height:12px;border-radius:3px;border:1.5px solid var(--line);background:var(--surface)}
+.sw.qa{border:2.5px solid var(--olive)} .sw.hu{border:2.5px solid var(--red);background:var(--human)}
+.sw.sw2{border:1.5px dashed var(--ink)} .sw.en{background:var(--ink);border-color:var(--ink)}
+.panels{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+@media (max-width:760px){.panels{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.nodeName{font-size:17px;font-weight:700}
+.nodeName small{font-weight:400;color:var(--muted);font-size:13px;margin-left:6px}
+.decision{border:2px solid var(--red);background:var(--human);border-radius:8px;padding:12px 14px;display:flex;flex-direction:column;gap:10px}
+.decision .bar .btn{border-color:var(--red)}
+.log{list-style:none;margin:0;padding:0;max-height:260px;overflow-y:auto;font-size:13.5px;display:flex;flex-direction:column;gap:3px;font-variant-numeric:tabular-nums}
+.log li{display:grid;grid-template-columns:2.4em minmax(0,1fr);gap:6px}
+.log li span:first-child{color:var(--muted);text-align:right}
+.log li.ev{font-weight:600}
+.taboo{border-left:3px solid var(--red);padding:6px 0 6px 12px;font-size:14px;color:var(--muted)}
+.mapbox{overflow:auto;border:1px solid var(--line);border-radius:8px;background:#fff}
+.mapbox img{display:block;max-width:100%;height:auto}
+.mapbox.full img{max-width:none;width:2400px}
+ol.steps{margin:0;padding-left:1.4em;display:flex;flex-direction:column;gap:8px;max-width:76ch}
+.copyArea{width:100%;height:140px;font-family:var(--f-mono);font-size:12px;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:8px}
+.status{font-size:14px;color:var(--olive);font-weight:600}
+svg text{font-family:var(--f-body)}
+.n rect{fill:var(--surface);stroke:var(--line);stroke-width:2}
+.n.qa rect{stroke:var(--olive);stroke-width:4}
+.n.human rect{fill:var(--human);stroke:var(--red);stroke-width:4}
+.n.switch rect,.n.merge rect{stroke:var(--ink);stroke-dasharray:7 5}
+.n.trig rect,.n.end rect{fill:var(--ink);stroke:var(--ink)}
+.n text.t{fill:var(--ink);font-size:24px;font-weight:700}
+.n text.g{fill:var(--muted);font-size:17px}
+.n.trig text,.n.end text{fill:var(--bg)}
+.n{cursor:pointer}
+.n.seen rect{stroke-width:4}
+.n.sel rect{stroke:var(--active)}
+.n.active rect{stroke:var(--active);stroke-width:7;animation:pulse 1.1s ease-in-out infinite}
+.n.active.trig rect,.n.active.end rect{fill:var(--active)}
+@keyframes pulse{50%{stroke-opacity:.35}}
+.e{fill:none;stroke:var(--line);stroke-width:3}
+.e.seen{stroke:var(--ink);stroke-width:3.5}
+.e.now{stroke:var(--active);stroke-width:5}
+.lab{font-size:17px;fill:var(--muted);font-weight:600}
+.lab.now{fill:var(--active)}
+#arr path{fill:var(--line)} #arrS path{fill:var(--ink)} #arrN path{fill:var(--active)}
+.dot{fill:var(--active)}
+@media (prefers-reduced-motion:reduce){.n.active rect{animation:none}.dot{display:none}}
+</style>
+
+<div class="wrap">
+  <header>
+    <div>
+      <h1>승급의 계단 에이전트 맵</h1>
+      <p class="sub" data-t="sub"></p>
+    </div>
+    <div class="seg" role="group" aria-label="Language">
+      <button type="button" id="lang-en" data-lang="en">EN</button>
+      <button type="button" id="lang-ko" data-lang="ko">한국어</button>
+      <button type="button" id="lang-zh" data-lang="zh">中文</button>
+    </div>
+  </header>
+
+  <section aria-labelledby="simH">
+    <h2 id="simH" data-t="simH"></h2>
+    <p data-t="simP"></p>
+    <p class="taboo" data-t="taboo"></p>
+    <div class="bar">
+      <button type="button" class="btn primary" id="play"></button>
+      <button type="button" class="btn" id="step" data-t="step"></button>
+      <button type="button" class="btn" id="reset" data-t="reset"></button>
+      <label><input type="checkbox" id="auto"> <span data-t="auto"></span></label>
+      <button type="button" class="btn" id="fit"></button>
+      <div class="chips">
+        <span class="chip"><span data-t="planRound"></span> <b id="cPlan">1/3</b></span>
+        <span class="chip"><span data-t="designRound"></span> <b id="cDesign">1/3</b></span>
+        <span class="chip"><span data-t="devTry"></span> <b id="cDev">1</b></span>
+      </div>
+    </div>
+    <div class="canvas" id="canvas"><svg id="g" role="img" aria-label="n8n workflow"></svg></div>
+    <div class="legend">
+      <span><i class="sw"></i><span data-t="legAgent"></span></span>
+      <span><i class="sw qa"></i><span data-t="legQa"></span></span>
+      <span><i class="sw hu"></i><span data-t="legHuman"></span></span>
+      <span><i class="sw sw2"></i><span data-t="legSwitch"></span></span>
+      <span><i class="sw en"></i><span data-t="legEnd"></span></span>
+    </div>
+    <div class="panels">
+      <div class="panel">
+        <h3 data-t="nowH"></h3>
+        <div id="decision" class="decision" hidden>
+          <strong id="decH"></strong>
+          <p id="decP"></p>
+          <div class="bar">
+            <button type="button" class="btn primary" id="dA" data-t="approve"></button>
+            <button type="button" class="btn" id="dR"></button>
+            <button type="button" class="btn" id="dS" data-t="stop"></button>
+          </div>
+        </div>
+        <div class="nodeName" id="nName"></div>
+        <p id="nDesc"></p>
+      </div>
+      <div class="panel">
+        <h3 data-t="logH"></h3>
+        <ol class="log" id="log"></ol>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="mapH">
+    <div class="bar"><h2 id="mapH" data-t="mapH"></h2><button type="button" class="btn" id="mapZoom" style="margin-left:auto"></button></div>
+    <p data-t="mapP"></p>
+    <div class="mapbox" id="mapbox"><img src="agent_map_v11.png" width="3200" height="3560" alt="승급의 계단 에이전트 맵 v11" loading="lazy"></div>
+  </section>
+
+  <section aria-labelledby="n8nH">
+    <h2 id="n8nH" data-t="n8nH"></h2>
+    <p data-t="n8nP"></p>
+    <ol class="steps" id="steps"></ol>
+    <div class="bar"><button type="button" class="btn primary" id="copy" data-t="copy"></button><span class="status" id="copyStatus" role="status"></span></div>
+    <textarea id="copyArea" class="copyArea" readonly hidden aria-label="workflow JSON"></textarea>
+    <p class="sub" data-t="runNote"></p>
+  </section>
+</div>
+
+<script type="module">
+const T = {
+en:{
+ sub:"How the agents of Stairs of Promotion pass work to each other, and where a person steps in.",
+ simH:"n8n workflow simulation",
+ simP:"This plays the real n8n workflow (stairs_design_loop.json) one step at a time. Like a real run, it stops at the two reviews and waits for your decision. Developer QA is set to fail once, then pass. Nothing here calls a server.",
+ taboo:"Frozen: gameplay mechanics, character design and the storyboard. The Planner refuses tasks that change them.",
+ play:"Play", pause:"Pause", step:"Step", reset:"Reset", auto:"Approve reviews automatically", fit:"Fit to width", full:"Actual size",
+ planRound:"Plan round", designRound:"Design round", devTry:"Developer try",
+ nowH:"Selected step", logH:"Run log",
+ idleName:"Ready", idle:"Press Play to start a run, or click any node to read what it does.",
+ legAgent:"Agent", legQa:"QA", legHuman:"Waits for a person", legSwitch:"Switch / merge", legEnd:"Start / end",
+ decPlanH:"Plan review, round {r} of {m}", decDesignH:"Design review, round {r} of {m}",
+ decPlanP:"Planner QA has checked the plan. What do you decide?",
+ decDesignP:"Designer QA has checked the sprites, animation and sounds. Meanwhile, the Developer branch keeps going. What do you decide?",
+ approve:"Approve", revisePlan:"Revise the plan", reviseDesign:"Remake assets", stop:"Stop",
+ dA:"approve", dR:"revise", dS:"stop",
+ eA:"approve", eR:"revise", eS:"stop", eP:"pass", eT:"retry", eM:"remake",
+ log_start:"Run started from the start form.", log_wait:"Waiting for a person at {n}.", log_dec:"Decision: {d}.",
+ log_retry:"Developer QA did not pass. Back to Developer with notes.", log_pass:"Developer QA passed.",
+ log_join:"Join is waiting for the other branch.", log_merge:"Both branches are in. On to Publisher.",
+ log_out:"Out of rounds ({m}). The run stops.", log_end:"Run finished. Saved output/graph_runs/<run_id>.json.",
+ log_stop:"Run stopped.", log_fork:"Mechanics starts Developer and Designer at the same time.", done:"Run over. Press Reset to try other decisions.",
+ mapH:"Agent map (v11)", mapP:"The whole system: the agent pipeline, the Claude Code sessions, the QA suite, the Unity port, and the n8n workflow in band E.",
+ zoomIn:"Zoom in", zoomOut:"Fit to width",
+ n8nH:"Open the workflow in n8n",
+ n8nP:"The workflow is one JSON file. In the project repository it is share/n8n/stairs_design_loop.json, next to a README in English, Korean and Chinese.",
+ steps:["Start n8n: <code>npx n8n</code> (Node.js 20 or newer) or <code>docker run -it --rm -p 5678:5678 docker.n8n.io/n8nio/n8n</code>. Then open http://localhost:5678 and make the local owner account.",
+  "Click <b>Create workflow</b>.",
+  "Click <b>Copy workflow JSON</b> below. Click the empty n8n canvas and press <b>Ctrl+V</b> (Cmd+V on a Mac). With the file itself, use <b>⋯ → Import from File…</b>.",
+  "Press <b>Shift+1</b> to fit the whole graph. Double-click a node to see the address it calls, its form fields and its notes."],
+ copy:"Copy workflow JSON", copied:"Copied. Paste it on an empty n8n canvas.", copyFail:"Copying is blocked here. The JSON is selected below: press Ctrl+C.", loading:"Loading the JSON…",
+ runNote:"Looking at it needs only n8n. Running it also needs the project's agent server (python -m stairs_agents serve --port 8765)."
+},
+ko:{
+ sub:"승급의 계단 에이전트들이 일을 넘겨주는 순서와 사람이 끼어드는 곳.",
+ simH:"n8n 워크플로 시뮬레이션",
+ simP:"실제 n8n 워크플로(stairs_design_loop.json)를 한 걸음씩 돌린다. 실제 실행처럼 검토 두 곳에서 멈추고 결정을 기다린다. Developer QA는 한 번 떨어지고 다음에 통과하게 해 두었다. 서버는 부르지 않는다.",
+ taboo:"바꿀 수 없음: 게임플레이 메카닉 · 캐릭터 디자인 · 스토리보드. Planner는 이것을 바꾸는 일을 거절한다.",
+ play:"재생", pause:"멈춤", step:"한 걸음", reset:"처음부터", auto:"검토는 자동 승인", fit:"너비에 맞추기", full:"원래 크기",
+ planRound:"계획 차례", designRound:"디자인 차례", devTry:"Developer 시도",
+ nowH:"고른 단계", logH:"실행 기록",
+ idleName:"준비됨", idle:"재생을 눌러 실행을 시작하거나, 노드를 눌러 하는 일을 읽는다.",
+ legAgent:"에이전트", legQa:"QA", legHuman:"사람을 기다림", legSwitch:"갈림 · 합류", legEnd:"시작 · 끝",
+ decPlanH:"계획 사람 검토, {m}번 중 {r}번째", decDesignH:"디자인 사람 검토, {m}번 중 {r}번째",
+ decPlanP:"Planner QA가 계획을 검사했다. 어떻게 할까?",
+ decDesignP:"Designer QA가 스프라이트 · 애니메이션 · 사운드를 검사했다. 그동안 개발 갈래는 계속 간다. 어떻게 할까?",
+ approve:"승인", revisePlan:"고쳐서 다시 짜기", reviseDesign:"고쳐서 다시 만들기", stop:"중단",
+ dA:"승인", dR:"고쳐서 다시", dS:"중단",
+ eA:"승인", eR:"고쳐서 다시", eS:"중단", eP:"통과", eT:"다시", eM:"고쳐서 다시 만들기",
+ log_start:"시작 양식으로 실행을 시작했다.", log_wait:"{n}에서 사람을 기다린다.", log_dec:"결정: {d}.",
+ log_retry:"Developer QA 불합격. 고칠 점과 함께 Developer로.", log_pass:"Developer QA 통과.",
+ log_join:"합류가 다른 갈래를 기다린다.", log_merge:"두 갈래가 다 왔다. Publisher로.",
+ log_out:"최대 반복({m})을 다 썼다. 실행을 멈춘다.", log_end:"실행 끝. output/graph_runs/<run_id>.json 저장.",
+ log_stop:"실행 중단.", log_fork:"Mechanics가 Developer와 Designer를 동시에 시작한다.", done:"실행이 끝났다. 처음부터를 눌러 다른 결정을 해 본다.",
+ mapH:"에이전트 맵 (v11)", mapP:"전체 구성: 에이전트 파이프라인, Claude Code 세션, QA 모음, Unity 판, 그리고 띠 E의 n8n 워크플로.",
+ zoomIn:"크게 보기", zoomOut:"너비에 맞추기",
+ n8nH:"n8n에서 워크플로 열기",
+ n8nP:"워크플로는 JSON 파일 하나다. 프로젝트 저장소의 share/n8n/stairs_design_loop.json 이고, 옆에 영어 · 한국어 · 중국어 README가 있다.",
+ steps:["n8n 켜기: <code>npx n8n</code> (Node.js 20 이상) 또는 <code>docker run -it --rm -p 5678:5678 docker.n8n.io/n8nio/n8n</code>. http://localhost:5678 을 열고 내 컴퓨터용 소유자 계정을 만든다.",
+  "<b>Create workflow</b>를 누른다.",
+  "아래 <b>워크플로 JSON 복사</b>를 누르고, n8n의 빈 캔버스를 누른 뒤 <b>Ctrl+V</b> (Mac은 Cmd+V). 파일이 있으면 <b>⋯ → Import from File…</b>.",
+  "<b>Shift+1</b>로 전체를 본다. 노드를 두 번 누르면 부르는 주소, 양식 칸, 메모가 보인다."],
+ copy:"워크플로 JSON 복사", copied:"복사했다. n8n 빈 캔버스에 붙여 넣는다.", copyFail:"여기서는 복사가 막혀 있다. 아래 JSON이 선택되어 있으니 Ctrl+C.", loading:"JSON을 불러오는 중…",
+ runNote:"보기만 하려면 n8n만 있으면 된다. 돌리려면 프로젝트의 에이전트 서버(python -m stairs_agents serve --port 8765)도 켠다."
+},
+zh:{
+ sub:"《升职的阶梯》的各个代理如何交接工作，以及人在哪里介入。",
+ simH:"n8n 工作流模拟",
+ simP:"逐步播放真实的 n8n 工作流（stairs_design_loop.json）。和真实运行一样，它会在两处审核停下，等待你的决定。Developer QA 被设为第一次不通过、第二次通过。这里不会调用任何服务器。",
+ taboo:"冻结：玩法机制、角色设计、故事板。Planner 会拒绝修改它们的任务。",
+ play:"播放", pause:"暂停", step:"单步", reset:"重来", auto:"自动批准审核", fit:"适应宽度", full:"实际大小",
+ planRound:"计划轮次", designRound:"设计轮次", devTry:"Developer 尝试",
+ nowH:"当前步骤", logH:"运行记录",
+ idleName:"就绪", idle:"点击播放开始运行，或点击任意节点查看它的作用。",
+ legAgent:"代理", legQa:"QA", legHuman:"等待人工", legSwitch:"分支 / 合流", legEnd:"开始 / 结束",
+ decPlanH:"计划审核，第 {r} 轮（共 {m} 轮）", decDesignH:"设计审核，第 {r} 轮（共 {m} 轮）",
+ decPlanP:"Planner QA 已检查计划。你的决定是？",
+ decDesignP:"Designer QA 已检查精灵、动画和音效。与此同时，开发分支继续进行。你的决定是？",
+ approve:"批准", revisePlan:"修改计划", reviseDesign:"重做素材", stop:"停止",
+ dA:"批准", dR:"修改", dS:"停止",
+ eA:"批准", eR:"修改", eS:"停止", eP:"通过", eT:"重做", eM:"重做素材",
+ log_start:"从启动表单开始运行。", log_wait:"在「{n}」等待人工。", log_dec:"决定：{d}。",
+ log_retry:"Developer QA 未通过，带着意见退回 Developer。", log_pass:"Developer QA 通过。",
+ log_join:"合流节点在等待另一条分支。", log_merge:"两条分支都已到达，进入 Publisher。",
+ log_out:"轮数已用完（{m}），运行停止。", log_end:"运行结束，已保存 output/graph_runs/<run_id>.json。",
+ log_stop:"运行已停止。", log_fork:"Mechanics 同时启动 Developer 和 Designer。", done:"运行结束。点击重来，试试其他决定。",
+ mapH:"代理地图（v11）", mapP:"整个系统：代理流水线、Claude Code 会话、QA 套件、Unity 版，以及 E 区的 n8n 工作流。",
+ zoomIn:"放大", zoomOut:"适应宽度",
+ n8nH:"在 n8n 中打开工作流",
+ n8nP:"工作流就是一个 JSON 文件。在项目仓库中位于 share/n8n/stairs_design_loop.json，旁边有英文、韩文和中文的 README。",
+ steps:["启动 n8n：<code>npx n8n</code>（Node.js 20 或更高版本）或 <code>docker run -it --rm -p 5678:5678 docker.n8n.io/n8nio/n8n</code>。然后打开 http://localhost:5678，创建本地所有者账号。",
+  "点击 <b>Create workflow</b>。",
+  "点击下方的 <b>复制工作流 JSON</b>，点一下 n8n 的空白画布，按 <b>Ctrl+V</b>（Mac 上是 Cmd+V）。如果有文件，用 <b>⋯ → Import from File…</b>。",
+  "按 <b>Shift+1</b> 查看整张图。双击节点可以看到它调用的地址、表单字段和备注。"],
+ copy:"复制工作流 JSON", copied:"已复制。粘贴到 n8n 的空白画布上。", copyFail:"这里无法复制。下方的 JSON 已选中，请按 Ctrl+C。", loading:"正在加载 JSON…",
+ runNote:"只是查看的话只需要 n8n。要运行，还需要项目的代理服务器（python -m stairs_agents serve --port 8765）。"
+}};
+
+// Nodes: positions are the n8n canvas positions from stairs_design_loop.json.
+const NODES = [
+ ["form","시작 양식",0,300,"trig","Form","Start form","启动表单","The start form: max rounds, the request for the Planner, and whether to run the Publisher check.","시작 양식: 최대 반복, Planner에게 줄 요청, Publisher 동작 확인.","启动表单：最大轮数、给 Planner 的需求、是否运行 Publisher 检查。"],
+ ["hook","시작 웹훅",0,500,"trig","Webhook","Start webhook","启动 Webhook","The same start as the form, through POST /webhook/stairs-start. The MCP tool start_run uses it.","양식과 같은 시작을 POST /webhook/stairs-start로. MCP 도구 start_run이 이것을 쓴다.","与表单相同的启动方式，通过 POST /webhook/stairs-start。MCP 工具 start_run 使用它。"],
+ ["init","준비 (init)",240,400,"agent","run_id","Prepare (init)","准备 (init)","Creates the run state: run_id and max_rounds.","state를 만든다: run_id, max_rounds.","创建运行状态：run_id 和 max_rounds。"],
+ ["plan","Planner",420,400,"agent","PLAN.md · RULES","Planner","Planner","Inside is a LangGraph: four planning areas run at the same time, then merge and get ordered. Writes this round's plan (plan.json, docs/PLAN.md) and the rules backup (docs/rules/RULES.*). Refuses tasks that change gameplay mechanics, character design or the storyboard.","안은 LangGraph: 영역 4개를 동시에 → 합치기 → 순서. 이번 계획(plan.json, docs/PLAN.md)과 금기 백업(docs/rules/RULES.*)을 쓴다. 게임플레이 메카닉 · 캐릭터 디자인 · 스토리보드를 바꾸는 일은 거절한다.","内部是一个 LangGraph：四个规划领域同时进行，然后合并并排序。编写本轮计划（plan.json、docs/PLAN.md）和规则备份（docs/rules/RULES.*）。拒绝修改玩法机制、角色设计或故事板的任务。"],
+ ["planqa","Planner QA",600,400,"qa","rules · order","Planner QA","Planner QA","Checks the plan: the frozen rules, structure, order, done-when conditions and issues left from earlier QA.","계획 검사: 얼린 규칙, 짜임, 순서, 끝나는 조건, 지난 QA 문제.","检查计划：冻结规则、结构、顺序、完成条件以及之前 QA 留下的问题。"],
+ ["plannotify","계획 검토 알림",780,560,"agent","/notify","Plan review notice","计划审核通知","Sends the signed review-form link to the agent server, so the review page (/plan) can open it.","서명된 계획 검토 양식 주소를 에이전트 서버에 알린다 (/plan의 '결정 양식 열기').","把已签名的审核表单链接发给代理服务器，审核页面（/plan）即可打开它。"],
+ ["planwait","계획 사람 검토",960,560,"human","Wait · form","Plan review (person)","计划人工审核","The workflow stops here until a person submits the form: approve, revise, or stop. Dropped tasks can be listed by id.","사람이 양식을 낼 때까지 멈춘다: 승인, 고쳐서 다시 짜기, 중단. 뺄 일을 id로 적을 수 있다.","工作流在此暂停，直到有人提交表单：批准、修改或停止。可以按 id 列出要删除的任务。"],
+ ["planapply","계획 검토 반영",1140,560,"agent","/node/plan_review","Apply plan review","应用计划审核","Adds the person's notes, the dropped tasks and the Planner QA notes to the next plan.","사람의 고칠 점 · 뺄 일 + Planner QA 고칠 점을 다음 계획에 넣는다.","把人的修改意见、删除的任务和 Planner QA 的意见加入下一版计划。"],
+ ["plandecide","계획 결정",1320,400,"switch","Switch","Plan decision","计划决定","Approve goes to Mechanics. Revise goes back to the Planner. Stop, or running out of rounds, ends the run.","승인 → Mechanics. 고쳐서 다시 → Planner. 중단이나 최대 반복을 다 쓰면 → 끝.","批准 → Mechanics；修改 → 回到 Planner；停止或轮数用完 → 结束。"],
+ ["mech","Mechanics",1500,400,"agent","mechanics.json","Mechanics","Mechanics","Turns chapter 04 of the design document into numbers: mechanics.json. Runs only after the plan is approved.","기획서 04 → mechanics.json (숫자로 확정). 계획이 승인된 뒤에만.","把设计文档第 04 章转为数值：mechanics.json。只在计划获批后运行。"],
+ ["dev","Developer",1660,160,"agent","KEEP_DEV","Developer","Developer","Writes index.html, game.js and sprite_definition.json. With STAIRS_KEEP_DEV=1 it skips Claude and keeps the current game code (the Unity build's web copy), so mechanics stay as they are.","index.html · game.js · sprite_definition.json을 쓴다. STAIRS_KEEP_DEV=1이면 Claude를 부르지 않고 지금 게임 코드(Unity 판의 웹 사본)를 그대로 쓴다 — 메카닉이 그대로 남는다.","编写 index.html、game.js 和 sprite_definition.json。设置 STAIRS_KEEP_DEV=1 时不调用 Claude，直接保留当前游戏代码（Unity 版的网页副本），玩法机制保持不变。"],
+ ["devqa","Developer QA",1900,160,"qa","/node/developer_qa","Developer QA","Developer QA","Checks the code against the spec. Anything short of a pass goes back to the Developer with notes. When the rounds run out, it passes on anyway.","명세대로인지 검사. pass가 아니면 고칠 점과 함께 Developer로. 최대 반복을 다 쓰면 통과로 넘어간다.","按规格检查代码。未通过的带着意见退回 Developer。轮数用完后照样放行。"],
+ ["devjudge","개발 판정",2140,160,"switch","Switch","Dev verdict","开发判定","Pass goes to the join. Retry goes back to the Developer. No person is needed in this loop.","통과 → 합류. 다시 → Developer. 이 루프에는 사람이 없다.","通过 → 合流；重做 → 回到 Developer。这个循环不需要人工。"],
+ ["design","Designer",1660,640,"agent","chain → finish","Designer","Designer","A LangGraph chain writes the PixelLab plan (instructions, plan, code gate, rewrite). Assets a person approved are frozen. Then Sprite and Sounds run at the same time, then Animation. The rival and commuter reuse the player's body with a different suit colour. Cutscene art is redrawn, and a finishing pass fits sizes to the earlier art, adds spin frames and lowers the effect pitch.","LangGraph 사슬이 PixelLab 설계표를 쓴다 (지시 → 설계표 → 코드 관문 → 고쳐 쓰기). 사람이 승인한 에셋은 얼린다. 그다음 Sprite · Sounds 동시, Animation. 경쟁 사원 · 행인은 주인공의 몸에 정장 색만 바꾼다. 컷신 그림을 다시 그리고, 마무리에서 예전 크기에 맞추고 장애물 돌기 프레임을 더하고 효과음 음높이를 낮춘다.","由 LangGraph 链编写 PixelLab 设计表（指示、设计表、代码关卡、重写）。人已批准的素材会被冻结。随后 Sprite 与 Sounds 同时进行，再进行 Animation。竞争对手和路人沿用主角的身体，只改西装颜色。重绘过场图，最后的收尾步骤会按旧图调整尺寸、给障碍物加旋转帧，并降低音效音高。"],
+ ["designqa","Designer QA",1900,640,"qa","+ 4 sub-QA","Designer QA","Designer QA","Shared rules plus four sub-QAs: Sprite, Animation, Sounds and Ratio (head-to-body 1:4, in-game size). Builds the summary shown on the review form. If the Designer could not finish, the error itself goes to the review instead, and a remake starts again from the Designer (not the Planner).","공통 규칙 + 하위 QA 넷: Sprite · Animation · Sounds · Ratio (머리:몸 1:4, 게임 속 크기). 사람 검토 양식에 넣을 요약을 만든다. Designer가 끝나지 못했으면 그 오류를 사람 검토에 올리고, 고쳐서 다시 만들면 Planner가 아니라 Designer부터 한다.","通用规则加四个子 QA：Sprite、Animation、Sounds 和 Ratio（头身比 1:4、游戏内尺寸），并生成审核表单上的摘要。如果 Designer 未能完成，就把错误本身交给人工审核，重做时从 Designer 开始（不重跑 Planner）。"],
+ ["notify","사람에게 알림",2020,820,"agent","/notify","Notify a person","通知审核人","Sends the signed design-review form link to the agent server, so the review page (/review) can open it.","서명된 사람 검토 양식 주소를 에이전트 서버에 알린다 (/review의 '결정 양식 열기').","把已签名的设计审核表单链接发给代理服务器，审核页面（/review）即可打开它。"],
+ ["wait","사람 검토",2140,640,"human","Wait · form","Design review (person)","设计人工审核","The workflow stops here until a person submits the design form: approve, remake, or stop, with notes per sprite, animation and sound.","사람이 양식을 낼 때까지 멈춘다: 승인, 고쳐서 다시 만들기, 중단. 스프라이트 · 애니메이션 · 사운드 고칠 점을 적는다.","工作流在此暂停，直到有人提交设计表单：批准、重做或停止，并可分别填写精灵、动画和音效的意见。"],
+ ["apply","사람 검토 반영",2380,640,"agent","/node/human_review","Apply design review","应用设计审核","Tags the person's notes as [sprite], [animation] or [sound], so only those assets are remade.","사람의 고칠 점을 [스프라이트] · [애니메이션] · [사운드] 표시로 바꿔, 그 에셋만 다시 만들게 한다.","把人的意见标记为 [精灵]、[动画] 或 [音效]，只重做这些素材。"],
+ ["decide","사람의 결정",2620,640,"switch","Switch","Design decision","设计决定","Approve goes to the join. Remake goes back to the Designer. Stop, or running out of rounds, stops the run.","승인 → 합류. 고쳐서 다시 만들기 → Designer. 중단이나 최대 반복을 다 쓰면 → 중단.","批准 → 合流；重做 → 回到 Designer；停止或轮数用完 → 中止。"],
+ ["join","합류 (JOIN)",2880,400,"merge","Merge","Join","合流","Waits for both branches: the Developer has passed and the design is approved.","두 갈래를 기다린다: 개발 통과와 디자인 승인.","等待两条分支：开发已通过且设计已获批。"],
+ ["pub","Publisher",3120,400,"agent","zip","Publisher","Publisher","Fits the Designer's output to the game's sprite definition, filling anything missing from the pre-PixelLab files. Then converts and links the assets, runs the Playwright check and makes the zip.","Designer 결과를 게임의 스프라이트 정의에 맞추고, 빠진 것은 PixelLab 이전 파일로 채운다. 그다음 변환 · 연결 · Playwright 동작 확인 · zip.","把 Designer 的结果对齐到游戏的精灵定义，缺少的部分用 PixelLab 之前的文件补上。然后转换并连接素材，运行 Playwright 检查，打包 zip。"],
+ ["screens","화면 대조 QA",3360,400,"qa","concept 05","Screen QA","画面对照 QA","Compares the Publisher's screenshots with concept art 05.","Publisher 화면 ↔ 컨셉 05 대조.","将 Publisher 的截图与概念图 05 对比。"],
+ ["end","끝 (finish)",3600,400,"end","graph_runs","End","结束","Saves the run to output/graph_runs/<run_id>.json.","실행을 output/graph_runs/<run_id>.json에 저장한다.","把运行保存到 output/graph_runs/<run_id>.json。"],
+ ["stop","중단 (finish)",2880,820,"end","finish","Stopped","中止","A person chose stop, or the rounds ran out.","사람이 중단을 골랐거나 최대 반복을 다 썼다.","有人选择了停止，或轮数已用完。"]
+];
+const N = {};
+NODES.forEach(a => N[a[0]] = {id:a[0],ko:a[1],x:a[2],y:a[3],k:a[4],g:a[5],en:a[6],zh:a[7],d:{en:a[8],ko:a[9],zh:a[10]}});
+
+// Edges: s, t, route, label key, extra
+const EDGES = [
+ ["form","init"],["hook","init"],["init","plan"],["plan","planqa"],["planqa","plannotify"],["plannotify","planwait"],
+ ["planwait","planapply"],["planapply","plandecide"],["plandecide","mech",null,"eA",{top:true}],
+ ["plandecide","plan","back","eR",{y:330}],["plandecide","stop","back","eS",{y:980}],
+ ["mech","dev","vt"],["mech","design","vb"],["dev","devqa"],["devqa","devjudge"],
+ ["devjudge","join",null,"eP"],["devjudge","dev","back","eT",{y:100}],
+ ["design","designqa"],["designqa","notify","vb"],["notify","wait","hv"],["wait","apply"],["apply","decide"],
+ ["decide","join",null,"eA"],["decide","design","back","eM",{y:930}],["decide","stop",null,"eS"],
+ ["join","pub"],["pub","screens"],["screens","end"]
+].map(a => ({s:a[0],t:a[1],r:a[2]||"h",lab:a[3]||null,o:a[4]||{},key:a[0]+">"+a[1]}));
+
+const SX=1.15, OX=30, OY=-30, NW=160, NH=64, VW=4370, VH=990, SCALE=0.58, MAXR=3;
+const X = n => n.x*SX+OX, Y = n => n.y+OY;
+const SVGNS = "http://www.w3.org/2000/svg";
+let lang = "en";
+try { const s = localStorage.getItem("stairs-lang"); if (s && T[s]) lang = s; } catch(e) {}
+const tr = (k, a) => { let s = T[lang][k] ?? k; if (a) for (const [kk,v] of Object.entries(a)) s = s.split("{"+kk+"}").join(v); return s; };
+const nm = id => lang === "ko" ? N[id].ko : N[id][lang];
+
+function pts(e){
+  const a=N[e.s], b=N[e.t], ax=X(a), ay=Y(a), bx=X(b), by=Y(b);
+  if (e.r==="vt") return [[ax+NW/2,ay],[ax+NW/2,by+NH/2],[bx,by+NH/2]];
+  if (e.r==="vb") return [[ax+NW/2,ay+NH],[ax+NW/2,by+NH/2],[bx,by+NH/2]];
+  if (e.r==="hv") return [[ax+NW,ay+NH/2],[bx+NW/2,ay+NH/2],[bx+NW/2,by+NH]];
+  if (e.r==="back"){ const y=e.o.y+OY, sy=y<ay?ay:ay+NH, ty=y<by?by:by+NH; return [[ax+NW/2,sy],[ax+NW/2,y],[bx+NW/2,y],[bx+NW/2,ty]]; }
+  const sx=ax+NW, sy=ay+NH/2, tx=bx, ty=by+NH/2;
+  if (Math.abs(sy-ty)<1) return [[sx,sy],[tx,ty]];
+  const m=(sx+tx)/2; return [[sx,sy],[m,sy],[m,ty],[tx,ty]];
+}
+const el = (tag, attrs, parent) => { const n=document.createElementNS(SVGNS,tag); for (const k in attrs) n.setAttribute(k, attrs[k]); if (parent) parent.appendChild(n); return n; };
+
+const svg = document.getElementById("g");
+svg.setAttribute("viewBox", `0 0 ${VW} ${VH}`);
+const defs = el("defs",{},svg);
+[["arr"],["arrS"],["arrN"]].forEach(([id]) => { const m=el("marker",{id,viewBox:"0 0 10 10",refX:"9",refY:"5",markerWidth:"5",markerHeight:"5",orient:"auto-start-reverse"},defs); el("path",{d:"M0,0 L10,5 L0,10 z"},m); });
+const gE = el("g",{},svg), gL = el("g",{},svg), gN = el("g",{},svg), gD = el("g",{},svg);
+const EP = {}, EL = {}, NG = {};
+EDGES.forEach(e => {
+  const p = pts(e); e.p = p;
+  EP[e.key] = el("path",{class:"e",d:"M"+p.map(q=>q.join(",")).join(" L"),"marker-end":"url(#arr)"},gE);
+  if (e.lab){
+    let lx, ly, anchor="middle";
+    if (e.o.top){ lx=(p[0][0]+p[p.length-1][0])/2; ly=Y(N[e.s])-10; }
+    else {
+      let best=0, bi=0; for (let i=0;i<p.length-1;i++){ const L=Math.hypot(p[i+1][0]-p[i][0],p[i+1][1]-p[i][1]); if (L>best){best=L;bi=i;} }
+      const a=p[bi], b=p[bi+1];
+      if (Math.abs(a[1]-b[1])<1){ lx=(a[0]+b[0])/2; ly=a[1]-10; } else { lx=a[0]+10; ly=(a[1]+b[1])/2+6; anchor="start"; }
+    }
+    EL[e.key] = el("text",{class:"lab",x:lx,y:ly,"text-anchor":anchor},gL);
+  }
+});
+Object.values(N).forEach(n => {
+  const g = el("g",{class:"n "+n.k,tabindex:"0",role:"button"},gN);
+  el("rect",{x:X(n),y:Y(n),width:NW,height:NH,rx:8},g);
+  const t1 = el("text",{class:"t",x:X(n)+NW/2,y:Y(n)+28,"text-anchor":"middle"},g); t1.textContent = n.ko;
+  n.sub = el("text",{class:"g",x:X(n)+NW/2,y:Y(n)+52,"text-anchor":"middle"},g);
+  g.addEventListener("click", () => select(n.id));
+  g.addEventListener("keydown", ev => { if (ev.key==="Enter"||ev.key===" "){ ev.preventDefault(); select(n.id); } });
+  NG[n.id] = g;
+});
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// ---- simulation state ----
+let S, timer=null, playing=false, selected=null;
+function fresh(){ return {tokens:[], seen:new Set(), eSeen:new Set(), eNow:new Set(), planR:1, designR:1, devTry:1, pending:null, joinIn:new Set(), started:false, done:false, log:[]}; }
+S = fresh();
+function log(k,a,ev){ S.log.push({k,a,ev}); }
+function edgeKey(s,t){ return s+">"+t; }
+function move(tok, to, extra){
+  const k = edgeKey(tok.node,to);
+  S.eNow.add(k); S.eSeen.add(k); animDot(k);
+  const nt = Object.assign({node:to, from:tok.node}, extra||{});
+  S.seen.add(to); log("move",{id:to});
+  return nt;
+}
+function arriveWait(t){
+  if (t.node==="planwait"||t.node==="wait"){
+    S.pending = t.node==="planwait" ? "plan" : "design";
+    log("log_wait",{id:t.node},true);
+    if (document.getElementById("auto").checked) setTimeout(()=>decide("approve"), 500);
+  }
+}
+function step(){
+  if (S.done) return false;
+  S.eNow = new Set();
+  if (!S.started){ S.started=true; S.tokens=[{node:"form"}]; S.seen.add("form"); log("log_start",null,true); selected="form"; render(); return true; }
+  const out=[]; let moved=false;
+  for (const t of S.tokens){
+    const n=t.node;
+    if (n==="planwait"||n==="wait"){
+      if (!t.decision){ out.push(t); continue; }
+      out.push(move(t, n==="planwait"?"planapply":"apply", {decision:t.decision})); moved=true; continue;
+    }
+    if (n==="planapply"||n==="apply"){ out.push(move(t, n==="planapply"?"plandecide":"decide", {decision:t.decision})); moved=true; continue; }
+    if (n==="plandecide"||n==="decide"){
+      const plan = n==="plandecide";
+      if (t.decision==="approve") out.push(move(t, plan?"mech":"join", plan?{}:{branch:"design"}));
+      else if (t.decision==="stop") out.push(move(t,"stop"));
+      else {
+        const r = plan ? S.planR : S.designR;
+        if (r>=MAXR){ log("log_out",{m:MAXR},true); out.push(move(t,"stop")); }
+        else { if (plan) S.planR++; else S.designR++; out.push(move(t, plan?"plan":"design")); }
+      }
+      moved=true; continue;
+    }
+    if (n==="devjudge"){
+      if (S.devTry===1){ log("log_retry",null,true); S.devTry++; out.push(move(t,"dev")); }
+      else { log("log_pass",null,true); out.push(move(t,"join",{branch:"dev"})); }
+      moved=true; continue;
+    }
+    if (n==="join"){
+      S.joinIn.add(t.branch);
+      if (S.joinIn.size<2){ if (!t.waitLogged){ log("log_join",null,true); t.waitLogged=true; } out.push(t); continue; }
+      if (out.some(o=>o.node==="pub")) continue;
+      log("log_merge",null,true); out.push(move(t,"pub")); moved=true; continue;
+    }
+    if (n==="mech"){ log("log_fork",null,true); out.push(move(t,"dev"), move(t,"design")); moved=true; continue; }
+    if (n==="end"||n==="stop"){ S.done=true; log(n==="end"?"log_end":"log_stop",null,true); S.tokens=[]; render(); return false; }
+    const e = EDGES.find(e=>e.s===n); out.push(move(t,e.t)); moved=true;
+  }
+  // a stop ends the whole run, even if the other branch is still going
+  if (out.some(o=>o.node==="stop")) S.tokens = out.filter(o=>o.node==="stop"); else S.tokens = out;
+  for (const t of S.tokens) if (t.from && (t.node==="planwait"||t.node==="wait") && !t.arrived){ t.arrived=true; arriveWait(t); }
+  const last = S.tokens[S.tokens.length-1]; if (last) selected = S.pending ? (S.pending==="plan"?"planwait":"wait") : last.node;
+  render(); follow();
+  return moved;
+}
+function decide(d){
+  if (!S.pending) return;
+  const w = S.pending==="plan" ? "planwait" : "wait";
+  const t = S.tokens.find(x=>x.node===w); if (!t) return;
+  t.decision = d; t.arrived = true;
+  log("log_dec",{d:d==="approve"?"dA":d==="revise"?"dR":"dS"},true);
+  S.pending = null; render();
+  if (playing) restart(); else step();
+}
+function tick(){
+  const ok = step();
+  if (S.done){ stopPlay(); return; }
+  if (!ok && S.pending && !S.tokens.some(t=>t.node!=="planwait"&&t.node!=="wait"&&!(t.node==="join"))) { clearInterval(timer); timer=null; }
+}
+function restart(){ clearInterval(timer); timer=setInterval(tick, 950); }
+function startPlay(){ if (S.done) reset(); playing=true; tick(); restart(); render(); }
+function stopPlay(){ playing=false; clearInterval(timer); timer=null; render(); }
+function reset(){ stopPlay(); S=fresh(); selected=null; document.getElementById("canvas").scrollTo({left:0}); render(); }
+
+function animDot(k){
+  if (reduce) return;
+  const e = EDGES.find(x=>x.key===k); if (!e) return;
+  const p=e.p, seg=[]; let tot=0;
+  for (let i=0;i<p.length-1;i++){ const L=Math.hypot(p[i+1][0]-p[i][0],p[i+1][1]-p[i][1]); seg.push(L); tot+=L; }
+  const c = el("circle",{class:"dot",r:"10",cx:p[0][0],cy:p[0][1]},gD);
+  const t0 = performance.now(), dur=650;
+  function f(now){
+    let u=Math.min(1,(now-t0)/dur); u = u<.5 ? 2*u*u : 1-Math.pow(-2*u+2,2)/2;
+    let d=u*tot, i=0; while (i<seg.length-1 && d>seg[i]){ d-=seg[i]; i++; }
+    const r = seg[i] ? d/seg[i] : 0;
+    c.setAttribute("cx", p[i][0]+(p[i+1][0]-p[i][0])*r); c.setAttribute("cy", p[i][1]+(p[i+1][1]-p[i][1])*r);
+    if (u<1) requestAnimationFrame(f); else c.remove();
+  }
+  requestAnimationFrame(f);
+}
+let fitMode=false;
+function follow(){
+  if (fitMode) return;
+  const cv=document.getElementById("canvas"); const xs=S.tokens.map(t=>X(N[t.node])+NW/2); if (!xs.length) return;
+  const cx=(Math.min(...xs)+Math.max(...xs))/2*SCALE;
+  cv.scrollTo({left:Math.max(0,cx-cv.clientWidth/2), behavior: reduce?"auto":"smooth"});
+}
+function select(id){ selected=id; render(); }
+
+function render(){
+  document.documentElement.lang = lang==="zh" ? "zh-CN" : lang;
+  document.querySelectorAll("[data-t]").forEach(n => n.textContent = tr(n.dataset.t));
+  document.querySelectorAll("[data-lang]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.lang===lang)));
+  document.getElementById("play").textContent = playing ? tr("pause") : tr("play");
+  document.getElementById("fit").textContent = fitMode ? tr("full") : tr("fit");
+  document.getElementById("step").disabled = S.done || playing;
+  svg.setAttribute("width", fitMode ? "100%" : String(Math.round(VW*SCALE)));
+  if (fitMode) svg.removeAttribute("height"); else svg.setAttribute("height", String(Math.round(VH*SCALE)));
+  document.getElementById("cPlan").textContent = S.planR+"/"+MAXR;
+  document.getElementById("cDesign").textContent = S.designR+"/"+MAXR;
+  document.getElementById("cDev").textContent = S.devTry;
+  const active = new Set(S.tokens.map(t=>t.node));
+  Object.values(N).forEach(n => {
+    NG[n.id].setAttribute("class", "n "+n.k+(S.seen.has(n.id)?" seen":"")+(active.has(n.id)?" active":"")+(selected===n.id?" sel":""));
+    NG[n.id].setAttribute("aria-label", nm(n.id));
+    n.sub.textContent = lang==="ko" ? n.g : (n[lang]!==n.ko ? n[lang] : n.g);
+  });
+  EDGES.forEach(e => {
+    const now=S.eNow.has(e.key), seen=S.eSeen.has(e.key);
+    EP[e.key].setAttribute("class","e"+(now?" now":seen?" seen":""));
+    EP[e.key].setAttribute("marker-end", now?"url(#arrN)":seen?"url(#arrS)":"url(#arr)");
+    if (EL[e.key]){ EL[e.key].textContent = tr(e.lab); EL[e.key].setAttribute("class","lab"+(now?" now":"")); }
+  });
+  // detail
+  const id = selected;
+  document.getElementById("nName").innerHTML = id ? `${esc(N[id].ko)}${lang!=="ko"?` <small>${esc(nm(id))}</small>`:""}` : esc(tr("idleName"));
+  document.getElementById("nDesc").textContent = id ? N[id].d[lang] : (S.done ? tr("done") : tr("idle"));
+  const dec = document.getElementById("decision");
+  dec.hidden = !S.pending;
+  if (S.pending){
+    const plan = S.pending==="plan";
+    document.getElementById("decH").textContent = tr(plan?"decPlanH":"decDesignH",{r:plan?S.planR:S.designR, m:MAXR});
+    document.getElementById("decP").textContent = tr(plan?"decPlanP":"decDesignP");
+    document.getElementById("dR").textContent = tr(plan?"revisePlan":"reviseDesign");
+  }
+  // log
+  const ol = document.getElementById("log"); ol.innerHTML="";
+  S.log.forEach((l,i) => {
+    const li=document.createElement("li"); if (l.ev) li.className="ev";
+    let txt;
+    if (l.k==="move") txt = "→ "+nm(l.a.id);
+    else if (l.k==="log_wait") txt = tr("log_wait",{n:nm(l.a.id)});
+    else if (l.k==="log_dec") txt = tr("log_dec",{d:tr(l.a.d)});
+    else txt = tr(l.k, l.a||undefined);
+    li.innerHTML = `<span>${i+1}</span><span>${esc(txt)}</span>`; ol.appendChild(li);
+  });
+  ol.scrollTop = ol.scrollHeight;
+  document.getElementById("steps").innerHTML = T[lang].steps.map(s=>`<li>${s}</li>`).join("");
+  const mb=document.getElementById("mapbox");
+  document.getElementById("mapZoom").textContent = mb.classList.contains("full") ? tr("zoomOut") : tr("zoomIn");
+}
+function esc(s){ return String(s).replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+
+document.getElementById("play").onclick = () => playing ? stopPlay() : startPlay();
+document.getElementById("step").onclick = () => step();
+document.getElementById("reset").onclick = reset;
+document.getElementById("fit").onclick = () => { fitMode=!fitMode; render(); follow(); };
+document.getElementById("dA").onclick = () => decide("approve");
+document.getElementById("dR").onclick = () => decide("revise");
+document.getElementById("dS").onclick = () => decide("stop");
+document.getElementById("auto").onchange = e => { if (e.target.checked && S.pending) decide("approve"); };
+document.getElementById("mapZoom").onclick = () => { document.getElementById("mapbox").classList.toggle("full"); render(); };
+document.querySelectorAll("[data-lang]").forEach(b => b.onclick = () => { lang=b.dataset.lang; try{localStorage.setItem("stairs-lang",lang);}catch(e){} render(); });
+
+let wfText = document.getElementById("wf")?.textContent || null;   // the offline copy (n8n_map.html) carries the JSON inside
+if (!wfText) fetch("stairs_design_loop.json").then(r=>r.ok?r.text():Promise.reject()).then(t=>wfText=t).catch(()=>{});
+document.getElementById("copy").onclick = () => {
+  const st=document.getElementById("copyStatus"), ta=document.getElementById("copyArea");
+  if (!wfText){ st.textContent = tr("loading"); return; }
+  const fallback = () => { ta.value=wfText; ta.hidden=false; ta.focus(); ta.select(); st.textContent=tr("copyFail"); };
+  try { navigator.clipboard.writeText(wfText).then(()=>{ st.textContent=tr("copied"); }, fallback); } catch(e){ fallback(); }
+};
+render();
+</script>
+
+<script type="application/json" id="wf">{
+ "name": "승급의 계단 — 에이전트 그래프 (계획 · 디자인 루프 Human in the loop)",
+ "nodes": [
+  {
+   "parameters": {
+    "formTitle": "승급의 계단 — 에이전트 파이프라인 시작",
+    "formDescription": "Planner → Planner QA → 계획 사람 검토 → Mechanics → (Designer 디자인 루프 + 사람 검토) ∥ (Developer 개발 루프) → Publisher. 에이전트 서버: http://127.0.0.1:8765",
+    "formFields": {
+     "values": [
+      {
+       "fieldLabel": "최대 반복",
+       "fieldType": "number",
+       "placeholder": "3 (1~11)"
+      },
+      {
+       "fieldLabel": "요청",
+       "fieldType": "textarea",
+       "placeholder": "Planner에게: 이번에 할 일 (게임플레이 메카닉 · 캐릭터 디자인 · 스토리보드는 바꿀 수 없음)"
+      },
+      {
+       "fieldLabel": "Publisher 동작 확인",
+       "fieldType": "dropdown",
+       "fieldOptions": {
+        "values": [
+         {
+          "option": "예"
+         },
+         {
+          "option": "아니오"
+         }
+        ]
+       }
+      }
+     ]
+    },
+    "options": {}
+   },
+   "name": "시작 양식",
+   "type": "n8n-nodes-base.formTrigger",
+   "typeVersion": 2.2,
+   "position": [
+    0,
+    300
+   ],
+   "webhookId": "stairs-start-form",
+   "id": "stairs-start-form"
+  },
+  {
+   "parameters": {
+    "httpMethod": "POST",
+    "path": "stairs-start",
+    "options": {}
+   },
+   "name": "시작 웹훅",
+   "type": "n8n-nodes-base.webhook",
+   "typeVersion": 2,
+   "position": [
+    0,
+    500
+   ],
+   "webhookId": "stairs-start-webhook",
+   "id": "stairs-start-webhook"
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8765/node/init",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ max_rounds: $json.body?.max_rounds ?? $json['최대 반복'] ?? 3, publisher_test: $json.body?.publisher_test ?? ($json['Publisher 동작 확인'] !== '아니오'), request: $json.body?.request ?? $json['요청'] ?? '', agent_url: 'http://127.0.0.1:8765' }) }}",
+    "options": {
+     "timeout": 3600000
+    }
+   },
+   "name": "준비 (init)",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    240,
+    400
+   ],
+   "notes": "state를 만든다: run_id, max_rounds",
+   "id": "stairs-init-240-400"
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8765/node/plan",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify($json) }}",
+    "options": {
+     "timeout": 3600000
+    }
+   },
+   "name": "Planner",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    420,
+    400
+   ],
+   "notes": "안은 LangGraph: 영역 4개를 Send로 동시에 → 합치기 → 순서. 이번 계획 → plan.json · docs/PLAN.md · 금기 백업 docs/rules/RULES.*. 게임플레이 메카닉 · 캐릭터 디자인 · 스토리보드를 바꾸는 일은 거절",
+   "id": "stairs-plan-420-400"
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8765/node/mechanics",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify($json) }}",
+    "options": {
+     "timeout": 3600000
+    }
+   },
+   "name": "Mechanics",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    1500,
+    400
+   ],
+   "notes": "기획서 04 → mechanics.json (계획이 승인된 뒤)",
+   "id": "stairs-mechanics-600-400"
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8765/node/developer",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify($json) }}",
+    "options": {
+     "timeout": 3600000
+    }
+   },
+   "name": "Developer",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    1660,
+    160
+   ],
+   "notes": "index.html · game.js · sprite_definition.json. STAIRS_KEEP_DEV=1이면 Claude를 부르지 않고 지금 게임 코드(Unity 판의 웹 사본)를 그대로 쓴다",
+   "id": "stairs-developer-760-160"
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8765/node/developer_qa",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify($json) }}",
+    "options": {
+     "timeout": 3600000
+    }
+   },
+   "name": "Developer QA",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    1900,
+    160
+   ],
+   "notes": "판정이 pass가 아니면 고칠 점과 함께 Developer로. 최대 반복을 다 쓰면(또는 재생 모드면) 통과로 넘어간다",
+   "id": "stairs-developer_qa-1000-160"
+  },
+  {
+   "parameters": {
+    "rules": {
+     "values": [
+      {
+       "conditions": {
+        "options": {
+         "caseSensitive": true,
+         "leftValue": "",
+         "typeValidation": "strict",
+         "version": 2
+        },
+        "conditions": [
+         {
+          "id": "개발 판정-pass",
+          "leftValue": "={{ $json.dev.route }}",
+          "rightValue": "pass",
+          "operator": {
+           "type": "string",
+           "operation": "equals"
+          }
+         }
+        ],
+        "combinator": "and"
+       },
+       "renameOutput": true,
+       "outputKey": "통과"
+      },
+      {
+       "conditions": {
+        "options": {
+         "caseSensitive": true,
+         "leftValue": "",
+         "typeValidation": "strict",
+         "version": 2
+        },
+        "conditions": [
+         {
+          "id": "개발 판정-revise",
+          "leftValue": "={{ $json.dev.route }}",
+          "rightValue": "revise",
+          "operator": {
+           "type": "string",
+           "operation": "equals"
+          }
+         }
+        ],
+        "combinator": "and"
+       },
+       "renameOutput": true,
+       "outputKey": "다시"
+      }
+     ]
+    },
+    "options": {}
+   },
+   "name": "개발 판정",
+   "type": "n8n-nodes-base.switch",
+   "typeVersion": 3.2,
+   "position": [
+    2140,
+    160
+   ],
+   "id": "stairs-switch-dev.route"
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8765/node/design",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify($json) }}",
+    "options": {
+     "timeout": 3600000
+    }
+   },
+   "name": "Designer (Sprite ∥ Sounds → Animation)",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    1660,
+    640
+   ],
+   "notes": "Designer 조율자 (--art pixellab): 설계표 사슬(LangGraph: 지시 → 설계표 → 코드 관문 → 고쳐 쓰기) → 승인된 에셋은 얼림(data/approved) → Sprite ∥ Sounds → Animation → 같은 몸(경쟁 사원 · 행인은 주인공의 정장 색만 바꿈) → 컷신 그림 → 마무리(승인 파일 · 예전 크기 · 장애물 돌기 · 효과음 음높이)",
+   "id": "stairs-design-760-640"
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8765/node/design_qa",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify($json) }}",
+    "options": {
+     "timeout": 3600000
+    }
+   },
+   "name": "Designer QA (+ Sprite · Animation · Sounds · Ratio QA)",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    1900,
+    640
+   ],
+   "notes": "공통 규칙 + 하위 QA 넷: Sprite · Animation · Sounds · Ratio(머리:몸 1:4, 게임 속 크기). 사람 검토 양식에 넣을 요약(review_html)과 검토 화면 주소(review_url)를 만든다. Designer가 끝나지 못했으면 검사 대신 그 오류를 사람 검토에 올린다 (고쳐서 다시 → Designer부터, Planner는 다시 하지 않음)",
+   "id": "stairs-design_qa-1000-640"
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8765/notify",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ run_id: $json.run_id, form_url: $execution.resumeFormUrl }) }}",
+    "options": {
+     "timeout": 60000
+    }
+   },
+   "name": "사람에게 알림",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    2020,
+    820
+   ],
+   "id": "stairs-notify",
+   "notes": "서명된 사람 검토 양식 주소($execution.resumeFormUrl)를 에이전트 서버에 알린다 → 검토 화면의 '결정 양식 열기'. Slack·메일 노드를 여기에 더 이어도 된다"
+  },
+  {
+   "parameters": {
+    "resume": "form",
+    "formTitle": "디자인 사람 검토",
+    "formDescription": "={{ '<b>' + $json.design.round + '번째<\/b> 디자인 결과를 보고 결정한다. Designer QA 판정: <b>' + $json.design.verdict + '<\/b>. <a href=\"' + $json.design.review_url + '\" target=\"_blank\">검토 화면 (동작·소리)<\/a>' }}",
+    "formFields": {
+     "values": [
+      {
+       "fieldLabel": "미리보기",
+       "fieldType": "html",
+       "html": "={{ $json.design.review_html }}"
+      },
+      {
+       "fieldLabel": "결정",
+       "fieldType": "dropdown",
+       "requiredField": true,
+       "fieldOptions": {
+        "values": [
+         {
+          "option": "승인"
+         },
+         {
+          "option": "고쳐서 다시 만들기"
+         },
+         {
+          "option": "중단"
+         }
+        ]
+       }
+      },
+      {
+       "fieldLabel": "스프라이트 고칠 점",
+       "fieldType": "textarea",
+       "placeholder": "player: 머리가 몸에 비해 너무 큼"
+      },
+      {
+       "fieldLabel": "애니메이션 고칠 점",
+       "fieldType": "textarea",
+       "placeholder": "rival walk: 무릎이 거꾸로 굽음"
+      },
+      {
+       "fieldLabel": "사운드 고칠 점",
+       "fieldType": "textarea",
+       "placeholder": "sfx_hit: 음악에 묻혀 안 들림"
+      },
+      {
+       "fieldLabel": "QA 고칠 점도 함께 보내기",
+       "fieldType": "dropdown",
+       "fieldOptions": {
+        "values": [
+         {
+          "option": "예"
+         },
+         {
+          "option": "아니오"
+         }
+        ]
+       }
+      }
+     ]
+    },
+    "options": {}
+   },
+   "name": "사람 검토 (Human in the loop)",
+   "type": "n8n-nodes-base.wait",
+   "typeVersion": 1.1,
+   "position": [
+    2140,
+    640
+   ],
+   "webhookId": "stairs-human-review",
+   "id": "stairs-human-review",
+   "notes": "여기서 멈춘다. 양식을 내면 이어 간다: 승인 → 합류, 고쳐서 다시 만들기 → Designer, 중단 → 끝"
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8765/node/human_review",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ run_id: $('준비 (init)').first().json.run_id, form: $json }) }}",
+    "options": {
+     "timeout": 3600000
+    }
+   },
+   "name": "사람 검토 반영",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    2380,
+    640
+   ],
+   "notes": "사람의 고칠 점을 [스프라이트]·[애니메이션]·[사운드] 표시로 바꿔 QA 고칠 점과 함께 다음 차례에",
+   "id": "stairs-human_review-1480-640"
+  },
+  {
+   "parameters": {
+    "rules": {
+     "values": [
+      {
+       "conditions": {
+        "options": {
+         "caseSensitive": true,
+         "leftValue": "",
+         "typeValidation": "strict",
+         "version": 2
+        },
+        "conditions": [
+         {
+          "id": "사람의 결정-approve",
+          "leftValue": "={{ $json.design.route }}",
+          "rightValue": "approve",
+          "operator": {
+           "type": "string",
+           "operation": "equals"
+          }
+         }
+        ],
+        "combinator": "and"
+       },
+       "renameOutput": true,
+       "outputKey": "승인"
+      },
+      {
+       "conditions": {
+        "options": {
+         "caseSensitive": true,
+         "leftValue": "",
+         "typeValidation": "strict",
+         "version": 2
+        },
+        "conditions": [
+         {
+          "id": "사람의 결정-revise",
+          "leftValue": "={{ $json.design.route }}",
+          "rightValue": "revise",
+          "operator": {
+           "type": "string",
+           "operation": "equals"
+          }
+         }
+        ],
+        "combinator": "and"
+       },
+       "renameOutput": true,
+       "outputKey": "고쳐서 다시"
+      },
+      {
+       "conditions": {
+        "options": {
+         "caseSensitive": true,
+         "leftValue": "",
+         "typeValidation": "strict",
+         "version": 2
+        },
+        "conditions": [
+         {
+          "id": "사람의 결정-stop",
+          "leftValue": "={{ $json.design.route }}",
+          "rightValue": "stop",
+          "operator": {
+           "type": "string",
+           "operation": "equals"
+          }
+         }
+        ],
+        "combinator": "and"
+       },
+       "renameOutput": true,
+       "outputKey": "중단"
+      }
+     ]
+    },
+    "options": {}
+   },
+   "name": "사람의 결정",
+   "type": "n8n-nodes-base.switch",
+   "typeVersion": 3.2,
+   "position": [
+    2620,
+    640
+   ],
+   "id": "stairs-switch-design.route"
+  },
+  {
+   "parameters": {
+    "mode": "chooseBranch",
+    "numberInputs": 2,
+    "chooseBranchMode": "waitForAll",
+    "output": "specifiedInput",
+    "useDataOfInput": 2
+   },
+   "name": "합류 (JOIN)",
+   "type": "n8n-nodes-base.merge",
+   "typeVersion": 3.2,
+   "position": [
+    2880,
+    400
+   ],
+   "id": "stairs-join"
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8765/node/publisher",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify($json) }}",
+    "options": {
+     "timeout": 3600000
+    }
+   },
+   "name": "Publisher",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    3120,
+    400
+   ],
+   "notes": "정의에 맞추기(밀도 · 빠진 동작 · 빠진 그림과 소리는 PixelLab 이전 파일로) → 변환 · 연결 · Playwright 동작 확인 · zip",
+   "id": "stairs-publisher-2220-400"
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8765/node/screens_qa",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify($json) }}",
+    "options": {
+     "timeout": 3600000
+    }
+   },
+   "name": "화면 대조 QA",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    3360,
+    400
+   ],
+   "notes": "Publisher 화면 ↔ 컨셉 05",
+   "id": "stairs-screens_qa-2460-400"
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8765/node/finish",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify($json) }}",
+    "options": {
+     "timeout": 3600000
+    }
+   },
+   "name": "끝 (finish)",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    3600,
+    400
+   ],
+   "notes": "output/graph_runs/<run_id>.json",
+   "id": "stairs-finish-2700-400"
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8765/node/finish",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ run_id: $json.run_id }) }}",
+    "options": {
+     "timeout": 3600000
+    }
+   },
+   "name": "중단 (finish)",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    2880,
+    820
+   ],
+   "notes": "사람이 중단을 골랐거나 최대 반복을 다 씀",
+   "id": "stairs-finish-1980-820"
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8765/node/plan_qa",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify($json) }}",
+    "options": {
+     "timeout": 3600000
+    }
+   },
+   "name": "Planner QA",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    600,
+    400
+   ],
+   "notes": "규칙(얼린 셋) · 짜임 · 순서 · 끝나는 조건 · 지난 QA 문제. 계획 검토 양식 요약(planning.review_html)",
+   "id": "stairs-plan_qa-600-400"
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8765/notify",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ run_id: $json.run_id, kind: 'plan', form_url: $execution.resumeFormUrl }) }}",
+    "options": {
+     "timeout": 60000
+    }
+   },
+   "name": "계획 검토 알림",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    780,
+    560
+   ],
+   "id": "stairs-notify-plan",
+   "notes": "서명된 계획 검토 양식 주소를 에이전트 서버에 알린다 → GET /plan 의 '결정 양식 열기'"
+  },
+  {
+   "parameters": {
+    "resume": "form",
+    "formTitle": "계획 사람 검토",
+    "formDescription": "={{ '<b>' + $json.planning.round + '번째<\/b> 계획. Planner QA 판정: <b>' + $json.planning.verdict + '<\/b>. 게임플레이 메카닉 · 캐릭터 디자인 · 스토리보드는 바꿀 수 없다 (사람의 고칠 점도 다시 검사한다)' }}",
+    "formFields": {
+     "values": [
+      {
+       "fieldLabel": "계획",
+       "fieldType": "html",
+       "html": "={{ $json.planning.review_html }}"
+      },
+      {
+       "fieldLabel": "계획 결정",
+       "fieldType": "dropdown",
+       "requiredField": true,
+       "fieldOptions": {
+        "values": [
+         {
+          "option": "승인"
+         },
+         {
+          "option": "고쳐서 다시 짜기"
+         },
+         {
+          "option": "중단"
+         }
+        ]
+       }
+      },
+      {
+       "fieldLabel": "계획 고칠 점",
+       "fieldType": "textarea",
+       "placeholder": "T2: 막기 프레임만이 아니라 걷기 프레임도"
+      },
+      {
+       "fieldLabel": "뺄 일 (id, 쉼표로)",
+       "fieldType": "text",
+       "placeholder": "T4, T6"
+      },
+      {
+       "fieldLabel": "Planner QA 고칠 점도 함께 보내기",
+       "fieldType": "dropdown",
+       "fieldOptions": {
+        "values": [
+         {
+          "option": "예"
+         },
+         {
+          "option": "아니오"
+         }
+        ]
+       }
+      }
+     ]
+    },
+    "options": {}
+   },
+   "name": "계획 사람 검토 (Human in the loop)",
+   "type": "n8n-nodes-base.wait",
+   "typeVersion": 1.1,
+   "position": [
+    960,
+    560
+   ],
+   "webhookId": "stairs-plan-review",
+   "id": "stairs-plan-review",
+   "notes": "여기서 멈춘다. 승인 → Mechanics (뺄 일은 바로 뺌), 고쳐서 다시 짜기 → Planner, 중단 → 끝"
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8765/node/plan_review",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ run_id: $('준비 (init)').first().json.run_id, form: $json }) }}",
+    "options": {
+     "timeout": 3600000
+    }
+   },
+   "name": "계획 검토 반영",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    1140,
+    560
+   ],
+   "notes": "사람의 고칠 점 · 뺄 일 + Planner QA 고칠 점을 다음 계획에",
+   "id": "stairs-plan_review-1140-560"
+  },
+  {
+   "parameters": {
+    "rules": {
+     "values": [
+      {
+       "conditions": {
+        "options": {
+         "caseSensitive": true,
+         "leftValue": "",
+         "typeValidation": "strict",
+         "version": 2
+        },
+        "conditions": [
+         {
+          "id": "계획 결정-approve",
+          "leftValue": "={{ $json.planning.route }}",
+          "rightValue": "approve",
+          "operator": {
+           "type": "string",
+           "operation": "equals"
+          }
+         }
+        ],
+        "combinator": "and"
+       },
+       "renameOutput": true,
+       "outputKey": "승인"
+      },
+      {
+       "conditions": {
+        "options": {
+         "caseSensitive": true,
+         "leftValue": "",
+         "typeValidation": "strict",
+         "version": 2
+        },
+        "conditions": [
+         {
+          "id": "계획 결정-revise",
+          "leftValue": "={{ $json.planning.route }}",
+          "rightValue": "revise",
+          "operator": {
+           "type": "string",
+           "operation": "equals"
+          }
+         }
+        ],
+        "combinator": "and"
+       },
+       "renameOutput": true,
+       "outputKey": "고쳐서 다시"
+      },
+      {
+       "conditions": {
+        "options": {
+         "caseSensitive": true,
+         "leftValue": "",
+         "typeValidation": "strict",
+         "version": 2
+        },
+        "conditions": [
+         {
+          "id": "계획 결정-stop",
+          "leftValue": "={{ $json.planning.route }}",
+          "rightValue": "stop",
+          "operator": {
+           "type": "string",
+           "operation": "equals"
+          }
+         }
+        ],
+        "combinator": "and"
+       },
+       "renameOutput": true,
+       "outputKey": "중단"
+      }
+     ]
+    },
+    "options": {}
+   },
+   "name": "계획 결정",
+   "type": "n8n-nodes-base.switch",
+   "typeVersion": 3.2,
+   "position": [
+    1320,
+    400
+   ],
+   "id": "stairs-switch-planning.route"
+  }
+ ],
+ "connections": {
+  "시작 양식": {
+   "main": [
+    [
+     {
+      "node": "준비 (init)",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "시작 웹훅": {
+   "main": [
+    [
+     {
+      "node": "준비 (init)",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "준비 (init)": {
+   "main": [
+    [
+     {
+      "node": "Planner",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Planner": {
+   "main": [
+    [
+     {
+      "node": "Planner QA",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Planner QA": {
+   "main": [
+    [
+     {
+      "node": "계획 검토 알림",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "계획 검토 알림": {
+   "main": [
+    [
+     {
+      "node": "계획 사람 검토 (Human in the loop)",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "계획 사람 검토 (Human in the loop)": {
+   "main": [
+    [
+     {
+      "node": "계획 검토 반영",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "계획 검토 반영": {
+   "main": [
+    [
+     {
+      "node": "계획 결정",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "계획 결정": {
+   "main": [
+    [
+     {
+      "node": "Mechanics",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Planner",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "중단 (finish)",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Mechanics": {
+   "main": [
+    [
+     {
+      "node": "Developer",
+      "type": "main",
+      "index": 0
+     },
+     {
+      "node": "Designer (Sprite ∥ Sounds → Animation)",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Developer": {
+   "main": [
+    [
+     {
+      "node": "Developer QA",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Developer QA": {
+   "main": [
+    [
+     {
+      "node": "개발 판정",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "개발 판정": {
+   "main": [
+    [
+     {
+      "node": "합류 (JOIN)",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Developer",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Designer (Sprite ∥ Sounds → Animation)": {
+   "main": [
+    [
+     {
+      "node": "Designer QA (+ Sprite · Animation · Sounds · Ratio QA)",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Designer QA (+ Sprite · Animation · Sounds · Ratio QA)": {
+   "main": [
+    [
+     {
+      "node": "사람에게 알림",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "사람에게 알림": {
+   "main": [
+    [
+     {
+      "node": "사람 검토 (Human in the loop)",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "사람 검토 (Human in the loop)": {
+   "main": [
+    [
+     {
+      "node": "사람 검토 반영",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "사람 검토 반영": {
+   "main": [
+    [
+     {
+      "node": "사람의 결정",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "사람의 결정": {
+   "main": [
+    [
+     {
+      "node": "합류 (JOIN)",
+      "type": "main",
+      "index": 1
+     }
+    ],
+    [
+     {
+      "node": "Designer (Sprite ∥ Sounds → Animation)",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "중단 (finish)",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "합류 (JOIN)": {
+   "main": [
+    [
+     {
+      "node": "Publisher",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Publisher": {
+   "main": [
+    [
+     {
+      "node": "화면 대조 QA",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "화면 대조 QA": {
+   "main": [
+    [
+     {
+      "node": "끝 (finish)",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "settings": {
+  "executionOrder": "v1"
+ },
+ "pinData": {},
+ "active": false,
+ "id": "stairsDesignLoop01",
+ "meta": {
+  "source": "tools/n8n/build_workflow.py ← stairs_agents/graph.py",
+  "graph_nodes": [
+   "init",
+   "plan",
+   "plan_qa",
+   "plan_review",
+   "mechanics",
+   "design",
+   "design_qa",
+   "human_review",
+   "developer",
+   "developer_qa",
+   "publisher",
+   "screens_qa",
+   "finish"
+  ],
+  "interrupts": [
+   "human_review",
+   "plan_review"
+  ]
+ }
+}
+</script>
+</body>
+</html>
