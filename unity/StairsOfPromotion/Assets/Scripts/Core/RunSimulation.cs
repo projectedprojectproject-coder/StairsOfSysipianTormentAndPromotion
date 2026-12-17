@@ -20,7 +20,7 @@ namespace Stairs.Core
     public sealed class Threat
     {
         public ThreatType type;
-        public int side;          // 맞는 쪽 = 막는 키 (-1 Q 왼쪽, +1 E 오른쪽). 경쟁 사원은 치기 직전에 바뀔 수 있다
+        public int side;          // 맞는 쪽 = 막는 키 (-1 Z 왼쪽, +1 C 오른쪽). 경쟁 사원은 치기 직전에 바뀔 수 있다
         public int from;          // 날아오는 쪽 (서류는 반대쪽에서 머리 위로)
         public double warnT, enterT, spawnT, impactT;
         public int hp = 1;        // 포스트잇: 막아야 하는 남은 횟수 (색)
@@ -113,7 +113,7 @@ namespace Stairs.Core
         public double? gazeT0;                    // 상사의 눈이 시작된 시각 (61층에 처음 닿은 때)
         public int gazeHitCycle = -1, gazeKey = -1;
         public double vanishPhase;                // 사라지는 칸 박자 옮김 (장애물 보기에서만)
-        /// <summary>Q·E를 누르고 있는지 (종이비행기 편대). 보이는 쪽이 매 프레임 넣는다. 봇은 스스로 정한다.</summary>
+        /// <summary>Z·C를 누르고 있는지 (종이비행기 편대). 보이는 쪽이 매 프레임 넣는다. 봇은 스스로 정한다.</summary>
         public readonly bool[] held = { false, false };
         /// <summary>켜면 Tick 안에서 웹과 같은 자리(시간을 더한 뒤)에 봇이 돈다 (웹의 ?bot=1).</summary>
         public bool Bot;

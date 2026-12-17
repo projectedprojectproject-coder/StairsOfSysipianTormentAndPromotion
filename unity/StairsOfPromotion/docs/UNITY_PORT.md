@@ -14,7 +14,7 @@
 5. 글꼴: 웹 `txt()`의 `"Noto Sans KR"`과 같은 글꼴을 `Assets/Resources/Fonts`에 넣었다 (보통 400, 굵게 700, 가족 이름 "Stairs Noto Sans KR", SIL OFL, `OFL.txt`).
 6. Window > General > Test Runner > EditMode 에서 `ParityTests`(14개)를 돌린다.
 
-조작과 명령줄은 웹과 같다: ← → 오르기, Q E 막기, Esc 일시정지, Enter·Space 결정, 방향키·Tab·마우스로 고르기. `-seed N`, `-bot`, `-mute` (웹 `?seed=`, `?bot=1`, `?mute=1`).
+조작과 명령줄은 웹과 같다: ← → 오르기, Z C 막기, Esc 일시정지, Enter·Space 결정, 방향키·Tab·마우스로 고르기. `-seed N`, `-bot`, `-mute` (웹 `?seed=`, `?bot=1`, `?mute=1`).
 
 ## 구조
 

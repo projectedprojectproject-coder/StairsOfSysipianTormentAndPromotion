@@ -1,5 +1,5 @@
 // 조작 키 바꾸기 (웹 KEYS/bindKey/drawKeys를 옮긴 것). 설정 › 키 변경에서 바꾸고 PlayerPrefs(stairs_keys)에 남는다.
-// 키 이름은 웹과 같은 code 문자열(ArrowLeft, KeyQ, Space…)로 다룬다. ESC는 늘 일시정지·뒤로이고 다른 동작에 줄 수 없다.
+// 키 이름은 웹과 같은 code 문자열(ArrowLeft, KeyZ, Space…)로 다룬다. ESC는 늘 일시정지·뒤로이고 다른 동작에 줄 수 없다.
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -12,7 +12,7 @@ namespace Stairs.Game
     {
         static readonly string[] KeyActions = { "stepL", "stepR", "parryL", "parryR", "pause" };
         static readonly string[] KeyActionNames = { "왼쪽 오르기", "오른쪽 오르기", "왼쪽 패링", "오른쪽 패링", "게임 멈추기" };
-        static readonly string[] KeyDefaults = { "ArrowLeft", "ArrowRight", "KeyQ", "KeyE", "Escape" };
+        static readonly string[] KeyDefaults = { "ArrowLeft", "ArrowRight", "KeyZ", "KeyC", "Escape" };
         const int StepL = 0, StepR = 1, ParryL = 2, ParryR = 3, PauseKey = 4;
         const string KeysPref = "stairs_keys";
 
@@ -47,7 +47,7 @@ namespace Stairs.Game
         string[] keys = (string[])KeyDefaults.Clone();
         bool keysOpen; int keyWait = -1; string keyNote = "";   // 키 변경 창, 새 키를 기다리는 동작(-1 없음), 안내 한 줄
 
-        /// <summary>지금 키 (자동 점검과 저장용): "ArrowLeft,ArrowRight,KeyQ,KeyE,Escape" 꼴.</summary>
+        /// <summary>지금 키 (자동 점검과 저장용): "ArrowLeft,ArrowRight,KeyZ,KeyC,Escape" 꼴.</summary>
         public string KeysText => string.Join(",", keys);
         public void SetKeys(string s)
         {
