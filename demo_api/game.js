@@ -268,6 +268,13 @@ const PX = (window.SPRITE_DEF && window.SPRITE_DEF.pixel_scale) || 1;
 const canvas = document.getElementById('game');
 let ctx = canvas.getContext('2d');
 let scale = 1;
+const VIEW = { x0: 0, w: W, hudY: 0 };   // 보이는 판의 가로 범위 (논리 좌표). 휴대폰 세로로 판을 할 때만 좁아진다
+const CROP_MIN_W = 100;         // 세로 화면에서 보이는 판의 가장 좁은 폭
+let cropOn = false;
+function wantCrop() {   // 휴대폰 세로 + 보통 · 무한 모드를 하는 중 (메뉴 · 일시정지 · 인턴십은 판 전체를 보인다: 글이 화면 폭에 맞춰져 있어서)
+  try { return TOUCH && window.innerHeight > window.innerWidth && screen === 'play' && !menuMode() && !!run && !run.intern && (run.mode === 'normal' || run.mode === 'endless'); }
+  catch (e) { return false; }   // 처음 resize() 때는 아직 screen · run 이 없다
+}
 function touchB() {   // 터치 버튼 크기: 화면 짧은 쪽의 약 27%를 20px 단위로 맞춘다 (픽셀이 고르게 커지게). 80~140px
   return Math.max(80, Math.min(140, Math.round(Math.min(window.innerWidth, window.innerHeight) * 0.27 / 20) * 20));
 }
@@ -277,12 +284,20 @@ function resize() {
   if (TOUCH) {   // 휴대폰: 화면을 꽉 채운다 (정수 배율이면 검은 테두리가 너무 넓다). 그림은 기기 픽셀 배율로 그려 또렷하게
     // 세로 화면: 판은 위, 버튼은 아래 빈 곳에 둔다 (판 아래에 버튼 자리만큼 띄운다)
     const pad = window.innerHeight > window.innerWidth ? touchPadH() : 0;
-    const fit = Math.min(window.innerWidth / W, (window.innerHeight - pad) / H);
+    let fit = Math.min(window.innerWidth / W, (window.innerHeight - pad) / H);
+    cropOn = wantCrop(); VIEW.x0 = 0; VIEW.w = W;
+    if (cropOn) {   // 세로 화면에서 판을 하는 동안: 버튼 위 빈 곳을 높이로 꽉 채우고, 양옆은 플레이어(가운데) 둘레만 보인다
+      fit = (window.innerHeight - pad) / H;
+      VIEW.w = Math.min(W, window.innerWidth / fit);
+      if (VIEW.w < CROP_MIN_W) { VIEW.w = CROP_MIN_W; fit = window.innerWidth / CROP_MIN_W; }   // 너무 좁으면 덜 키운다
+      VIEW.x0 = W / 2 - VIEW.w / 2;
+      VIEW.hudY = (8 + touchB() * 0.5 + 4) / fit;   // 명판은 왼쪽 위 일시정지 버튼 아래로
+    }
     canvas.style.marginBottom = pad + 'px';
     const k = Math.max(1, Math.ceil(fit * (window.devicePixelRatio || 1)));
-    scale = k; canvas.width = W * k; canvas.height = H * k;
-    canvas.style.width = (W * fit) + 'px'; canvas.style.height = (H * fit) + 'px';
-    ctx.setTransform(k, 0, 0, k, 0, 0); ctx.imageSmoothingEnabled = false;
+    scale = k; canvas.width = Math.ceil(VIEW.w * k); canvas.height = H * k;
+    canvas.style.width = (VIEW.w * fit) + 'px'; canvas.style.height = (H * fit) + 'px';
+    ctx.setTransform(k, 0, 0, k, -VIEW.x0 * k, 0); ctx.imageSmoothingEnabled = false;
     return;
   }
   // 아트 픽셀이 화면 픽셀에 딱 맞도록 배율을 PX의 배수로 고른다 (창이 너무 작으면 1배)
@@ -1370,7 +1385,7 @@ window.addEventListener('keydown', function (e) {
 });
 function logicalPos(e) {
   const r = canvas.getBoundingClientRect();
-  return { x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H };
+  return { x: VIEW.x0 + (e.clientX - r.left) / r.width * VIEW.w, y: (e.clientY - r.top) / r.height * H };
 }
 function hitButton(p) {
   const bs = getButtons();
@@ -1944,6 +1959,7 @@ function drawPlayWorld() {
       }
       if (QA_HOOK) QA_HOOK('rival', p, x, y);
       drawSprite('rival', 'default', anim, at, x, y, ro);
+      if (r.time >= p.spawnT) edgeMark(x, y - 35, false);
       if (p.waiting && showMarks()) txt('…', x + 10, y - 36, { align: 'center', base: 'middle', size: 9, bold: true, color: '#E3B65C' });   // 계단 장애물 앞에서 기다리는 중
       if (r.time >= p.spawnT && showMarks()) {
         const wk = drawSprite('warning', 'default', 'blink', r.time - p.spawnT, x, y - 35, { anchor: 'c', fw: 8, fh: 12, nofb: true });
@@ -2004,7 +2020,8 @@ function drawPlayWorld() {
     if (p.type === 'stapler') drawStapler(x, y, so.rot || 0, tt, p.side > 0);                                // 스테이플러 (그림 없이 그린다)
     else if (p.type === 'sticky') drawSprite('sticky', STICKY_COLORS[p.hp], 'fly', at, x, y, so);   // 색 = 남은 횟수
     else drawSprite('projectiles', 'default', p.type === 'paper' ? 'document' : p.type, at, x, y, so);
-    const wx = clamp(x, 8, W - 8), wy = y - 16;
+    edgeMark(x, y - 16, p.type === 'coffee');
+    const wx = clamp(x, VIEW.x0 + 8, VIEW.x0 + VIEW.w - 8), wy = y - 16;
     if (p.type === 'coffee') { if (showMarks()) txtO('×', wx, wy, { align: 'center', base: 'middle', size: 13, bold: true, color: '#FF5A4E' }); return; }   // 막지 말라는 표시
     if (!showMarks()) return;                                // 10층 위: 위협 위 표시 없음
     const wk = drawSprite('warning', 'default', 'blink', r.time - p.spawnT, wx, wy, { anchor: 'c', fw: 8, fh: 12, nofb: true });
@@ -2097,8 +2114,9 @@ function drawRollingChair(p, px) {   // 튀어 내려오는 의자: 자리는 ch
   else if (c.phase === 'hop') { ground = c.u < 0.1 || c.u > 0.94; rot = -s * (0.3 + (c.u - 0.5) * 0.7); }
   if (QA_HOOK) QA_HOOK('chair', p, x, y, ground);
   drawChair(x, y, rot, { t: r.time - p.spawnT, flip: s > 0, sx: ground ? 1.16 : 0.95, sy: ground ? 0.82 : 1.06 });
+  if (p.fallT === null && chairHitT(r, p)) edgeMark(x, y - 20, false);
   if (showMarks() && p.fallT === null && chairHitT(r, p)) {               // 나에게 닿을 의자에만 "!"
-    const wx = clamp(x, 8, W - 8), wy = y - 20;
+    const wx = clamp(x, VIEW.x0 + 8, VIEW.x0 + VIEW.w - 8), wy = y - 20;
     const wk = drawSprite('warning', 'default', 'blink', r.time - p.spawnT, wx, wy, { anchor: 'c', fw: 8, fh: 12, nofb: true });
     if (!wk && Math.floor(time * 8) % 2 === 0) { rect(wx - 5, wy - 7, 10, 14, PAL.red); txt('!', wx, wy, { align: 'center', base: 'middle', size: 10, bold: true, shadow: false }); }
   }
@@ -2120,8 +2138,9 @@ function drawEnvelopes(p, px, py) {   // px, py: 정해진 자리   // 편지 3�
     if (!drawSprite('obstacles', 'envelope', 'fly', et + k * 0.13, ex, ey, { anchor: 'c', fw: 12, fh: 12, nofb: true, rot: Math.sin(et * 14 + k) * 0.22, flip: p.side > 0 }))
       drawEnvelope(ex, ey);                                                // 돌며 펄럭이고 흔들린다
   }
+  if (r.time >= p.spawnT) edgeMark(lerp(x0, tx, clamp((r.time - p.spawnT) / dur, 0, 1)), ty - 28, false);
   if (r.time >= p.spawnT && showMarks()) {
-    const u = clamp((r.time - p.spawnT) / dur, 0, 1), wx = clamp(lerp(x0, tx, u), 8, W - 8), wy = ty - 28;
+    const u = clamp((r.time - p.spawnT) / dur, 0, 1), wx = clamp(lerp(x0, tx, u), VIEW.x0 + 8, VIEW.x0 + VIEW.w - 8), wy = ty - 28;
     const wk = drawSprite('warning', 'default', 'blink', r.time - p.spawnT, wx, wy, { anchor: 'c', fw: 8, fh: 12, nofb: true });
     if (!wk && Math.floor(time * 8) % 2 === 0) { rect(wx - 5, wy - 7, 10, 14, PAL.red); txt('!', wx, wy, { align: 'center', base: 'middle', size: 10, bold: true, shadow: false }); }
     txt('×' + (CONFIG.envelopeCount - p.k), wx + 10, wy, { align: 'center', base: 'middle', size: 7, bold: true, color: '#E3B65C' });
@@ -2143,12 +2162,22 @@ function drawAirplanes(p, px, py) {   // px, py: 정해진 자리   // 종이비
     if (QA_HOOK) QA_HOOK('plane', p, qx, qy, k);
     drawPlane(qx, qy, p.side, r.time - t0 + k * 0.07);
   }
+  if (r.time >= p.spawnT) edgeMark(lerp(x0, tx, clamp((r.time - p.spawnT) / dur, 0, 1)), ty - 26, false);
   if (r.time >= p.spawnT && showMarks()) {
-    const u = clamp((r.time - p.spawnT) / dur, 0, 1), wx = clamp(lerp(x0, tx, u), 8, W - 8), wy = ty - 26;
+    const u = clamp((r.time - p.spawnT) / dur, 0, 1), wx = clamp(lerp(x0, tx, u), VIEW.x0 + 8, VIEW.x0 + VIEW.w - 8), wy = ty - 26;
     const wk = drawSprite('warning', 'default', 'blink', r.time - p.spawnT, wx, wy, { anchor: 'c', fw: 8, fh: 12, nofb: true });
     if (!wk && Math.floor(time * 8) % 2 === 0) { rect(wx - 5, wy - 7, 10, 14, PAL.red); txt('!', wx, wy, { align: 'center', base: 'middle', size: 10, bold: true, shadow: false }); }
     txt('꾹!', wx, wy - 12, { align: 'center', base: 'middle', size: 7, bold: true, color: '#E3B65C' });
   }
+}
+function edgeMark(x, y, coffee) {   // 세로 화면 · 10층 위: 아직 보이는 판 밖에 있는 위협은 들어올 쪽 끝에 "!" (커피는 "×")
+  if (!cropOn || showMarks()) return;   // (10층까지는 원래 경고가 이미 판 끝에 붙어 따라온다)
+  const L = VIEW.x0, R = VIEW.x0 + VIEW.w;
+  if (x >= L + 2 && x <= R - 2) return;
+  const wx = clamp(x, L + 7, R - 7), wy = clamp(y, 30, H - 12);
+  if (Math.floor(time * 8) % 2 === 0) return;
+  if (coffee) { txtO('×', wx, wy, { align: 'center', base: 'middle', size: 13, bold: true, color: '#FF5A4E' }); return; }
+  rect(wx - 5, wy - 7, 10, 14, PAL.red); txt('!', wx, wy, { align: 'center', base: 'middle', size: 10, bold: true, shadow: false });
 }
 function plate(x, y, w, h) {   // 05-3 컨셉의 이중 테두리 명판
   rect(x, y, w, h, PAL.bg, 0.92); frameRect(x, y, w, h, '#9AA0A8'); frameRect(x + 2, y + 2, w - 4, h - 4, '#5A5F66');
@@ -2184,7 +2213,7 @@ function drawIdleBubble(r) {   // "일 안 하세요?": 가만히 선 지 idleWa
   const k = clamp((r.idleT - CONFIG.idleWarn) / (CONFIG.idleLimit - CONFIG.idleWarn), 0, 1);
   const s = T('일 안 하세요?');
   ctx.font = 'bold 7px ' + fontFamily();
-  const w = Math.min(120, Math.ceil(ctx.measureText(s).width) + 10), x = clamp(playerScreenX() + 4, 4, W - w - 4), y = PLAYER_Y - 49;
+  const w = Math.min(120, VIEW.w - 8, Math.ceil(ctx.measureText(s).width) + 10), x = clamp(playerScreenX() + 4, VIEW.x0 + 4, VIEW.x0 + VIEW.w - w - 4), y = PLAYER_Y - 49;
   const shake = k > 0.6 && Math.floor(time * 20) % 2 ? 1 : 0;
   rect(x + shake, y, w, 15, '#F4F1E8'); frameRect(x + shake, y, w, 15, '#1E1F22');
   rect(playerScreenX() + 2, y + 15, 3, 2, '#F4F1E8'); rect(playerScreenX() + 1, y + 17, 2, 2, '#F4F1E8'); rect(playerScreenX(), y + 19, 1, 1, '#F4F1E8');   // 말꼬리 (머리 쪽으로)
@@ -2194,6 +2223,18 @@ function drawIdleBubble(r) {   // "일 안 하세요?": 가만히 선 지 idleWa
 function drawHud() {
   const r = run;
   if (r.intern) { drawInternHud(); return; }
+  if (cropOn) {   // 세로 화면: 명판은 보이는 판의 왼쪽 · 오른쪽 끝에 작게, 콤보는 그 아래 가운데. 조작 키 그림은 터치 버튼이 대신한다
+    const s = Math.min(1, VIEW.w / 200), L = VIEW.x0, R = VIEW.x0 + VIEW.w;
+    const pass = function (tx, ty, x0, x1) {
+      ctx.save(); ctx.translate(tx, ty + VIEW.hudY); ctx.scale(s, s);
+      ctx.beginPath(); ctx.rect(x0, 0, x1 - x0, 48); ctx.clip();
+      drawHudBody(r, true); ctx.restore();
+    };
+    pass(L, 0, 0, 96); pass(R - W * s, 0, W - 96, W); pass((L + R) / 2 - 160 * s, 38 * s, 96, W - 96);
+  } else drawHudBody(r, false);
+  drawIdleBubble(r);
+}
+function drawHudBody(r, crop) {
   // 1 층수·직급 명판
   plate(6, 5, 86, 19);
   drawBadgeIcon(10, 9, 12);
@@ -2220,7 +2261,7 @@ function drawHud() {
     txt(r.combo + ' COMBO', 160, 8, { align: 'center', size: 10, bold: true, color: '#E3B65C' });
     txtO(T('점수 ×') + r.mult, 160, 21, { align: 'center', size: 6, bold: true, color: r.mult >= CONFIG.maxMult ? '#FF8A7A' : '#E8E6DF' });
   }
-  drawIdleBubble(r);
+  if (crop) return;
   // 4 조작 키 (아래 가운데)
   drawKeyCap(114, 158, 0, 'arrow_left');
   drawKeyCap(136, 158, 1, 'arrow_right');
@@ -3117,7 +3158,8 @@ function update(dt) {
   syncAudio(false);
 }
 function draw() {
-  ctx.setTransform(scale, 0, 0, scale, 0, 0);
+  if (TOUCH && wantCrop() !== cropOn) resize();   // 판 ↔ 메뉴: 세로 화면의 확대를 켜고 끈다
+  ctx.setTransform(scale, 0, 0, scale, -VIEW.x0 * scale, 0);
   ctx.imageSmoothingEnabled = false;
   ctx.globalAlpha = 1;
   rect(0, 0, W, H, PAL.bg);
