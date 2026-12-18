@@ -279,7 +279,7 @@ function touchB() {   // 터치 버튼 크기: 화면 짧은 쪽의 약 27%를 2
   return Math.max(80, Math.min(140, Math.round(Math.min(window.innerWidth, window.innerHeight) * 0.27 / 20) * 20));
 }
 function touchPadH() { return Math.round(touchB() * 2.08 + 24); }   // 세로 화면에서 버튼 두 줄(막기 · 오르기)이 차지하는 높이
-function phoneSideways() { return window.innerWidth > window.innerHeight && window.innerHeight <= 500; }   // 휴대폰을 가로로 든 때 (태블릿은 그대로 둔다)
+function phoneUpright() { return window.innerHeight > window.innerWidth; }   // 휴대폰을 세로로 든 때 (가로 · 세로 둘 다 된다)
 function resize() {
   if (TOUCH) {   // 휴대폰: 화면을 꽉 채운다 (정수 배율이면 검은 테두리가 너무 넓다). 그림은 기기 픽셀 배율로 그려 또렷하게
     // 세로 화면: 판은 위, 버튼은 아래 빈 곳에 둔다 (판 아래에 버튼 자리만큼 띄운다)
@@ -1437,14 +1437,11 @@ function touchPress(id, down) {
   else if (id === 'parryL') { if (down) keyParry(-1); if (run) run.held[0] = down; }
   else if (id === 'parryR') { if (down) keyParry(1); if (run) run.held[1] = down; }
 }
-function goFullscreen() {   // 휴대폰: 탭할 때 전체 화면 + 세로 고정 (브라우저가 허락하는 곳에서만, 안 되면 그냥 둔다)
+function goFullscreen() {   // 휴대폰: 탭할 때 전체 화면 (브라우저가 허락하는 곳에서만, 안 되면 그냥 둔다). 방향은 고정하지 않는다: 돌리는 대로 가로 · 세로
   const de = document.documentElement, now = performance.now();
   if (document.fullscreenElement || !de.requestFullscreen || now - touchUI.lastFs < 3000) return;
   touchUI.lastFs = now;
-  de.requestFullscreen({ navigationUI: 'hide' }).then(function () {
-    const o = window.screen && window.screen.orientation;   // (게임의 screen 변수와 다른, 브라우저의 화면 정보)
-    if (o && o.lock) o.lock('portrait').catch(function () {});
-  }).catch(function () {});
+  de.requestFullscreen({ navigationUI: 'hide' }).catch(function () {});
 }
 /* 터치 버튼 그림: 20×20 픽셀 그림을 그려 키운다 (오르기는 가로로 긴 32×20) (HUD 키 아이콘과 같은 짙은 바깥 테두리 · 밝은 안쪽 테두리, 누르면 초록).
  * 오르기 = 화살표, 막기 = 방패 (테두리 빨강, 누르면 빨강), 일시정지 = 두 막대 */
@@ -1503,7 +1500,6 @@ function buildTouchUI() {
     '#touch #t-pause{width:calc(var(--b)*.5);height:calc(var(--b)*.5);left:var(--s);top:max(8px,env(safe-area-inset-top))}',
     '#rotate{display:none;position:fixed;left:0;top:0;right:0;bottom:0;z-index:9;background:#1E1F22;color:#E8E6DF;',
     'align-items:center;justify-content:center;text-align:center;font:bold 18px "Noto Sans KR",sans-serif;line-height:1.6}',
-    '@media (orientation:landscape) and (max-height:500px){#rotate{display:flex}}',   // 휴대폰은 세로로만
     'canvas{touch-action:manipulation}'
   ].join('');
   document.head.appendChild(css);
@@ -1528,8 +1524,10 @@ function buildTouchUI() {
   document.body.appendChild(rot);
   document.addEventListener('pointerdown', function (e) { if (e.pointerType !== 'mouse') goFullscreen(); }, true);
   window.addEventListener('orientationchange', function () { setTimeout(resize, 200); });
-  window.addEventListener('resize', function () {   // 휴대폰을 가로로 돌리면 '세로로 돌려 주세요'가 덮으므로 판은 멈춘다
-    if (phoneSideways() && screen === 'play') { screen = 'pause'; focus = 0; }
+  let upright = phoneUpright();
+  window.addEventListener('resize', function () {   // 휴대폰을 돌리면 판과 버튼 자리가 바뀌므로, 판을 하던 중이면 멈춘다
+    const now = phoneUpright(); if (now === upright) return; upright = now;
+    if (screen === 'play') { screen = 'pause'; focus = 0; }
   });
 }
 function updateTouchUI() {   // 판을 하는 동안에만 버튼을 보인다. 숨길 때 누르고 있던 막기는 놓는다
