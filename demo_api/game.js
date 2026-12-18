@@ -2259,7 +2259,7 @@ function drawHudBody(r, crop) {
     txt(r.combo + ' COMBO', 160, 8, { align: 'center', size: 10, bold: true, color: '#E3B65C' });
     txtO(T('점수 ×') + r.mult, 160, 21, { align: 'center', size: 6, bold: true, color: r.mult >= CONFIG.maxMult ? '#FF8A7A' : '#E8E6DF' });
   }
-  if (crop) return;
+  if (crop || TOUCH) return;   // 휴대폰은 화면 버튼이 있으니 키보드 키 그림은 뺀다
   // 4 조작 키 (아래 가운데)
   drawKeyCap(114, 158, 0, 'arrow_left');
   drawKeyCap(136, 158, 1, 'arrow_right');
@@ -2767,6 +2767,7 @@ function drawInternHud() {   // 장애물 보기처럼 위 띠: 과제 번호, �
   const howL = wrapLines(KT(d.how), 308, { size: 6 });
   howL.forEach(function (l, i) { txt(l, 160, howL.length > 1 ? 18 + i * 8 : 22, { align: 'center', size: 6, maxW: 312 }); });
   txt('ESC · 메뉴', 6, 168, { size: 6, color: '#6E737A', shadow: false });
+  if (TOUCH) return;   // 휴대폰은 화면 버튼이 있으니 키보드 키 그림은 뺀다
   drawKeyCap(114, 158, 0, 'arrow_left');
   drawKeyCap(136, 158, 1, 'arrow_right');
   drawKeyCap(166, 158, 2, 'shield_q');
